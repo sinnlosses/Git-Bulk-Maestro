@@ -4,7 +4,7 @@ GitHub と GitLab 上の**複数リポジトリに対する操作を一括で実
 CLI(`gbm`)と、ブラウザだけで動く静的な Web UI の両方を提供し、両者は同一のコアロジック
 (`packages/core`)を共有する。
 
-何を作るかは [docs/requirements.md](docs/requirements.md)、用語は [CONTEXT.md](CONTEXT.md)、
+何を作るかは [docs/requirements.md](docs/requirements.md)、用語は [docs/glossary.md](docs/glossary.md)、
 構造と未決事項は [docs/architecture.md](docs/architecture.md) を参照。
 
 ## 構成
@@ -34,7 +34,7 @@ pnpm --filter @git-bulk-maestro/cli dev --help
 ```
 
 サブコマンドは未登録(`packages/cli/src/commands/index.ts` が登録口)。提供する操作と
-仕様は [docs/requirements.md](docs/requirements.md) にある(用語は [CONTEXT.md](CONTEXT.md))。
+仕様は [docs/requirements.md](docs/requirements.md) にある(用語は [docs/glossary.md](docs/glossary.md))。
 
 ## Web UI
 
@@ -61,6 +61,5 @@ pnpm build      # 各ワークスペースの build(実質 packages/web)
 ```
 
 開発の進め方(タスク運用・規約)は [CLAUDE.md](CLAUDE.md) を参照。規約の理由と例外は
-[docs/coding-standards.md](docs/coding-standards.md)、用語とコード上の識別子の対応は
-[docs/glossary.md](docs/glossary.md)、タスク運用のプロジェクト固有の値は
+[docs/coding-standards.md](docs/coding-standards.md)、タスク運用のプロジェクト固有の値は
 [docs/workflow.md](docs/workflow.md)。

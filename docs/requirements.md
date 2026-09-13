@@ -1,6 +1,6 @@
 # 要件
 
-用語の定義は [CONTEXT.md](../CONTEXT.md) を正典とする。ここには「何を作るか」を書き、
+用語の定義は [glossary.md](glossary.md) を正典とする。ここには「何を作るか」を書き、
 構造の決定は [architecture.md](architecture.md)、個別の判断の背景は [adr/](adr/) に置く。
 この要件の下敷きになったデザインの仮モデルの読み取り結果は [design-mock.md](design-mock.md)。
 

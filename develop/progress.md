@@ -22,7 +22,7 @@
 デザインの仮モデル `docs/Git-Bulk-Maestro.html` を展開して読み取り、ユーザーへの聞き取りを
 6ラウンド行って要件を確定した(タスク運用の開始前の作業なのでタスクIDは振っていない)。
 
-- `CONTEXT.md`: 用語の正典15語(フォージ / 接続 / Namespace / ChangeRequest / CiRun ほか)
+- `docs/glossary.md`: 用語の正典(フォージ / 接続 / Namespace / ChangeRequest / CiRun ほか)
 - `docs/requirements.md`: 前提と範囲、画面と CLI の対応、接続設定・Namespace 選択・
   ダッシュボード・タグ作成・実行の共通仕様
 - `docs/adr/0001-single-active-connection.md`: 有効な接続は常に1つ

@@ -7,8 +7,7 @@
 | -------------------------------- | ------------------------------------------------------ |
 | 設計の全体像・構成の規約         | [docs/architecture.md](docs/architecture.md)           |
 | 何を作るか(要件)                 | [docs/requirements.md](docs/requirements.md)           |
-| 用語(使う語と使わない語)         | [CONTEXT.md](CONTEXT.md)                               |
-| 用語とコード上の識別子の対応     | [docs/glossary.md](docs/glossary.md)                   |
+| 用語(使う語・使わない語・識別子) | [docs/glossary.md](docs/glossary.md)                   |
 | ここにあるルールの**理由と例外** | [docs/coding-standards.md](docs/coding-standards.md)   |
 | タスク運用のプロジェクト固有の値 | [docs/workflow.md](docs/workflow.md)                   |
 
