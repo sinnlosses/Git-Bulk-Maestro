@@ -65,8 +65,16 @@ export interface PlatformAdapter {
     namespace: Namespace,
   ) => Promise<BulkReport<RepositorySummary>>
   listTags: (repository: RepositoryRef) => Promise<Tag[]>
-  /** `tag` が指すコミットより後にコミットがあるか。「差分がない」の判定に使う。 */
-  hasCommitsSince: (repository: RepositoryRef, tag: Tag) => Promise<boolean>
+  /**
+   * `tag` が指すコミットより後に、`ref`(タグを打つ対象ブランチ)にコミットがあるか。
+   * 「差分がない」の判定に使う。比較対象は常に対象ブランチで、デフォルトブランチではない
+   * (対象ブランチの最新コミットにタグを打つため)。
+   */
+  hasCommitsSince: (
+    repository: RepositoryRef,
+    tag: Tag,
+    ref: string,
+  ) => Promise<boolean>
   /** 軽量タグを作る。`ref` はブランチ名で、その最新コミットに付く。 */
   createTag: (
     repository: RepositoryRef,

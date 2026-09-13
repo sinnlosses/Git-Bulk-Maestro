@@ -39,3 +39,10 @@ export interface Tag {
   /** プラットフォーム上のタグのページ。取得できないことがある。 */
   webUrl: string | undefined
 }
+
+/** 複数リポジトリへのタグ作成の1件分の依頼。 */
+export interface CreateTagRequest {
+  repository: RepositoryRef
+  /** このリポジトリに付ける、解決済みのタグ名。 */
+  name: string
+}

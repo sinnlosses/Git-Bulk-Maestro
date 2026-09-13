@@ -5,7 +5,10 @@ export type {
   PatternResolution,
 } from "./domain/pattern"
 export { resolvePattern } from "./domain/pattern"
+export type { TagPrecheckInput, TagPrecheckResult } from "./domain/precheck"
+export { evaluateTagPrecheck } from "./domain/precheck"
 export type {
+  CreateTagRequest,
   Namespace,
   RepositoryRef,
   RepositorySummary,
@@ -15,9 +18,21 @@ export { repositoryPath } from "./domain/types"
 export { verifyGithubConnection } from "./github/connection"
 export { listGithubNamespaces } from "./github/namespaces"
 export { listGithubRepositories } from "./github/repositories"
+export {
+  createGithubTag,
+  createGithubTags,
+  hasGithubCommitsSince,
+  listGithubTags,
+} from "./github/tags"
 export { verifyGitlabConnection } from "./gitlab/connection"
 export { listGitlabNamespaces } from "./gitlab/namespaces"
 export { listGitlabRepositories } from "./gitlab/repositories"
+export {
+  createGitlabTag,
+  createGitlabTags,
+  hasGitlabCommitsSince,
+  listGitlabTags,
+} from "./gitlab/tags"
 export type {
   Connection,
   ConnectionIdentity,

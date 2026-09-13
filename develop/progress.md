@@ -96,18 +96,27 @@
 `major.minor.patch` の完全形に展開する。解決できないときは例外ではなく `unresolved` に理由を
 載せて返す。検証: `pnpm check`(テストファイル10・テスト47件)
 
+### 2026-09-13 タグ作成と事前チェック(T-012)
+
+`packages/core/src/domain/precheck.ts` に `evaluateTagPrecheck()` を、`github/tags.ts` と
+`gitlab/tags.ts` にタグ一覧・差分判定・**軽量タグの作成**を実装した。事前チェックは追加の
+リクエストなしで分かる3種(自動採番できない / 同名タグ / 差分なし)だけを返し、タグ保護と
+書き込み権限は含めない(`clear` が実行成功を保証しないことをコメントに明記)。
+`createPlatformAdapter()` の `Pick` も3メソッド増えた。
+検証: `pnpm check`(テストファイル13・テスト64件)
+
+なお受け入れ時に `hasCommitsSince` の比較対象を**デフォルトブランチから対象ブランチに**直した。
+`PlatformAdapter` の宣言が `ref` を受け取らない形だったのが原因で、宣言・実装・配線・テストを
+まとめて修正した(リクエストも1リポジトリ2回から1回に減った)。
+
 ## 次にやること
 
-`/loop /next-task` で進められる(`loopable: "Y"` かつ画面を伴わない)のは残り2件:
+`/loop /next-task` で進められるのは残り1件:
 
-- **T-012**(sonnet): `core` にタグ作成と事前チェックを実装する
-- **T-013**(sonnet): CLI に `gbm tag create` を実装する — T-012 待ち
+- **T-013**(sonnet): CLI に `gbm tag create` を実装する
 
-Web の画面(T-005・T-007・T-010・T-014・T-015・T-016)は目視でしか確かめられない部分があるので、
-`/loop` では進めず**ユーザーがいるときに扱う**。上の2件が終わったらそこで止める。
-
-実装が増えたら `createPlatformAdapter()` の `Pick` に `listTags` / `hasCommitsSince` /
-`createTag` を足していく(未実装のメソッドにスタブは置かない方針)。
+これが終わると縦1本の CLI 側が通る。残る Web の画面(T-005・T-007・T-010・T-014・T-015・T-016)は
+目視でしか確かめられない部分があるので、`/loop` では進めず**ユーザーがいるときに扱う**。
 
 ## 未解決
 

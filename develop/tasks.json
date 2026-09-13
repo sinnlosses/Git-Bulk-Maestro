@@ -127,9 +127,9 @@
     "dependencies": ["T-008", "T-011"],
     "summary": "core にタグ作成と事前チェックを実装する",
     "task": "## 背景\n\n要件(`docs/requirements.md`「タグ作成」)では、対象ブランチの最新コミットに**軽量タグ**を作成する\n(タグメッセージは扱わない)。事前チェックに出すのは**追加のリクエストなしで分かるものだけ**:\n\n- 同名のタグが既にある\n- 差分がない(最新タグ以降にコミットが無い)\n- 自動採番できない\n\nタグ保護と書き込み権限は事前チェックに含めず、実行時の失敗理由として返す。対象ブランチが無い\nリポジトリはタグを作成しない。\n\n## 解くべき論点\n\n- 「最新タグ以降にコミットが無い」の判定方法(比較 API を使うか、タグとブランチの SHA を比べるか)\n- 軽量タグの作成は GitHub では ref の作成1回で済む。GitLab との差をアダプタ内でどう吸収するか\n\n## やること\n\n1. 事前チェックを計算する処理を実装する(リポジトリ一覧・タグ一覧・解決済みのタグ名から求める)\n2. `PlatformAdapter` にタグ作成を実装する(GitHub / GitLab)。**軽量タグのみ**\n3. 複数リポジトリへの適用は `runBulk()` を使い、失敗理由を `BulkOutcome.rejected` に載せる\n4. 単体テストを追加する(事前チェックの3種と、対象ブランチが無いリポジトリ)\n\n## 完了条件\n\n- `pnpm check`(lint + typecheck + test)が通る\n- 事前チェックにタグ保護と権限の判定が含まれていない\n- 注釈付きタグを作る経路が無い\n- 対象ブランチが無いリポジトリでタグ作成が実行されないテストがある\n\n## 注意\n\n- 事前チェックが緑でも実行が失敗しうる(保護・権限)。緑を「必ず成功する」と読ませる文言にしない",
-    "status": "todo",
-    "passes": false,
-    "evidence": ""
+    "status": "done",
+    "passes": true,
+    "evidence": "pnpm check 通過(テストファイル13・テスト64件)。domain/precheck.ts の evaluateTagPrecheck() は追加リクエストなしで分かる3種(自動採番できない / 同名タグ / 差分なし)だけを返し、保護と権限は含めない。github/tags.ts・gitlab/tags.ts は軽量タグのみ(message を渡さない)。\n受け入れ時に hasCommitsSince の比較対象を修正した。デフォルトブランチと比べる実装だったが、要件の「差分がない」は対象ブランチ基準なので PlatformAdapter の宣言に ref を足し、実装・配線・テストを対象ブランチ比較に直した(リクエストも2→1に減った)。\ncreatePlatformAdapter() の Pick に listTags / hasCommitsSince / createTag を追加。"
   },
   {
     "id": "T-013",

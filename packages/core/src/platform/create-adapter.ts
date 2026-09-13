@@ -1,23 +1,38 @@
 import { verifyGithubConnection } from "../github/connection"
 import { listGithubNamespaces } from "../github/namespaces"
 import { listGithubRepositories } from "../github/repositories"
+import {
+  createGithubTag,
+  hasGithubCommitsSince,
+  listGithubTags,
+} from "../github/tags"
 import { verifyGitlabConnection } from "../gitlab/connection"
 import { listGitlabNamespaces } from "../gitlab/namespaces"
 import { listGitlabRepositories } from "../gitlab/repositories"
+import {
+  createGitlabTag,
+  hasGitlabCommitsSince,
+  listGitlabTags,
+} from "../gitlab/tags"
 import type { Connection, PlatformAdapter } from "./adapter"
 
 /**
  * 接続からプラットフォームごとの実装を選び、関数テーブルとして組み立てる。呼び出し側は
  * これだけを使い、`connection.endpoint.kind` を自分で見ない。
  *
- * 戻り値は今実装があるメソッドだけに絞ってある。後続タスクで `listTags` などの実装が
- * 増えたら、この `Pick` に並びを足していく(未実装のメソッドにスタブは置かない)。
+ * 戻り値は今実装があるメソッドだけに絞ってある。後続タスクで実装が増えたら、この `Pick` に
+ * 並びを足していく(未実装のメソッドにスタブは置かない)。
  */
 export function createPlatformAdapter(
   connection: Connection,
 ): Pick<
   PlatformAdapter,
-  "verifyConnection" | "listNamespaces" | "listRepositories"
+  | "verifyConnection"
+  | "listNamespaces"
+  | "listRepositories"
+  | "listTags"
+  | "hasCommitsSince"
+  | "createTag"
 > {
   // `default` を置かないのは、プラットフォームを増やしたときに型エラーで気づけるように
   // するため(`platform/labels.ts` と同じ形)。
@@ -28,6 +43,11 @@ export function createPlatformAdapter(
         listNamespaces: () => listGithubNamespaces(connection),
         listRepositories: (namespace) =>
           listGithubRepositories(connection, namespace),
+        listTags: (repository) => listGithubTags(connection, repository),
+        hasCommitsSince: (repository, tag, ref) =>
+          hasGithubCommitsSince(connection, repository, tag, ref),
+        createTag: (repository, name, ref) =>
+          createGithubTag(connection, repository, name, ref),
       }
     case "gitlab":
       return {
@@ -35,6 +55,11 @@ export function createPlatformAdapter(
         listNamespaces: () => listGitlabNamespaces(connection),
         listRepositories: (namespace) =>
           listGitlabRepositories(connection, namespace),
+        listTags: (repository) => listGitlabTags(connection, repository),
+        hasCommitsSince: (repository, tag, ref) =>
+          hasGitlabCommitsSince(connection, repository, tag, ref),
+        createTag: (repository, name, ref) =>
+          createGitlabTag(connection, repository, name, ref),
       }
   }
 }
