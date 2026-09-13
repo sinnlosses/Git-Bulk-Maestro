@@ -5,6 +5,8 @@ export type {
   Tag,
 } from "./domain/types"
 export { repositoryPath } from "./domain/types"
+export { verifyGithubConnection } from "./github/connection"
+export { verifyGitlabConnection } from "./gitlab/connection"
 export type {
   Connection,
   ConnectionIdentity,
@@ -12,6 +14,8 @@ export type {
   PlatformEndpoint,
   PlatformKind,
 } from "./platform/adapter"
+export type { ConnectionFailureKind } from "./platform/errors"
+export { ConnectionError } from "./platform/errors"
 export {
   changeRequestLabel,
   ciRunLabel,

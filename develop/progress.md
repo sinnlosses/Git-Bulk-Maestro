@@ -47,14 +47,24 @@
 `docs/architecture.md`・`docs/requirements.md` の未決からこの項目を外した。
 検証: `pnpm check`(lint + typecheck + test 3件)、`pnpm --filter @git-bulk-maestro/web build`
 
+### 2026-09-13 接続テストの実装(T-003)
+
+`packages/core/src/github/connection.ts` と `gitlab/connection.ts` に接続テストを実装した。
+ユーザー名の取得をもって成功とし、スコープと有効期限は取得できたときだけ埋める
+(GitHub の fine-grained PAT・GitLab の一部のトークン種別では取得できない)。失敗は
+`platform/errors.ts` の `ConnectionError` に `kind`(`unauthorized` / `unreachable` / `unknown`)を
+載せて投げる。検証: `pnpm check`(テストファイル3・テスト9件)
+
 ## 次にやること
 
-T-001 と T-002 が done。依存が解けている `todo` は3件で、**すべて `loopable: "Y"`**
-(`/loop /next-task` で進められる)。`loopable: "N"` の残りは0件。
+依存が解けている `todo` は3件で、すべて `loopable: "Y"`(`/loop /next-task` で進められる)。
 
-- **T-003**(sonnet): `core` に接続テスト(ユーザー名・スコープ・有効期限の取得)を実装する
 - **T-004**(sonnet): CLI のグローバルオプションと接続設定の解決
+- **T-006**(sonnet): `core` に Namespace 一覧の取得を実装する
 - **T-011**(sonnet): タグ名パターンの解決(プレースホルダ・semver 採番・日時)
+
+Web の画面を作るタスク(T-005 以降)は目視でしか確かめられない部分があるので、`/loop` で回すときも
+そこに来たら一度止めて確認してもらう。
 
 ## 未解決
 
