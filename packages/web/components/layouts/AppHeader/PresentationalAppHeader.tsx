@@ -1,5 +1,6 @@
 import { ThemeToggleButton } from "../../../features/theme"
 import styles from "./AppHeader.module.css"
+import { NamespaceSelect } from "./components/NamespaceSelect/NamespaceSelect"
 import type { useAppHeader } from "./hooks/useAppHeader"
 
 export interface PresentationalAppHeaderProps
@@ -21,6 +22,10 @@ export function PresentationalAppHeader({
           {logoMark}
         </span>
         <span className={styles.logoText}>{brandName}</span>
+      </div>
+
+      <div className={styles.namespace}>
+        <NamespaceSelect />
       </div>
 
       <div className={styles.right}>

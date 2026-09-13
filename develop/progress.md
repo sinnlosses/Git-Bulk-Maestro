@@ -129,13 +129,19 @@
 `hostExample()` / `requiredScopes()` に移し、種別の検証を `core` の `isPlatformKind()` に
 一本化した(CLI と Web に二重にあり、配列で持っていたため種別を増やしても型エラーにならなかった)。
 
+### 2026-09-14 Web の Namespace 選択(T-007)
+
+`packages/web/features/namespace/` に選択状態の Provider を置き、`AppHeader` に
+`components/NamespaceSelect/`(既存の `CommandPalette` と同じ構成)を追加した。`localStorage` には
+`gbm:namespace` に `{path}` だけを保存し、`label` と `kind` は毎回の取得
+結果から引き直す(古いラベルを表示しないため)。接続未設定 / 取得中 / 取得失敗 / 一覧が空 /
+選択可能の5状態を出し分ける。検証: `pnpm check`(テスト74件)と `pnpm --filter web build`
+
 ## 次にやること
 
-ユーザーの判断で Web の画面も `/loop /next-task` で進める(できたものをまとめて確認する)。
-依存は一直線なので、この順で1件ずつ:
+Web の画面を `/loop /next-task` で1件ずつ進めている(できたものをまとめて確認する)。
 
-- **T-007**(sonnet): Web の Namespace 選択 — 次の着手候補
-- **T-010**(sonnet): Web のダッシュボード画面 — T-007 待ち
+- **T-010**(sonnet): Web のダッシュボード画面 — 次の着手候補
 - **T-014**(sonnet): Web のタグ作成画面 — T-010 待ち
 - **T-015**(opus): Web の実行基盤 — T-014 待ち
 - **T-016**(sonnet): Web の実行履歴 — T-015 待ち

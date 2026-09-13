@@ -17,9 +17,9 @@
     "dependencies": ["T-005", "T-006"],
     "summary": "Web に Namespace の選択を実装し、全画面の対象範囲に適用する",
     "task": "## 背景\n\n要件(`docs/requirements.md`「Namespace の選択」)では、選べる Namespace は1つで、その選択は\nダッシュボードを含むすべての画面の対象範囲に適用される。仮モデルでもグループ選択は画面の\n上部に常駐している(`docs/design-mock.md`)。\n\n## 解くべき論点\n\n- 選択状態をどこに置くか(`packages/web/components/providers/AppProviders.tsx` に載せるか、\n  `features/` に切るか)\n- 再読み込み後も選択を保つか(`localStorage` に置くか)\n- 接続が未設定のときの表示\n\n## やること\n\n1. Namespace の選択状態を持つ仕組みを作る(既存の `features/theme` の作りに倣う)\n2. 選択 UI をヘッダーまたは画面上部に置く\n3. 表示語は接続中のプラットフォームに合わせる(GitLab は「グループ」、GitHub は「Organization」)\n\n## 完了条件\n\n- `pnpm check`(lint + typecheck + test)が通る\n- `pnpm --filter @git-bulk-maestro/web build` が成功する\n- 選択が1つに限られている(複数選択できない)\n\n## 注意\n\n- 横断的な関心事は `features/<name>/` に置く(`docs/architecture.md`)",
-    "status": "todo",
-    "passes": false,
-    "evidence": ""
+    "status": "done",
+    "passes": true,
+    "evidence": "pnpm check 通過(テスト74件)。pnpm --filter web build 成功。features/namespace/ に Provider を置き、AppHeader/components/NamespaceSelect/(既存の CommandPalette と同じ構成)で単一の <select> を出す。\nlocalStorage は gbm:namespace に {path} だけを保存し、label と kind は毎回の取得結果から引き直す(古いラベルを表示しない)。保存済みの選択が一覧に無ければ未選択に倒す。\n接続未設定 / 取得中 / 取得失敗(再試行つき) / 一覧が空 / 選択可能の5状態を出し分ける。表示語は core の namespaceLabel() から引き、画面にプラットフォームの分岐は無い。"
   },
   {
     "id": "T-010",

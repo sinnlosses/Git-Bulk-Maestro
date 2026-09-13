@@ -40,6 +40,14 @@
   white-space: nowrap;
 }
 
+.namespace {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+
 .right {
   margin-left: auto;
   display: flex;
