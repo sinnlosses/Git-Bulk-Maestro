@@ -1,8 +1,16 @@
 # リポジトリ全体のコーディング規約
 
 パッケージ固有のルールは各パッケージの `CLAUDE.md`(例: `packages/web/CLAUDE.md`)に置く。
-ここには全パッケージ共通のルールを置く。設計の全体像は
-[docs/architecture.md](docs/architecture.md) を参照。
+ここには全パッケージ共通のルールを置く。
+
+| 知りたいこと                     | 正典                                                   |
+| -------------------------------- | ------------------------------------------------------ |
+| 設計の全体像・構成の規約         | [docs/architecture.md](docs/architecture.md)           |
+| 何を作るか(要件)                 | [docs/requirements.md](docs/requirements.md)           |
+| 用語(使う語と使わない語)         | [CONTEXT.md](CONTEXT.md)                               |
+| 用語とコード上の識別子の対応     | [docs/glossary.md](docs/glossary.md)                   |
+| ここにあるルールの**理由と例外** | [docs/coding-standards.md](docs/coding-standards.md)   |
+| タスク運用のプロジェクト固有の値 | [docs/workflow.md](docs/workflow.md)                   |
 
 ## 構成
 
@@ -51,5 +59,7 @@ pnpm は依存のビルドスクリプトを既定で実行せず、**未解決�
 
 `develop/tasks.json`・`develop/progress.md`・`develop/direction.md` で管理する。
 ルールの正典は `task-workflow` スキル、プロジェクト固有の値は
-[develop/workflow.json](develop/workflow.json)。ユーザーからの指示は
-`develop/direction.md` に溜め、`/plan-tasks` でタスク化してから `/next-task` で進める。
+[develop/workflow.json](develop/workflow.json) と [docs/workflow.md](docs/workflow.md)。
+ユーザーからの指示は `develop/direction.md` に溜め、`/plan-tasks` でタスク化してから
+`/next-task` で進める。**コードとドキュメントにタスクIDを書かない**(理由は
+[docs/coding-standards.md](docs/coding-standards.md)「タスク番号を書かない」)。

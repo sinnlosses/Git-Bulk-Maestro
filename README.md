@@ -60,4 +60,7 @@ pnpm typecheck  # 各ワークスペースの tsc --noEmit
 pnpm build      # 各ワークスペースの build(実質 packages/web)
 ```
 
-開発の進め方(タスク運用・規約)は [CLAUDE.md](CLAUDE.md) を参照。
+開発の進め方(タスク運用・規約)は [CLAUDE.md](CLAUDE.md) を参照。規約の理由と例外は
+[docs/coding-standards.md](docs/coding-standards.md)、用語とコード上の識別子の対応は
+[docs/glossary.md](docs/glossary.md)、タスク運用のプロジェクト固有の値は
+[docs/workflow.md](docs/workflow.md)。
