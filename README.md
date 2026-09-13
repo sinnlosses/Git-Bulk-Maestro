@@ -4,7 +4,8 @@ GitHub と GitLab 上の**複数リポジトリに対する操作を一括で実
 CLI(`gbm`)と、ブラウザだけで動く静的な Web UI の両方を提供し、両者は同一のコアロジック
 (`packages/core`)を共有する。
 
-設計の全体像と未決事項は [docs/architecture.md](docs/architecture.md) を参照。
+何を作るかは [docs/requirements.md](docs/requirements.md)、用語は [CONTEXT.md](CONTEXT.md)、
+構造と未決事項は [docs/architecture.md](docs/architecture.md) を参照。
 
 ## 構成
 
@@ -32,8 +33,8 @@ pnpm install
 pnpm --filter @git-bulk-maestro/cli dev --help
 ```
 
-サブコマンドは未登録(`packages/cli/src/commands/index.ts` が登録口)。
-どの一括操作を実装するかはこれから決める。
+サブコマンドは未登録(`packages/cli/src/commands/index.ts` が登録口)。提供する操作と
+仕様は [docs/requirements.md](docs/requirements.md) にある(用語は [CONTEXT.md](CONTEXT.md))。
 
 ## Web UI
 
