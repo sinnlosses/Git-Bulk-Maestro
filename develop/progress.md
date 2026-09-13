@@ -17,17 +17,37 @@
   切り替えまでの骨組み
 - 検証: `pnpm check`(lint + typecheck + test)と `pnpm build`(Next.js の静的エクスポート)
 
+### 2026-09-13 要件定義(縦1本ぶん)
+
+デザインの仮モデル `docs/Git-Bulk-Maestro.html` を展開して読み取り、ユーザーへの聞き取りを
+6ラウンド行って要件を確定した(タスク運用の開始前の作業なのでタスクIDは振っていない)。
+
+- `CONTEXT.md`: 用語の正典15語(フォージ / 接続 / Namespace / ChangeRequest / CiRun ほか)
+- `docs/requirements.md`: 前提と範囲、画面と CLI の対応、接続設定・Namespace 選択・
+  ダッシュボード・タグ作成・実行の共通仕様
+- `docs/adr/0001-single-active-connection.md`: 有効な接続は常に1つ
+- `docs/adr/0002-small-scale-first.md`: 想定10〜20リポジトリ。キャッシュ・ページング・
+  セットを作らない
+- `docs/design-mock.md`: 仮モデルの展開手順と読み取り結果、確定要件とのズレ
+- 検証: `pnpm check`(lint + typecheck + test 3件)
+
 ## 次にやること
 
-`develop/tasks.json` は空。まず `develop/direction.md` に要件を書き、`/plan-tasks` で
-タスク化する。最初に決めるべきは `docs/architecture.md`「まだ決まっていないこと」の
-うち**提供する一括操作**と**対象リポジトリ定義のフォーマット**の2点。
+`develop/tasks.json` に T-001 〜 T-016 を登録済み(すべて `todo`)。依存の起点は次の2件で、
+どちらも `loopable: "N"` なのでユーザーのいるセッションで進める。
+
+- **T-001**(opus): core に `ForgeAdapter` のインターフェースとドメイン型を定義する
+- **T-002**(opus): フォージ API クライアントの方式を決めて ADR に記録する
+
+この2件が終わると T-003 以降(接続テスト → Namespace → ダッシュボード → タグ作成 → 実行基盤
+→ 履歴)が解ける。
 
 ## 未解決
 
-- 提供する一括操作の範囲が未決。CLI のサブコマンドと Web の操作画面は、これが決まるまで
-  作らない
-- GitHub / GitLab の API クライアントの選定が未決(`core` がブラウザで動く必要がある)
+- **フォージ API クライアントの選定**(T-002)。`core` がブラウザで動く必要があるため
+  Node 専用 SDK は選べない
+- 差分レポートの出力形式(CSV / PDF / Markdown)。今回の縦1本の範囲外
+- ブランチ・タグ検索の正規表現の扱い。同じく範囲外
 
 ## 注意
 
