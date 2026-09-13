@@ -41,6 +41,7 @@ sed -n '/^### 読者で書き分ける/,/^#\{2,4\} /p' docs/coding-standards.md
 | ## テスト                                       | テスト規約の全体。下の2小節を含む                                 |
 | ### 置き場所とテスト名                          | 実装に隣接させる理由と、`it` の文を日本語で書くこと               |
 | ### 非公開関数は公開関数経由で検証する          | テストのためだけの `export` をしない理由                          |
+| ## 判定の規則と表示語は `core` に置く           | 同じ規則が `cli` と `web` に二重にできるのを防ぐ。実例つき         |
 | ## 依存の置き場                                 | pnpm が hoist しないことと、`allowBuilds`                         |
 | ## タスク番号を書かない                         | `T-` 番号を書かない理由と、対象外(コミットメッセージ)             |
 | ## まだ決めていないこと                         | 実例が足りず保留にしている論点                                    |
@@ -175,6 +176,28 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 
 `reasonOf()` や `worker()` のような非公開関数は、`runBulk()` の振る舞いを通して検証する。
 テストのために `export` すると「このファイルの公開インターフェース」がテストの都合で膨らむ。
+
+## 判定の規則と表示語は `core` に置く
+
+`cli` と `web` は同じ要件を実装するので、**判定の規則**(何を対象にするか、何を不正とみなすか)と
+**表示語**(画面や出力に出す言葉)を各パッケージに書くと、同じものが2つでき、片方だけ直したときに
+気づけない。`CLAUDE.md`「操作のロジックを両者に重複して書かない」の具体形。
+
+実際に二重になっていて `core` に寄せたもの:
+
+| 二重になっていたもの                        | `core` の置き場                                              |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| semver として最大の(プレリリースでない)タグ | `domain/pattern.ts` の `latestReleaseTag()`                  |
+| 外から来た文字列が `PlatformKind` かの判定   | `platform/adapter.ts` の `isPlatformKind()`                   |
+| タグ作成の対象にするかの判定                 | `domain/precheck.ts` の `isTagCreationTarget()`               |
+| 事前チェックの結果を表す短い文               | `domain/precheck.ts` の `describeTagPrecheck()`               |
+| ホスト URL の例・必要なトークンのスコープ    | `platform/labels.ts` の `hostExample()` / `requiredScopes()`  |
+
+**表示の組み立ては呼び出し側の責務のまま**(テーブルを組む・要素を並べるのは `cli` / `web`)。
+`core` に置くのは「何と呼ぶか」「どれを選ぶか」だけ。
+
+`PlatformKind` の一覧を `Readonly<Record<PlatformKind, true>>` で持つのは、種別を増やしたときに
+**型エラーで気づける**ようにするため。`readonly PlatformKind[]` は要素が欠けていても型が通る。
 
 ## 依存の置き場
 
