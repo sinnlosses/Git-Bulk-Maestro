@@ -30,6 +30,7 @@
 | Web のスタイル | CSS Modules + `data-theme` 切り替えの CSS 変数(ダーク/ライト) |
 | テスト         | vitest。root にだけ置き、`pnpm test` で全パッケージ分を走らせる |
 | トークン       | CLI は環境変数、Web は `localStorage`(サーバーを持たないため)  |
+| API クライアント | `@octokit/rest` / `@gitbeaker/rest`([ADR-0003](adr/0003-official-sdks-for-platform-api.md)) |
 
 ## Web のコンポーネント規約
 
@@ -74,8 +75,6 @@ components/layouts/AppHeader/
 
 ## まだ決まっていないこと
 
-- **GitHub / GitLab の API クライアント**(公式 SDK を使うか `fetch` を直接叩くか)。
-  `core` をブラウザでも動かす制約があるため、Node 専用 SDK は選べない
 - **差分レポートの出力形式**(CSV / PDF / Markdown のどれを作るか)
 - **ブランチ・タグ検索の正規表現の扱い**
 - **Web の画面構成の細部**(後続の操作を足すときのルート名)

@@ -17,9 +17,9 @@
     "dependencies": [],
     "summary": "プラットフォーム API クライアントの方式を決めて ADR に記録する",
     "task": "## 背景\n\n`packages/core/package.json` は依存が `typescript` のみで、HTTP クライアントを持たない。\n`docs/architecture.md`「まだ決まっていないこと」の1つ目が未決のまま残っている。\n`packages/web` は Next.js Static Export(`output: \"export\"`)でサーバーを持たず、ブラウザから\n直接 API を叩くため、**Node 専用の SDK は選べない**。\n\n## 解くべき論点\n\n- `fetch` を直接叩くか、SDK(octokit / @gitbeaker など)を使うか\n- SDK を使う場合、ブラウザで動くか・バンドルサイズ・型の質・2つのプラットフォームで揃うか\n- エラーの正規化(HTTP ステータス → `BulkOutcome.rejected` の `reason`)をどこでやるか\n- レートリミットのヘッダを読むか(要件では退避もリトライもしないが、理由の表示には使う)\n\n## やること\n\n1. 候補を比較し、1つ選ぶ\n2. `docs/adr/0003-*.md` に選定理由と却下した案を書く(書式は既存の ADR に倣う)\n3. `docs/architecture.md`「まだ決まっていないこと」から API クライアントの項を外す\n4. 依存を追加するなら `packages/core/package.json` に入れる(root には置かない)\n\n## 完了条件\n\n- `pnpm check`(lint + typecheck + test)が通る\n- `docs/adr/0003-*.md` が存在し、選んだ方式・理由・却下した案が書かれている\n- `docs/architecture.md` の未決一覧から API クライアントの項が消えている\n- 依存を追加した場合、`packages/core/package.json` に入っていて `pnpm install` が\n  `ERR_PNPM_IGNORED_BUILDS` を出さない\n\n## 注意\n\n- ビルドスクリプトを持つ依存を足す場合は `pnpm-workspace.yaml` の `allowBuilds` に明示する\n- ロックインを伴う技術選定なので、決める前にユーザーに候補と推奨を見せる",
-    "status": "todo",
-    "passes": false,
-    "evidence": ""
+    "status": "done",
+    "passes": true,
+    "evidence": "@octokit/rest ^22.0.1 と @gitbeaker/rest ^43.8.0 を packages/core の依存に追加(ユーザー判断)。docs/adr/0003-official-sdks-for-platform-api.md に理由と却下案を記録。\n実測: クライアント JS 584KB → 919KB(+335KB)。skipLibCheck: false にすると @gitbeaker/core の型が Blob を参照していて core の typecheck が壊れることも確認し ADR に記録。\npnpm check 通過(テスト3件)。pnpm install は ERR_PNPM_IGNORED_BUILDS を出さず、allowBuilds の追加も不要だった。"
   },
   {
     "id": "T-003",
@@ -27,7 +27,7 @@
     "loopable": "Y",
     "dependencies": ["T-001", "T-002"],
     "summary": "core に接続テスト(ユーザー名・スコープ・有効期限の取得)を実装する",
-    "task": "## 背景\n\n要件(`docs/requirements.md`「接続設定」)で、接続テストは**ユーザー名の取得をもって成功**とし、\nスコープと有効期限は取得できる場合のみ表示する、と決まっている。必要スコープの厳密な検証は\nせず、保存を拒否しない。GitHub の fine-grained PAT ではスコープが取得できない。\n\n## 解くべき論点\n\n- 取得できなかった項目の表し方(`undefined` か、`{ known: false }` のような明示か)\n- GitHub の classic PAT のスコープをレスポンスヘッダから読む処理を、アダプタのどこに置くか\n\n## やること\n\n1. `PlatformAdapter` に接続テストのメソッドを実装する(GitHub / GitLab の両方)\n2. 戻り値はユーザー名を必須、スコープと有効期限を任意とする\n3. 認証失敗・ホスト到達不可・その他のエラーを区別して返す\n4. 単体テストを `packages/core/src/**/*.test.ts` に追加する(HTTP はモックする)\n\n## 完了条件\n\n- `pnpm check`(lint + typecheck + test)が通る\n- GitHub / GitLab それぞれについて、成功・認証失敗・スコープ不明の3ケースのテストがある\n- スコープが取得できないことを理由に失敗を返さない\n\n## 注意\n\n- `core` に `process.env` を持ち込まない。トークンは引数で受け取る",
+    "task": "## 背景\n\n要件(`docs/requirements.md`「接続設定」)で、接続テストは**ユーザー名の取得をもって成功**とし、\nスコープと有効期限は取得できる場合のみ表示する、と決まっている。必要スコープの厳密な検証は\nせず、保存を拒否しない。GitHub の fine-grained PAT ではスコープが取得できない。\n\n## 解くべき論点\n\n- 取得できなかった項目の表し方(`undefined` か、`{ known: false }` のような明示か)\n- GitHub の classic PAT のスコープをレスポンスヘッダから読む処理を、アダプタのどこに置くか\n\n## やること\n\n1. `PlatformAdapter` に接続テストのメソッドを実装する(GitHub / GitLab の両方)\n2. 戻り値はユーザー名を必須、スコープと有効期限を任意とする\n3. 認証失敗・ホスト到達不可・その他のエラーを区別して返す\n4. 単体テストを `packages/core/src/**/*.test.ts` に追加する(`@octokit/rest` /\n   `@gitbeaker/rest` を `vi.mock` でモックする。[ADR-0003](docs/adr/0003-official-sdks-for-platform-api.md))\n\n## 完了条件\n\n- `pnpm check`(lint + typecheck + test)が通る\n- GitHub / GitLab それぞれについて、成功・認証失敗・スコープ不明の3ケースのテストがある\n- スコープが取得できないことを理由に失敗を返さない\n\n## 注意\n\n- `core` に `process.env` を持ち込まない。トークンは引数で受け取る",
     "status": "todo",
     "passes": false,
     "evidence": ""
@@ -60,7 +60,7 @@
     "loopable": "Y",
     "dependencies": ["T-003"],
     "summary": "core に Namespace 一覧の取得を実装する",
-    "task": "## 背景\n\n要件(`docs/requirements.md`「Namespace の選択」)では、GitLab は所属グループ、GitHub は所属\nOrganization に加えて**自分のユーザーも Namespace として並べる**。サブグループの再帰的な展開は\nしない。\n\n## 解くべき論点\n\n- GitHub の「自分のユーザー」を一覧のどこに置くか(先頭か末尾か)\n- 件数が多い場合の扱い(要件では想定20件だが、Namespace 自体の件数は別。1ページ目で足りるか)\n\n## やること\n\n1. `PlatformAdapter` に Namespace 一覧の取得を実装する(GitHub / GitLab)\n2. 戻り値は `docs/glossary.md` の `Namespace` 型に揃える\n3. 単体テストを追加する(HTTP はモックする)\n\n## 完了条件\n\n- `pnpm check`(lint + typecheck + test)が通る\n- GitHub の結果に自分のユーザーが含まれるテストがある\n- GitLab でサブグループを再帰的に展開していない\n\n## 注意\n\n- 表示名(「グループ」/「Organization」)の切り替えは UI 側の責務。`core` は中立語で返す",
+    "task": "## 背景\n\n要件(`docs/requirements.md`「Namespace の選択」)では、GitLab は所属グループ、GitHub は所属\nOrganization に加えて**自分のユーザーも Namespace として並べる**。サブグループの再帰的な展開は\nしない。\n\n## 解くべき論点\n\n- GitHub の「自分のユーザー」を一覧のどこに置くか(先頭か末尾か)\n- 件数が多い場合の扱い(要件では想定20件だが、Namespace 自体の件数は別。1ページ目で足りるか)\n\n## やること\n\n1. `PlatformAdapter` に Namespace 一覧の取得を実装する(GitHub / GitLab)\n2. 戻り値は `docs/glossary.md` の `Namespace` 型に揃える\n3. 単体テストを追加する(`@octokit/rest` / `@gitbeaker/rest` を `vi.mock` でモックする)\n\n## 完了条件\n\n- `pnpm check`(lint + typecheck + test)が通る\n- GitHub の結果に自分のユーザーが含まれるテストがある\n- GitLab でサブグループを再帰的に展開していない\n\n## 注意\n\n- 表示名(「グループ」/「Organization」)の切り替えは UI 側の責務。`core` は中立語で返す",
     "status": "todo",
     "passes": false,
     "evidence": ""

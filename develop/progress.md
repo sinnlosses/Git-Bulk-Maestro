@@ -39,19 +39,25 @@
 **Forge → Platform に統一**し、`RepositoryRef` からプラットフォームの種別を外した。
 検証: `pnpm check`(lint + typecheck + test 3件)
 
+### 2026-09-13 プラットフォーム API クライアントの選定(T-002)
+
+`@octokit/rest` と `@gitbeaker/rest` を `packages/core` の依存にした(参考実装の helm-yadokari と
+同じバージョン)。クライアント JS が +335KB になること、`skipLibCheck: true` が前提になることを
+実測して [ADR-0003](../docs/adr/0003-official-sdks-for-platform-api.md) に記録し、
+`docs/architecture.md`・`docs/requirements.md` の未決からこの項目を外した。
+検証: `pnpm check`(lint + typecheck + test 3件)、`pnpm --filter @git-bulk-maestro/web build`
+
 ## 次にやること
 
-T-001 が done。依存が解けている `todo` は3件。
+T-001 と T-002 が done。依存が解けている `todo` は3件で、**すべて `loopable: "Y"`**
+(`/loop /next-task` で進められる)。`loopable: "N"` の残りは0件。
 
-- **T-002**(opus, `loopable: "N"`): プラットフォーム API クライアントの方式を決めて ADR に記録する。
-  T-003 以降の実装がこれを待っているので次はこれ
+- **T-003**(sonnet): `core` に接続テスト(ユーザー名・スコープ・有効期限の取得)を実装する
 - **T-004**(sonnet): CLI のグローバルオプションと接続設定の解決
 - **T-011**(sonnet): タグ名パターンの解決(プレースホルダ・semver 採番・日時)
 
 ## 未解決
 
-- **プラットフォーム API クライアントの選定**(T-002)。`core` がブラウザで動く必要があるため
-  Node 専用 SDK は選べない
 - 差分レポートの出力形式(CSV / PDF / Markdown)。今回の縦1本の範囲外
 - ブランチ・タグ検索の正規表現の扱い。同じく範囲外
 

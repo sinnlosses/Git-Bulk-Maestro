@@ -132,7 +132,5 @@ gbm tag create --ref release/2026-07-02 --pattern 'v{next-patch}' [--repos a,b] 
 
 ## 未決
 
-- **プラットフォームの API クライアント**: `fetch` を直接叩くか SDK を使うか。`core` はブラウザでも
-  動く必要があるため、Node 専用の SDK は選べない
 - 差分レポートの出力形式(CSV / PDF / Markdown のどれを作るか)
 - ブランチ・タグ検索における正規表現の扱い
