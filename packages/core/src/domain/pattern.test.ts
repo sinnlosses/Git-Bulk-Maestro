@@ -1,0 +1,170 @@
+import { describe, expect, it } from "vitest"
+import { resolvePattern } from "./pattern"
+import type { RepositoryRef, Tag } from "./types"
+
+const repo: RepositoryRef = { namespace: "acme", name: "widget" }
+
+function tag(name: string): Tag {
+  return { name, commitSha: "deadbeef", webUrl: undefined }
+}
+
+describe("resolvePattern", () => {
+  it("v1.2.3 と v1.10.0 が混在するとき v1.10.0 を基準にする(文字列比較にしない)", () => {
+    const result = resolvePattern(
+      "v{next-patch}",
+      repo,
+      [tag("v1.2.3"), tag("v1.10.0")],
+      new Date(2026, 6, 2),
+    )
+
+    expect(result).toEqual({ status: "resolved", value: "v1.10.1" })
+  })
+
+  it("プレリリース(v2.0.0-rc.1)は採番の候補から除外する", () => {
+    const result = resolvePattern(
+      "v{next-major}",
+      repo,
+      [tag("v1.5.0"), tag("v2.0.0-rc.1")],
+      new Date(2026, 6, 2),
+    )
+
+    // v2.0.0-rc.1 を候補に含めてしまうと基準が v2.0.0 になり v3.0.0 になる。
+    expect(result).toEqual({ status: "resolved", value: "v2.0.0" })
+  })
+
+  it("semver として解釈できるタグが無いときは自動採番できませんと返す", () => {
+    const result = resolvePattern(
+      "v{next-patch}",
+      repo,
+      [tag("release-2026-07-02")],
+      new Date(2026, 6, 2),
+    )
+
+    expect(result).toEqual({
+      status: "unresolved",
+      reason: "自動採番できません",
+    })
+  })
+
+  it("同じ入力で2回解決しても同じ日時になる(注入した現在時刻を使う)", () => {
+    const now = new Date(2026, 6, 2, 9, 5)
+
+    const first = resolvePattern("release-{datetime}", repo, [], now)
+    const second = resolvePattern("release-{datetime}", repo, [], now)
+
+    expect(first).toEqual(second)
+    expect(first).toEqual({
+      status: "resolved",
+      value: "release-2026-07-02-0905",
+    })
+  })
+
+  it("major を上げると minor と patch が0になる", () => {
+    const result = resolvePattern(
+      "v{next-major}",
+      repo,
+      [tag("v1.2.3")],
+      new Date(2026, 6, 2),
+    )
+
+    expect(result).toEqual({ status: "resolved", value: "v2.0.0" })
+  })
+
+  it("minor を上げると patch が0になる", () => {
+    const result = resolvePattern(
+      "v{next-minor}",
+      repo,
+      [tag("v1.2.3")],
+      new Date(2026, 6, 2),
+    )
+
+    expect(result).toEqual({ status: "resolved", value: "v1.3.0" })
+  })
+
+  it("{repo} と {namespace} をリポジトリの値に置換する", () => {
+    const result = resolvePattern(
+      "{namespace}-{repo}-release",
+      repo,
+      [],
+      new Date(2026, 6, 2),
+    )
+
+    expect(result).toEqual({
+      status: "resolved",
+      value: "acme-widget-release",
+    })
+  })
+
+  it("未知のプレースホルダはエラー扱いにして黙って通さない", () => {
+    const result = resolvePattern(
+      "release-{unknown}",
+      repo,
+      [],
+      new Date(2026, 6, 2),
+    )
+
+    expect(result.status).toBe("unresolved")
+    expect(result).toMatchObject({
+      reason: expect.stringContaining("{unknown}"),
+    })
+  })
+
+  it("閉じていない { もエラー扱いにする", () => {
+    const result = resolvePattern(
+      "v{next-patch",
+      repo,
+      [tag("v1.0.0")],
+      new Date(2026, 6, 2),
+    )
+
+    expect(result.status).toBe("unresolved")
+  })
+
+  it("{date} の既定書式は YYYY-MM-DD", () => {
+    const result = resolvePattern(
+      "backup-{date}",
+      repo,
+      [],
+      new Date(2026, 6, 2),
+    )
+
+    expect(result).toEqual({ status: "resolved", value: "backup-2026-07-02" })
+  })
+
+  it("{date} の書式に YYYYMMDD と YY.MM.DD を選べる", () => {
+    const now = new Date(2026, 6, 2)
+
+    expect(
+      resolvePattern("{date}", repo, [], now, { date: "YYYYMMDD" }),
+    ).toEqual({ status: "resolved", value: "20260702" })
+
+    expect(
+      resolvePattern("{date}", repo, [], now, { date: "YY.MM.DD" }),
+    ).toEqual({ status: "resolved", value: "26.07.02" })
+  })
+
+  it("{datetime} の書式に YYYYMMDD-HHmm を選べる", () => {
+    const result = resolvePattern(
+      "{datetime}",
+      repo,
+      [],
+      new Date(2026, 6, 2, 9, 5),
+      {
+        datetime: "YYYYMMDD-HHmm",
+      },
+    )
+
+    expect(result).toEqual({ status: "resolved", value: "20260702-0905" })
+  })
+
+  it("v 接頭辞の有無に関わらず semver として解釈する", () => {
+    const result = resolvePattern(
+      "{next-patch}",
+      repo,
+      [tag("1.2.3")],
+      new Date(2026, 6, 2),
+    )
+
+    expect(result).toEqual({ status: "resolved", value: "1.2.4" })
+  })
+})

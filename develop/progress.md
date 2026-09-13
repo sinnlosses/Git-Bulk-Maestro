@@ -88,16 +88,23 @@
 3メソッドに絞った `Pick<PlatformAdapter, ...>`。CLI は `adapter.listRepositories(namespace)` を
 呼ぶだけになっている。検証: `pnpm check`(テストファイル9・テスト34件)と `--help` の実出力
 
+### 2026-09-13 タグ名パターンの解決(T-011)
+
+`packages/core/src/domain/pattern.ts` に `resolvePattern()` を純粋関数として実装した。現在時刻と
+既存タグを引数で受けるので、一覧にプレビューを出した時点の日時を実行まで固定できる。semver は
+数値で比較し(`v1.10.0` > `v1.2.3`)、プレリリースは採番の候補から外す。`{next-patch}` などは
+`major.minor.patch` の完全形に展開する。解決できないときは例外ではなく `unresolved` に理由を
+載せて返す。検証: `pnpm check`(テストファイル10・テスト47件)
+
 ## 次にやること
 
-`/loop /next-task` で進められる(`loopable: "Y"` かつ画面を伴わない)のは残り3件。この順で進める:
+`/loop /next-task` で進められる(`loopable: "Y"` かつ画面を伴わない)のは残り2件:
 
-- **T-011**(sonnet): タグ名パターンの解決(プレースホルダ・semver 採番・日時)
-- **T-012**(sonnet): `core` にタグ作成と事前チェックを実装する — T-011 待ち
+- **T-012**(sonnet): `core` にタグ作成と事前チェックを実装する
 - **T-013**(sonnet): CLI に `gbm tag create` を実装する — T-012 待ち
 
 Web の画面(T-005・T-007・T-010・T-014・T-015・T-016)は目視でしか確かめられない部分があるので、
-`/loop` では進めず**ユーザーがいるときに扱う**。上の3件が終わったらそこで止める。
+`/loop` では進めず**ユーザーがいるときに扱う**。上の2件が終わったらそこで止める。
 
 実装が増えたら `createPlatformAdapter()` の `Pick` に `listTags` / `hasCommitsSince` /
 `createTag` を足していく(未実装のメソッドにスタブは置かない方針)。
