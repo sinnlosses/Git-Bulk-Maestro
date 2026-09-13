@@ -17,6 +17,7 @@ import {
   useState,
 } from "react"
 import { type StoredConnection, useConnection } from "../connection"
+import { appendWriteRunHistory } from "./historyStorage"
 import type {
   ExecutionState,
   RunArtifact,
@@ -24,6 +25,7 @@ import type {
   StartWriteRunResult,
   WriteRun,
   WriteRunItem,
+  WriteRunOutcome,
 } from "./types"
 
 interface ExecutionContextValue {
@@ -118,6 +120,11 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
         runningLabelRef.current = undefined
       }
 
+      // `onOutcome` で state に積むのと並行して、ここにも同じ結果を集める。`catch()` に
+      // 来た時点(一括操作そのものが続けられなくなった場合)でも、届いた分を履歴に残すため
+      // (state の更新関数の中で履歴への書き込みという副作用を起こしたくない)。
+      const collectedOutcomes: WriteRunOutcome[] = []
+
       // `concurrency` は既定のまま渡さない。制限しているのは「一括操作の実行」単位で、
       // 1件ずつの直列化ではない(`docs/requirements.md`「実行の共通仕様」)。
       runBulk(
@@ -135,6 +142,7 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
         },
         {
           onOutcome: (outcome) => {
+            collectedOutcomes.push(outcome)
             setState((prev) =>
               prev.status === "running" && prev.run.id === run.id
                 ? {
@@ -152,12 +160,11 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
         .then((report) => {
           finish()
           // 結果の一覧は毎回同じ並びで見せたいので、終わった時点で入力順に差し替える。
+          const finishedRun: WriteRun = { ...run, outcomes: report.outcomes }
+          appendWriteRunHistory(finishedRun)
           setState((prev) =>
             prev.status === "running" && prev.run.id === run.id
-              ? {
-                  status: "finished",
-                  run: { ...prev.run, outcomes: report.outcomes },
-                }
+              ? { status: "finished", run: finishedRun }
               : prev,
           )
         })
@@ -165,9 +172,11 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
           // `runBulk()` は1件ごとの失敗を `rejected` として記録するので、ここに来るのは
           // 一括操作そのものが続けられなくなった場合だけ。鍵を開けて、届いた分を結果にする。
           finish()
+          const finishedRun: WriteRun = { ...run, outcomes: collectedOutcomes }
+          appendWriteRunHistory(finishedRun)
           setState((prev) =>
             prev.status === "running" && prev.run.id === run.id
-              ? { status: "finished", run: prev.run }
+              ? { status: "finished", run: finishedRun }
               : prev,
           )
         })

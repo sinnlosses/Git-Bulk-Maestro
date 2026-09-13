@@ -166,9 +166,31 @@
 `StartWriteRunResult` で理由を返し、画面がその文を出す。失敗分のみの再実行は保持した解決済みの
 タグ名をそのまま使い、名前を作り直さない。検証: `pnpm check`(テスト74件)と `pnpm --filter web build`
 
+### 2026-09-14 Web の実行履歴(T-016)
+
+`features/execution/history.ts`(React も DOM も import しない純粋モジュール)に履歴レコードの形と
+**直近30日の判定**を置き、`historyStorage.ts` が `localStorage`(キー `gbm:write-run-history`)との
+やりとりを担う。判定は**読み出しのたび**に行って古いものを落として書き戻す(書き込み時だけだと
+長く開かない端末に古い記録が残り続ける)。境界(ちょうど30日)は保持側に倒した。履歴に
+アクセストークンは入れない。タグ作成画面に「前回の実行」と JSON 書き出しを置いた。
+検証: `pnpm check`(テストファイル15・**テスト85件**。履歴の11件が新規)と `pnpm --filter web build`
+
+**これで `develop/tasks.json` のタスクは全件完了**(縦1本: 接続設定 → Namespace の選択 →
+ダッシュボード → タグ作成 → 実行 → 履歴 が CLI と Web の両方で通る)。
+
 ## 次にやること
 
-- **T-016**(sonnet): Web の実行履歴(30日保持・自動削除・JSON 書き出し) — これが最後のタスク
+**`develop/tasks.json` は全件 `done`。** 次に何をするかは未タスク化で、下の「未解決」から選ぶか、
+`develop/direction.md` に指示を書いて `/plan-tasks` でタスク化する。
+
+手を動かす前に確認したいこと:
+
+- **実機での確認がまだ**。CLI も Web も、実際の GitHub / GitLab に向けて動かしていない
+  (テストはすべて SDK をモックしている)。`pnpm dev` で画面を見て、`gbm repo list` を実トークンで
+  叩くのが次の自然な一歩
+- 後続の一括操作(ブランチ作成・変更リクエスト作成・CI 実行・差分レポート・ブランチ/タグ検索・
+  デフォルトブランチ変更)は、要件では範囲外のまま。`docs/requirements.md`「画面と CLI の対応」に
+  一覧がある
 
 ## 未解決
 

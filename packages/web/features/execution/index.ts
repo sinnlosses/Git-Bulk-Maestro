@@ -1,5 +1,13 @@
 export { ExecutionProvider, useExecution } from "./ExecutionProvider"
 export type {
+  HistoryArtifactInfo,
+  WriteRunHistoryEntry,
+  WriteRunHistoryResult,
+} from "./history"
+export { artifactCells, latestMatchingEntry } from "./history"
+export { downloadWriteRunHistory } from "./historyExport"
+export { appendWriteRunHistory, readWriteRunHistory } from "./historyStorage"
+export type {
   ExecutionState,
   RunArtifact,
   StartWriteRunRequest,

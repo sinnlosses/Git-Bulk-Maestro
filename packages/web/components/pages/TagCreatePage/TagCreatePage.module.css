@@ -376,3 +376,92 @@
   background: var(--field);
   color: var(--text-dim);
 }
+
+.previousRunPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.previousRunHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.previousRunTitle {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.previousRunWhen {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.previousRunToggle {
+  color: var(--accent);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.previousRunToggle:hover {
+  text-decoration: underline;
+}
+
+.previousRunRows {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+}
+
+.previousRunRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11.5px;
+}
+
+.previousRunRows .previousRunRow:last-child {
+  border-bottom: none;
+}
+
+.previousRunRowPath {
+  color: var(--text-2);
+  font-family: ui-monospace, "JetBrains Mono", monospace;
+  word-break: break-all;
+}
+
+.previousRunRowDetail {
+  flex: 0 1 auto;
+  min-width: 0;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.previousRunRow[data-variant="ok"] .previousRunRowDetail {
+  color: var(--ok);
+}
+
+.previousRunRow[data-variant="failed"] .previousRunRowDetail {
+  color: var(--err);
+}

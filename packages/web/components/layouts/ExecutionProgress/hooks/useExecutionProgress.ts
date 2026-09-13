@@ -3,8 +3,8 @@
 import { repositoryPath } from "@git-bulk-maestro/core"
 import { useCallback, useState } from "react"
 import {
+  artifactCells,
   describeWriteRunRejection,
-  type RunArtifact,
   summarizeRun,
   useExecution,
   type WriteRunOutcome,
@@ -43,17 +43,6 @@ export type ExecutionProgressState =
       notice: string | undefined
       dismiss: () => void
     }
-
-// 作られたものの見せ方。種別を足したときに型エラーで気づけるよう `default` を置かない。
-function artifactCells(artifact: RunArtifact): {
-  name: string
-  url: string | undefined
-} {
-  switch (artifact.kind) {
-    case "tag":
-      return { name: artifact.tag.name, url: artifact.tag.webUrl }
-  }
-}
 
 function toRow(outcome: WriteRunOutcome): ExecutionResultRow {
   const path = repositoryPath(outcome.repository)

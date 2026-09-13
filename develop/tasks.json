@@ -61,8 +61,8 @@
     "dependencies": ["T-015"],
     "summary": "Web の実行履歴(30日保持・自動削除・JSON 書き出し)を作る",
     "task": "## 背景\n\n要件(`docs/requirements.md`「実行の共通仕様」)では、履歴は**直近30日**を `localStorage` に保持し、\n超えたものは自動で削除する。残したいものは JSON で書き出す(サーバーを持たないため、これが唯一\n成立するアーカイブの形)。CLI は履歴を持たず `--json` の出力を使う。\n\n## 解くべき論点\n\n- 保持するレコードの形(操作・対象件数・成否・リポジトリごとの結果・作成物へのリンク・日時)\n- 30日の判定をいつ行うか(書き込み時か、読み出し時か)\n- `localStorage` が使えない / 容量超過のときの挙動\n\n## やること\n\n1. 実行(T-015)の結果を履歴として保存する\n2. 30日を超えたレコードを自動で削除する\n3. 履歴を JSON で書き出せるようにする\n4. 「前回の実行」を各操作画面に出す(仮モデルの形。`docs/design-mock.md`)\n\n## 完了条件\n\n- `pnpm check`(lint + typecheck + test)が通る\n- `pnpm --filter @git-bulk-maestro/web build` が成功する\n- 30日より古いレコードが残らないテスト、または判定ロジックの単体テストがある\n- 書き出した JSON が `JSON.parse` できる\n\n## 注意\n\n- CLI 側に履歴を持たせない(Web と二重の正典になるため)\n- `localStorage` はこの端末のブラウザにしか無い。他の端末とは共有されない",
-    "status": "todo",
-    "passes": false,
-    "evidence": ""
+    "status": "done",
+    "passes": true,
+    "evidence": "pnpm check 通過(テストファイル15・テスト85件。新規11件。直前は74件)。pnpm --filter web build 成功。features/execution/history.ts は React も DOM も import しない純粋モジュールなので、DOM 環境なしで root の vitest が拾える。\n30日の判定は読み出しのたびに行い、古いものを落として書き戻す(書き込み時だけだと長く開かない端末に古い記録が残り続ける)。境界(ちょうど30日)は保持側に倒す。\n履歴にアクセストークンを入れない(grep 0件、テストでも固定)。localStorage が使えないときは例外を投げず履歴なしとして扱い、実行は止めない。JSON 書き出しは Blob + <a download>。"
   }
 ]

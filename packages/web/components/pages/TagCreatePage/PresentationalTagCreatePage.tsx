@@ -10,6 +10,8 @@ import {
   DATETIME_FORMAT_OPTIONS,
   isDateFormat,
   isDateTimeFormat,
+  type PreviousRunResultRow,
+  type PreviousRunState,
   TAG_CREATE_OPERATION_LABEL,
   TAG_NAME_MODE_OPTIONS,
   type TagCreatePageState,
@@ -439,6 +441,90 @@ function TagCreateForm({
   )
 }
 
+function PreviousRunResultItem({ row }: { row: PreviousRunResultRow }) {
+  return (
+    <li
+      className={styles.previousRunRow}
+      data-variant={row.succeeded ? "ok" : "failed"}
+    >
+      <span className={styles.previousRunRowPath}>{row.repository}</span>
+      {row.succeeded ? (
+        <span className={styles.previousRunRowDetail}>
+          {row.artifactUrl === undefined ? (
+            row.artifactName
+          ) : (
+            <a
+              className={styles.externalLink}
+              href={row.artifactUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {row.artifactName}
+            </a>
+          )}
+        </span>
+      ) : (
+        <span className={styles.previousRunRowDetail} title={row.reason}>
+          {row.reason}
+        </span>
+      )}
+    </li>
+  )
+}
+
+// `ExecutionProgress`(画面の隅)が閉じられた後も、直近の実行が「いつ・何件成功/失敗したか」を
+// ここで確認できる(`docs/design-mock.md`「前回の実行」)。詳細行の開閉はネイティブの
+// `<details>` に任せ、そのためだけの React state を持たない。
+function PreviousRunPanel({
+  previousRun,
+  exportHistory,
+}: {
+  previousRun: PreviousRunState
+  exportHistory: () => void
+}) {
+  return (
+    <div className={styles.previousRunPanel}>
+      {previousRun.status === "available" ? (
+        <>
+          <div className={styles.previousRunHead}>
+            <span className={styles.previousRunTitle}>前回の実行</span>
+            <span className={styles.previousRunWhen}>
+              {previousRun.startedAt.toLocaleString()}
+            </span>
+          </div>
+          <p className={styles.summary}>
+            対象 {previousRun.targetCount} 件 / 成功{" "}
+            {previousRun.succeededCount} 件 / 失敗 {previousRun.failedCount} 件
+          </p>
+          <details>
+            <summary className={styles.previousRunToggle}>
+              リポジトリごとの結果を見る
+            </summary>
+            <ul className={styles.previousRunRows}>
+              {previousRun.rows.map((row) => (
+                <PreviousRunResultItem key={row.repository} row={row} />
+              ))}
+            </ul>
+          </details>
+        </>
+      ) : (
+        <p className={styles.notice}>
+          直近30日以内にこの画面で実行した記録はありません。
+        </p>
+      )}
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          onClick={exportHistory}
+        >
+          実行履歴を JSON で書き出す
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function TagCreateBody({ state }: { state: TagCreatePageState }) {
   switch (state.status) {
     case "connection-required":
@@ -468,6 +554,10 @@ function TagCreateBody({ state }: { state: TagCreatePageState }) {
           </div>
           <TagCreateForm state={state} />
           <PreviewSection state={state} />
+          <PreviousRunPanel
+            previousRun={state.previousRun}
+            exportHistory={state.exportHistory}
+          />
         </>
       )
   }

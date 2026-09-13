@@ -22,7 +22,11 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useConnection } from "../../../../features/connection"
 import {
   describeWriteRunRejection,
+  downloadWriteRunHistory,
+  latestMatchingEntry,
+  readWriteRunHistory,
   useExecution,
+  type WriteRunHistoryEntry,
   type WriteRunItem,
 } from "../../../../features/execution"
 import { useNamespace } from "../../../../features/namespace"
@@ -129,6 +133,52 @@ export type TagPreviewState =
       report: BulkReport<TagPreviewRow>
     }
 
+/** 「前回の実行」の一覧に出す、リポジトリ1件分の行。 */
+export interface PreviousRunResultRow {
+  repository: string
+  succeeded: boolean
+  reason: string | undefined
+  artifactName: string | undefined
+  artifactUrl: string | undefined
+}
+
+/**
+ * このタグ作成画面での、直近の実行の記録(`docs/design-mock.md`「前回の実行」)。
+ *
+ * `ExecutionProgress`(画面の隅の進行状況)が閉じられた後も、直近30日以内であれば
+ * ここに残り続ける(`localStorage` の履歴から読む)。
+ */
+export type PreviousRunState =
+  | { status: "none" }
+  | {
+      status: "available"
+      startedAt: Date
+      targetCount: number
+      succeededCount: number
+      failedCount: number
+      rows: readonly PreviousRunResultRow[]
+    }
+
+function toPreviousRunState(
+  entry: WriteRunHistoryEntry | undefined,
+): PreviousRunState {
+  if (entry === undefined) return { status: "none" }
+  return {
+    status: "available",
+    startedAt: new Date(entry.startedAt),
+    targetCount: entry.targetCount,
+    succeededCount: entry.succeededCount,
+    failedCount: entry.failedCount,
+    rows: entry.results.map((result) => ({
+      repository: repositoryPath(result.repository),
+      succeeded: result.succeeded,
+      reason: result.reason,
+      artifactName: result.artifact?.name,
+      artifactUrl: result.artifact?.url,
+    })),
+  }
+}
+
 export type TagCreatePageState =
   | { status: "connection-required" }
   | { status: "namespace-required" }
@@ -160,6 +210,10 @@ export type TagCreatePageState =
       execute: () => void
       /** 実行できない、または開始できなかった理由。ボタンが押せない理由の説明に使う。 */
       executeNotice: string | undefined
+      /** このタグ作成画面での、直近の実行の記録。 */
+      previousRun: PreviousRunState
+      /** 履歴(直近30日分すべて)を JSON ファイルとして端末に保存する。 */
+      exportHistory: () => void
     }
 
 // GitHub/GitLab どちらの `PlatformAdapter` でも、対象ブランチの有無だけを読み取り専用で
@@ -278,6 +332,11 @@ export function useTagCreatePage(): TagCreatePageState {
   const [startRejection, setStartRejection] = useState<string | undefined>(
     undefined,
   )
+  // 初期値はサーバーと同じ「記録なし」にしておき、マウント後に `localStorage` の履歴へ合わせる
+  // (`features/connection` の ConnectionProvider と同じくハイドレーション不一致を避けるため)。
+  const [previousRun, setPreviousRun] = useState<PreviousRunState>({
+    status: "none",
+  })
   // 進行中のプレビュー組み立てだけを反映するための通し番号(作り直しや対象変更で
   // 古い応答を無視する)。
   const requestIdRef = useRef(0)
@@ -285,6 +344,18 @@ export function useTagCreatePage(): TagCreatePageState {
   useEffect(() => {
     setPatternState(readStoredPattern())
   }, [])
+
+  // マウント時と、実行が終わった直後に「前回の実行」を読み直す。`execution.status` が
+  // "finished" になった時点で `appendWriteRunHistory()`(`features/execution`)がすでに
+  // 書き込みを終えているので、そのタイミングで読めば最新の記録が拾える。
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 値は使わず、変更をトリガーに使う
+  useEffect(() => {
+    setPreviousRun(
+      toPreviousRunState(
+        latestMatchingEntry(readWriteRunHistory(), TAG_CREATE_OPERATION_LABEL),
+      ),
+    )
+  }, [execution.status])
 
   const setPattern = useCallback((value: string) => {
     setPatternState(value)
@@ -415,6 +486,12 @@ export function useTagCreatePage(): TagCreatePageState {
     setStartRejection(describeWriteRunRejection(result))
   }, [startWriteRun, preview, includeUnchanged])
 
+  // 対象は「タグ作成」の直近の記録だけではなく、履歴(直近30日分すべて)。他の書き込み操作
+  // (将来のブランチ作成など)を残せるようにするため、この画面の判定では絞り込まない。
+  const exportHistory = useCallback(() => {
+    downloadWriteRunHistory(readWriteRunHistory())
+  }, [])
+
   if (connection === undefined) return { status: "connection-required" }
   if (selected === undefined) return { status: "namespace-required" }
 
@@ -468,6 +545,8 @@ export function useTagCreatePage(): TagCreatePageState {
     canExecute,
     execute,
     executeNotice,
+    previousRun,
+    exportHistory,
   }
 }
 
