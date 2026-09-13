@@ -13,6 +13,17 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: "dashboard", label: "ダッシュボード", href: "/", icon: "◫" },
     ],
   },
+  {
+    label: "SETTINGS",
+    items: [
+      {
+        key: "connection",
+        label: "接続設定",
+        href: "/connection",
+        icon: "⚿",
+      },
+    ],
+  },
 ]
 
 export function isNavItemActive(pathname: string, href: string): boolean {

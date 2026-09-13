@@ -40,14 +40,17 @@ export type {
   PlatformEndpoint,
   PlatformKind,
 } from "./platform/adapter"
+export { isPlatformKind } from "./platform/adapter"
 export { createPlatformAdapter } from "./platform/create-adapter"
 export type { ConnectionFailureKind } from "./platform/errors"
 export { ConnectionError } from "./platform/errors"
 export {
   changeRequestLabel,
   ciRunLabel,
+  hostExample,
   namespaceLabel,
   platformLabel,
+  requiredScopes,
 } from "./platform/labels"
 export type { BulkOutcome, BulkReport, RunBulkOptions } from "./utils/bulk"
 export { runBulk } from "./utils/bulk"

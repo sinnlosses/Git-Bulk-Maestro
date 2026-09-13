@@ -14,6 +14,22 @@ import type { BulkReport } from "../utils/bulk"
  */
 export type PlatformKind = "github" | "gitlab"
 
+/**
+ * 外から来た文字列が `PlatformKind` かを判定する。設定ファイル・環境変数・`localStorage` の
+ * 値のように、型の保証が無いところから受け取った値に使う。
+ *
+ * 種別の一覧を `Record<PlatformKind, true>` で持つのは、`PlatformKind` を増やしたときに
+ * **ここが型エラーになる**ようにするため(配列で持つと要素が欠けていても型が通ってしまう)。
+ */
+const PLATFORM_KIND_SET: Readonly<Record<PlatformKind, true>> = {
+  github: true,
+  gitlab: true,
+}
+
+export function isPlatformKind(value: string): value is PlatformKind {
+  return Object.hasOwn(PLATFORM_KIND_SET, value)
+}
+
 /** 接続先の1つ。セルフホストを想定して種別と URL を対で持つ。 */
 export interface PlatformEndpoint {
   kind: PlatformKind

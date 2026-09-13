@@ -45,3 +45,31 @@ export function ciRunLabel(kind: PlatformKind): string {
       return "パイプライン"
   }
 }
+
+/** 接続設定の入力の案内に出すホスト URL の例。 */
+export function hostExample(kind: PlatformKind): string {
+  switch (kind) {
+    case "github":
+      return "https://api.github.com(セルフホストは GitHub Enterprise Server の URL)"
+    case "gitlab":
+      return "https://gitlab.com(セルフホストは任意のドメイン)"
+  }
+}
+
+/**
+ * アクセストークンに要るスコープの案内。
+ *
+ * 足りないことを理由に保存や実行を拒否しないため(`docs/requirements.md`「接続設定」)、
+ * 判定には使わず案内としてだけ出す。
+ */
+export function requiredScopes(kind: PlatformKind): readonly string[] {
+  switch (kind) {
+    case "github":
+      return [
+        "repo(classic トークン)",
+        "Contents: Read and write / Metadata: Read-only(fine-grained トークン)",
+      ]
+    case "gitlab":
+      return ["api", "read_repository", "write_repository"]
+  }
+}

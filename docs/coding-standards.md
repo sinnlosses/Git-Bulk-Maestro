@@ -70,7 +70,7 @@ GitHub と GitLab の差は `packages/core/src/platform/` のアダプタに閉�
 
 - **UI に出す文字列だけはプラットフォームごとに違ってよい**(GitLab 接続時は「MR」、GitHub 接続時は
   「プルリクエスト」)。ただし呼び出し側で `if (platform === "gitlab")` と書くのではなく、
-  `platformLabel()`(`packages/core/src/platform/adapter.ts`)のようにアダプタ側からラベルを引く形にする
+  `platformLabel()`(`packages/core/src/platform/labels.ts`)のようにプラットフォーム側から引く形にする
 - `platformLabel()` が `switch` で全 `PlatformKind` を列挙して `default` を持たないのは意図的。
   プラットフォームを足したときに**型エラーで気づける**ようにするため
 

@@ -117,13 +117,24 @@
 `packages/cli/src/table.ts`・`namespace.ts` に切り出して `repo list` と共用にした。
 検証: `pnpm check`(テストファイル14・テスト74件)と `--help` の実出力
 
+### 2026-09-14 Web の接続設定画面(T-005)
+
+`packages/web/features/connection/`(Provider + hook)と `components/pages/ConnectionPage/` を追加し、
+`/connection` を静的ページとして出せるようにした。`localStorage` はキー `gbm:connection` に
+`{kind,host,token}` の JSON 1つで持ち、読み書きとも `try/catch` で囲んで壊れた値は「未設定」に倒す。
+`useAppHeader` の接続状態も複数形から単数に直し(ADR-0001)、実際の保存値を読むようにした。
+検証: `pnpm check`(テスト74件)と `pnpm --filter @git-bulk-maestro/web build`
+
+受け入れ時に、プラットフォームごとに違う中身(ホストの例・必要スコープ)を `core` の
+`hostExample()` / `requiredScopes()` に移し、種別の検証を `core` の `isPlatformKind()` に
+一本化した(CLI と Web に二重にあり、配列で持っていたため種別を増やしても型エラーにならなかった)。
+
 ## 次にやること
 
-**`/loop` で進められるタスクは尽きた。** 残りは全部 Web の画面で、目視でしか確かめられない
-部分があるのでユーザーがいるときに扱う。
+ユーザーの判断で Web の画面も `/loop /next-task` で進める(できたものをまとめて確認する)。
+依存は一直線なので、この順で1件ずつ:
 
-- **T-005**(sonnet): Web の接続設定画面 — 依存は解けている。次の着手候補
-- **T-007**(sonnet): Web の Namespace 選択 — T-005 待ち
+- **T-007**(sonnet): Web の Namespace 選択 — 次の着手候補
 - **T-010**(sonnet): Web のダッシュボード画面 — T-007 待ち
 - **T-014**(sonnet): Web のタグ作成画面 — T-010 待ち
 - **T-015**(opus): Web の実行基盤 — T-014 待ち

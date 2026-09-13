@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
-import type { Connection, PlatformKind } from "@git-bulk-maestro/core"
+import {
+  type Connection,
+  isPlatformKind,
+  type PlatformKind,
+} from "@git-bulk-maestro/core"
 
 /** `~/.config/gbm/config.json` の想定シェイプ。値の検証はしない(素通しの文字列)。 */
 export interface ConnectionFileConfig {
@@ -26,12 +30,6 @@ export class ConnectionConfigError extends Error {
     super(message)
     this.name = "ConnectionConfigError"
   }
-}
-
-const PLATFORM_KINDS: readonly PlatformKind[] = ["github", "gitlab"]
-
-function isPlatformKind(value: string): value is PlatformKind {
-  return PLATFORM_KINDS.some((kind) => kind === value)
 }
 
 /**

@@ -1,6 +1,7 @@
 "use client"
 
 import type { PlatformKind } from "@git-bulk-maestro/core"
+import { useConnection } from "../../../../features/connection"
 
 export const BRAND_NAME = "Git Bulk Maestro"
 export const LOGO_MARK = "⌥"
@@ -13,26 +14,32 @@ export interface ConnectedPlatform {
 /**
  * 接続設定の状態。
  *
- * 「未設定」と「設定済みだが接続先0件」を取り違えないよう、状態ごとに型を分ける。
+ * 有効な接続は常に1つ(`docs/adr/0001-single-active-connection.md`)なので、
+ * 接続先を配列ではなく単数で持つ。
  */
 export type ConnectionState =
   | { status: "unconfigured" }
-  | { status: "connected"; platforms: ConnectedPlatform[] }
+  | { status: "connected"; platform: ConnectedPlatform }
 
 function connectionTextOf(connection: ConnectionState): string {
   switch (connection.status) {
     case "unconfigured":
       return "接続先が未設定"
     case "connected":
-      return connection.platforms.map((platform) => platform.host).join(" / ")
+      return connection.platform.host
   }
 }
 
 export function useAppHeader() {
-  // 接続設定の保存先(フォーマット・localStorage のキー)が未決のため、今は常に未設定。
-  // 決まったら AppProviders に置いたコンテキストからここで読む。
-  // docs/architecture.md「まだ決まっていないこと」を参照。
-  const connection: ConnectionState = { status: "unconfigured" }
+  const { connection: stored } = useConnection()
+
+  const connection: ConnectionState =
+    stored === undefined
+      ? { status: "unconfigured" }
+      : {
+          status: "connected",
+          platform: { kind: stored.kind, host: stored.host },
+        }
 
   return {
     brandName: BRAND_NAME,
