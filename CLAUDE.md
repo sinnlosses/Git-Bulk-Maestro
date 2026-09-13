@@ -18,15 +18,15 @@ pnpm workspaces のモノレポ(`pnpm-workspace.yaml`)。パッケージ間の�
 `core` は逆方向に依存しない。
 
 ```
-packages/core/  # フォージ非依存のドメイン + GitHub/GitLab アダプタ
+packages/core/  # プラットフォーム非依存のドメイン + GitHub/GitLab アダプタ
 packages/cli/   # commander ベースの CLI(bin: gbm)
 packages/web/   # Next.js Static Export の Web UI
 ```
 
-## `core` はフォージ非依存を保つ
+## `core` はプラットフォーム非依存を保つ
 
-GitHub と GitLab の差分は `packages/core/src/forge/` のアダプタに閉じ込め、それ以外の
-`core` のコードと `cli` / `web` からは `ForgeKind` と共通インターフェース越しにしか
+GitHub と GitLab の差分は `packages/core/src/platform/` のアダプタに閉じ込め、それ以外の
+`core` のコードと `cli` / `web` からは `PlatformKind` と共通インターフェース越しにしか
 触らない。「GitHub のときだけ」の分岐を呼び出し側に書かない。
 
 ## `core` は Node 専用 API を使わない

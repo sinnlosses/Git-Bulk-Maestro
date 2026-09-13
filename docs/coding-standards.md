@@ -29,7 +29,7 @@ sed -n '/^### 読者で書き分ける/,/^#\{2,4\} /p' docs/coding-standards.md
 | 節                                              | 中身                                                              |
 | ----------------------------------------------- | ----------------------------------------------------------------- |
 | ## ツールが決めることは議論しない               | biome に任せる範囲と、独自ルールを足さない理由                    |
-| ## `core` はフォージ非依存を保つ                | 分岐を呼び出し側に出さない理由と、表示語の扱い                    |
+| ## `core` はプラットフォーム非依存を保つ                | 分岐を呼び出し側に出さない理由と、表示語の扱い                    |
 | ## `core` は Node API も DOM API も使わない     | `lib` の設定で型から気づける仕組みと機械的な確認方法。下の小節を含む |
 | ### `core` のテストで時間を待たない             | `setTimeout` が型として無いので、待ちはマイクロタスクで作る        |
 | ## インデックスアクセスの `undefined` を潰さない | `noUncheckedIndexedAccess` を `!` や `as` で回避しない理由        |
@@ -48,27 +48,31 @@ sed -n '/^### 読者で書き分ける/,/^#\{2,4\} /p' docs/coding-standards.md
 ## ツールが決めることは議論しない
 
 書式(インデント・クォート・セミコロン・import の並び)は `biome.json` が決める。
-`pnpm format`(`biome format --write .`)を通した結果が正しい形で、レビューで議論しない。
+`biome` が出す形が正しい形で、レビューで議論しない。
+
+- **`pnpm format` は import の並びを直さない。** `organizeImports` は formatter ではなく assist
+  なので、`pnpm format`(`biome format --write .`)では適用されず `pnpm lint` が指摘だけする。
+  並びを直すのは `pnpm exec biome check --write .`
 
 - **linter は推奨プリセットのみ**で、独自ルールを追加しない(`CLAUDE.md`)。ルールを足すと
   「なぜこのルールがあるか」を説明する責任がこのファイルに増え続けるため
 - セミコロンは `asNeeded`(付けない)、クォートは `"`、import の並びは `organizeImports` が整える。
   いずれも `biome.json` に書いてあるので、ここには書かない(設定ファイルと二重になる)
 
-## `core` はフォージ非依存を保つ
+## `core` はプラットフォーム非依存を保つ
 
-GitHub と GitLab の差は `packages/core/src/forge/` のアダプタに閉じ込め、それ以外の `core` の
-コードと `cli` / `web` からは `ForgeKind` と共通インターフェース越しにしか触らない
+GitHub と GitLab の差は `packages/core/src/platform/` のアダプタに閉じ込め、それ以外の `core` の
+コードと `cli` / `web` からは `PlatformKind` と共通インターフェース越しにしか触らない
 (`CLAUDE.md`)。
 
-「GitHub のときだけ」の分岐を呼び出し側に書くと、フォージを1つ足すたびに `cli` と `web` の
+「GitHub のときだけ」の分岐を呼び出し側に書くと、プラットフォームを1つ足すたびに `cli` と `web` の
 両方を直すことになり、`core` を共有している意味が無くなる。
 
-- **UI に出す文字列だけはフォージごとに違ってよい**(GitLab 接続時は「MR」、GitHub 接続時は
-  「プルリクエスト」)。ただし呼び出し側で `if (forge === "gitlab")` と書くのではなく、
-  `forgeLabel()`(`packages/core/src/forge/types.ts`)のようにアダプタ側からラベルを引く形にする
-- `forgeLabel()` が `switch` で全 `ForgeKind` を列挙して `default` を持たないのは意図的。
-  フォージを足したときに**型エラーで気づける**ようにするため
+- **UI に出す文字列だけはプラットフォームごとに違ってよい**(GitLab 接続時は「MR」、GitHub 接続時は
+  「プルリクエスト」)。ただし呼び出し側で `if (platform === "gitlab")` と書くのではなく、
+  `platformLabel()`(`packages/core/src/platform/adapter.ts`)のようにアダプタ側からラベルを引く形にする
+- `platformLabel()` が `switch` で全 `PlatformKind` を列挙して `default` を持たないのは意図的。
+  プラットフォームを足したときに**型エラーで気づける**ようにするため
 
 ## `core` は Node API も DOM API も使わない
 
@@ -91,7 +95,7 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 ### `core` のテストで時間を待たない
 
 `setTimeout` も型として無いため、並行性のテストで時間を使って待てない。
-`packages/core/src/bulk.test.ts` の「同時実行数が concurrency を超えない」は
+`packages/core/src/utils/bulk.test.ts` の「同時実行数が concurrency を超えない」は
 `await Promise.resolve()` のマイクロタスクで待ちを作っている。
 
 タイマーを使いたくなったら、まず `core` に置く処理として正しいかを問う(時間に依存する処理は
@@ -102,7 +106,7 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 `tsconfig.base.json` で `noUncheckedIndexedAccess` が有効なので、配列の要素は
 `T | undefined` になる。これを非nullアサーション(`!`)や `as` で消さない。
 
-`packages/core/src/bulk.ts` の `worker()` は、この `undefined` を**ループの終端判定として
+`packages/core/src/utils/bulk.ts` の `worker()` は、この `undefined` を**ループの終端判定として
 使っている**(`if (repository === undefined) return`)。潰すと終端が分からなくなるだけでなく、
 範囲外アクセスが実行時まで見えなくなる。
 
@@ -114,13 +118,13 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 
 ## 一括操作の失敗は戻り値で持ち回る
 
-`runBulk()`(`packages/core/src/bulk.ts`)は操作が投げた例外を捕まえ、`BulkOutcome` の
+`runBulk()`(`packages/core/src/utils/bulk.ts`)は操作が投げた例外を捕まえ、`BulkOutcome` の
 `rejected` として記録して**残りの対象を続行する**。1件の失敗で全体を止めないのが一括操作の
 前提であり、ここで例外を上げると「20件のうち3件目で落ちて、残り17件がどうなったか分からない」
 状態になる。
 
 - 失敗の理由は文字列(`reason`)に落とす。`reasonOf()` が `Error` 以外も `String()` で受けるのは、
-  フォージのクライアントが何を投げるかを `core` が前提にできないため
+  プラットフォームのクライアントが何を投げるかを `core` が前提にできないため
 - **対象は「1リポジトリ分の操作」の失敗**。一括操作そのものを始められない前提の不備
   (接続が無い、対象が0件)をどう扱うかは未決(末尾を参照)
 
@@ -129,7 +133,7 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 **コードから読み取れないことだけ**を書く。型名・フィールド名・関数名の言い換え
 (`BulkReport` に「一括操作の結果」など)は書かない。
 
-`packages/core/src/bulk.ts` の例:
+`packages/core/src/utils/bulk.ts` の例:
 
 - 良い: 「入力と同じ順。進捗の通知順(`onOutcome`)は完了順なので一致しない。」
   → コードを読んでも分からない**制約**を書いている
@@ -158,7 +162,7 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 ### 置き場所とテスト名
 
 - テストは**実装と同じディレクトリに `<name>.test.ts` で隣接させる**
-  (`packages/core/src/bulk.test.ts`)。`test/` を別に作らないのは、`core` の `src/` と `web` の
+  (`packages/core/src/utils/bulk.test.ts`)。`test/` を別に作らないのは、`core` の `src/` と `web` の
   `app/` / `components/` で階層の形が違い、鏡像のディレクトリを維持するコストが合わないため
 - root の `pnpm test`(vitest)がリポジトリ全体のテストを拾う。**各パッケージに `test`
   スクリプトを置かない**(`CLAUDE.md`)
@@ -211,5 +215,5 @@ grep -rnE "T-[0-9]{3}" --exclude-dir=node_modules --exclude-dir=.next --exclude-
 | オプショナルプロパティ(`?:`)を許すか                             | `RunBulkOptions` が `concurrency?: number` / `onOutcome?:` で使っている。`exactOptionalPropertyTypes` は無効              |
 | 一括操作を始められない前提の不備(接続が無い・対象が0件)の扱い     | 例外か戻り値かを決めていない。`runBulk()` が扱うのは「1リポジトリ分の操作」の失敗だけ                                    |
 | ファイル内の関数の並び順                                         | `bulk.ts` は非公開の `reasonOf()` が先、公開の `runBulk()` が後。「外から使うものを上」とは逆なので、どちらに寄せるか未決 |
-| フォージ API のエラーを `reason` の文字列にどう落とすか           | ステータスコードや理由の文面の整え方が未決。API クライアントの選定と一緒に決まる                                          |
+| プラットフォーム API のエラーを `reason` の文字列にどう落とすか           | ステータスコードや理由の文面の整え方が未決。API クライアントの選定と一緒に決まる                                          |
 | Web 側のテストをどこまで書くか                                   | `packages/web` にテストが1件も無い。Static Export なので E2E の置き方も未決                                               |

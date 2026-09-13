@@ -1,4 +1,22 @@
-export type { BulkOutcome, BulkReport, RunBulkOptions } from "./bulk"
-export { runBulk } from "./bulk"
-export type { ForgeEndpoint, ForgeKind, RepositoryRef } from "./forge/types"
-export { forgeLabel, repositoryPath } from "./forge/types"
+export type {
+  Namespace,
+  RepositoryRef,
+  RepositorySummary,
+  Tag,
+} from "./domain/types"
+export { repositoryPath } from "./domain/types"
+export type {
+  Connection,
+  ConnectionIdentity,
+  PlatformAdapter,
+  PlatformEndpoint,
+  PlatformKind,
+} from "./platform/adapter"
+export {
+  changeRequestLabel,
+  ciRunLabel,
+  namespaceLabel,
+  platformLabel,
+} from "./platform/labels"
+export type { BulkOutcome, BulkReport, RunBulkOptions } from "./utils/bulk"
+export { runBulk } from "./utils/bulk"

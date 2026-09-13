@@ -51,7 +51,7 @@
   実行基盤 → 履歴)のタスクを登録済み。すべて `todo` で、`done` は0件
 - `docs/history/`: `direction.md` のみ。`tasks-archive.md` と `progress-archive.md` は
   アーカイブのトリガーを引いたときに作る(`done` が0件なので、まだ作らない)
-- **依存の起点になる2件(`ForgeAdapter` の型定義と API クライアントの選定)が `loopable: "N"`**。
+- **依存の起点になる2件(`PlatformAdapter` の型定義と API クライアントの選定)が `loopable: "N"`**。
   `/loop` から回した `/next-task` はこれを選ばないので、ユーザーがいるセッションで
   `/next-task` を直接呼ぶか、会話の中で進める。この2件が終わるまで `/loop` は空回りする
 

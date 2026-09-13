@@ -1,4 +1,4 @@
-import type { RepositoryRef } from "./forge/types"
+import type { RepositoryRef } from "../domain/types"
 
 const DEFAULT_CONCURRENCY = 8
 

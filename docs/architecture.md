@@ -12,9 +12,9 @@
                  └─────────────┘
 ```
 
-- `core` はフォージ非依存のドメイン(`RepositoryRef`・`BulkReport`)と、一括実行の
+- `core` はプラットフォーム非依存のドメイン(`RepositoryRef`・`BulkReport`)と、一括実行の
   エンジン(`runBulk`)を持つ
-- GitHub / GitLab の差分は `core/src/forge/` のアダプタに閉じ込める
+- GitHub / GitLab の差分は `core/src/platform/` のアダプタに閉じ込める
 - `cli` と `web` は `core` の上に薄く乗る。**操作のロジックを両者に重複して書かない**
 
 ## 決まっていること
@@ -64,8 +64,8 @@ components/layouts/AppHeader/
 
 | 項目                 | 決定                                                                 |
 | -------------------- | -------------------------------------------------------------------- |
-| 対応フォージ         | GitHub / GitLab の両方を中立語で抽象化(MR↔PR、パイプライン↔Actions)  |
-| 有効な接続           | 常に1つ。1回の実行がフォージをまたがない([ADR-0001](adr/0001-single-active-connection.md)) |
+| 対応プラットフォーム         | GitHub / GitLab の両方を中立語で抽象化(MR↔PR、パイプライン↔Actions)  |
+| 有効な接続           | 常に1つ。1回の実行がプラットフォームをまたがない([ADR-0001](adr/0001-single-active-connection.md)) |
 | 想定規模             | 10〜20 リポジトリ。キャッシュ・ページングは作らない([ADR-0002](adr/0002-small-scale-first.md)) |
 | 対象リポジトリの指定 | Namespace を1つ選び、一覧のチェックで選ぶ。保存(セット)も定義ファイルも持たない |
 | CLI                  | Web と同じ操作を名詞→動詞で提供(`gbm tag create` など)               |

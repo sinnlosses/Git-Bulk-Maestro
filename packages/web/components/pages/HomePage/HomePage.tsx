@@ -3,7 +3,7 @@ import styles from "./HomePage.module.css"
 const PACKAGES = [
   {
     name: "packages/core",
-    body: "フォージ非依存のドメインと一括実行エンジン。GitHub / GitLab の差分はアダプタに閉じる。",
+    body: "プラットフォーム非依存のドメインと一括実行エンジン。GitHub / GitLab の差分はアダプタに閉じる。",
   },
   {
     name: "packages/cli",

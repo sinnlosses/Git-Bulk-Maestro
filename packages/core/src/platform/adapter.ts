@@ -1,0 +1,69 @@
+import type {
+  Namespace,
+  RepositoryRef,
+  RepositorySummary,
+  Tag,
+} from "../domain/types"
+
+/**
+ * 対応するプラットフォーム(リポジトリホスティング)の種別。
+ *
+ * GitHub と GitLab の差はこのディレクトリと `github/` / `gitlab/` に閉じ込め、
+ * 呼び出し側には `PlatformKind` と `PlatformAdapter` だけを見せる。
+ */
+export type PlatformKind = "github" | "gitlab"
+
+/** 接続先の1つ。セルフホストを想定して種別と URL を対で持つ。 */
+export interface PlatformEndpoint {
+  kind: PlatformKind
+  /** API のベース URL(例: `https://api.github.com`、`https://gitlab.example.com`) */
+  baseUrl: string
+}
+
+/**
+ * 利用するプラットフォーム1つへの接続。
+ *
+ * 有効な接続は常に1つ(`docs/adr/0001-single-active-connection.md`)。トークンを含む値を
+ * そのまま結果やログに載せてしまわないよう、接続先とトークンは分けて持つ。
+ */
+export interface Connection {
+  endpoint: PlatformEndpoint
+  token: string
+}
+
+/**
+ * 接続テストで分かったこと。
+ *
+ * ユーザー名が取得できたことをもって接続成功とする。スコープと有効期限は取得できない
+ * 場合があるため任意(GitHub の fine-grained PAT ではスコープが取得できない)。
+ */
+export interface ConnectionIdentity {
+  username: string
+  scopes: readonly string[] | undefined
+  /** ISO 8601 の日時。取得できないことがある。 */
+  expiresAt: string | undefined
+}
+
+/**
+ * プラットフォームごとの API 呼び出しをまとめた関数テーブル。
+ *
+ * `github/` と `gitlab/` がこの型の値を組み立てて渡す。クラスにしないのは、テストで一部だけ
+ * 差し替えた値を渡せるようにするため。一部しか要らない受け取り側は
+ * `Pick<PlatformAdapter, "listTags" | "createTag">` のように絞る。
+ */
+export interface PlatformAdapter {
+  kind: PlatformKind
+  /** 接続できるかを確かめる。失敗は例外で返す。 */
+  verifyConnection: () => Promise<ConnectionIdentity>
+  listNamespaces: () => Promise<Namespace[]>
+  listRepositories: (namespace: Namespace) => Promise<RepositorySummary[]>
+  listTags: (repository: RepositoryRef) => Promise<Tag[]>
+  /** `tag` が指すコミットより後にコミットがあるか。「差分がない」の判定に使う。 */
+  hasCommitsSince: (repository: RepositoryRef, tag: Tag) => Promise<boolean>
+  /** 軽量タグを作る。`ref` はブランチ名で、その最新コミットに付く。 */
+  createTag: (
+    repository: RepositoryRef,
+    name: string,
+    ref: string,
+  ) => Promise<Tag>
+}

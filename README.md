@@ -13,7 +13,7 @@ pnpm workspaces のモノレポ(`pnpm-workspace.yaml`)。
 
 ```
 packages/
-  core/   # フォージ非依存のドメイン + GitHub/GitLab アダプタ・一括実行エンジン
+  core/   # プラットフォーム非依存のドメイン + GitHub/GitLab アダプタ・一括実行エンジン
   cli/    # commander ベースの CLI(core に依存)
   web/    # Next.js Static Export の Web UI(core に依存)
 ```

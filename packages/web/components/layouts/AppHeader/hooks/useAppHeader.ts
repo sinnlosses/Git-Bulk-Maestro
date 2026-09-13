@@ -1,12 +1,12 @@
 "use client"
 
-import type { ForgeKind } from "@git-bulk-maestro/core"
+import type { PlatformKind } from "@git-bulk-maestro/core"
 
 export const BRAND_NAME = "Git Bulk Maestro"
 export const LOGO_MARK = "⌥"
 
-export interface ConnectedForge {
-  kind: ForgeKind
+export interface ConnectedPlatform {
+  kind: PlatformKind
   host: string
 }
 
@@ -17,14 +17,14 @@ export interface ConnectedForge {
  */
 export type ConnectionState =
   | { status: "unconfigured" }
-  | { status: "connected"; forges: ConnectedForge[] }
+  | { status: "connected"; platforms: ConnectedPlatform[] }
 
 function connectionTextOf(connection: ConnectionState): string {
   switch (connection.status) {
     case "unconfigured":
       return "接続先が未設定"
     case "connected":
-      return connection.forges.map((forge) => forge.host).join(" / ")
+      return connection.platforms.map((platform) => platform.host).join(" / ")
   }
 }
 

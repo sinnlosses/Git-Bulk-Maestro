@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest"
+import type { RepositoryRef } from "../domain/types"
 import { runBulk } from "./bulk"
-import type { RepositoryRef } from "./forge/types"
 
 function repos(count: number): RepositoryRef[] {
   return Array.from({ length: count }, (_, index) => ({
-    forge: index % 2 === 0 ? ("github" as const) : ("gitlab" as const),
     namespace: "acme",
     name: `repo-${index}`,
   }))
