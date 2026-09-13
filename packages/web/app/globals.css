@@ -1,0 +1,70 @@
+:root {
+  --bg: #0f1117;
+  --bar: #14161f;
+  --card: #181b25;
+  --field: #111420;
+  --line: #232733;
+  --line-strong: #2e3442;
+  --hover: #1d2130;
+  --text: #e8eaf0;
+  --text-2: #c3c8d6;
+  --text-muted: #8b93a7;
+  --text-dim: #5c6478;
+  --accent: #7f8cf5;
+  --accent-strong: #6472ea;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --on-accent: #0d1020;
+  --ok: #4ec28a;
+  --err: #e2604a;
+  --kbd-bg: #202535;
+  --kbd-line: #30374a;
+  --shadow: 0 18px 48px rgb(0 0 0 / 45%);
+
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --bg: #f5f6f9;
+  --bar: #ffffff;
+  --card: #ffffff;
+  --field: #f2f4f8;
+  --line: #e5e7ee;
+  --line-strong: #d2d7e2;
+  --hover: #f0f2f7;
+  --text: #1b2030;
+  --text-2: #3b4354;
+  --text-muted: #626b80;
+  --text-dim: #8b93a7;
+  --accent: #5a66e0;
+  --accent-strong: #4954cf;
+  --on-accent: #ffffff;
+  --ok: #1f9d63;
+  --err: #cf4a34;
+  --kbd-bg: #eef0f5;
+  --kbd-line: #dde1e9;
+  --shadow: 0 18px 48px rgb(27 32 48 / 14%);
+
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family:
+    "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, -apple-system,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}

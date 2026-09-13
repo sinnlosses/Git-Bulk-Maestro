@@ -1,0 +1,62 @@
+# Git Bulk Maestro
+
+GitHub と GitLab 上の**複数リポジトリに対する操作を一括で実行する**個人用ツール。
+CLI(`gbm`)と、ブラウザだけで動く静的な Web UI の両方を提供し、両者は同一のコアロジック
+(`packages/core`)を共有する。
+
+設計の全体像と未決事項は [docs/architecture.md](docs/architecture.md) を参照。
+
+## 構成
+
+pnpm workspaces のモノレポ(`pnpm-workspace.yaml`)。
+
+```
+packages/
+  core/   # フォージ非依存のドメイン + GitHub/GitLab アダプタ・一括実行エンジン
+  cli/    # commander ベースの CLI(core に依存)
+  web/    # Next.js Static Export の Web UI(core に依存)
+```
+
+## セットアップ
+
+pnpm 11 系を使う(`package.json` の `packageManager` で固定)。入っていなければ
+`corepack enable` か `npm i -g pnpm@11` で用意する。
+
+```sh
+pnpm install
+```
+
+## CLI
+
+```sh
+pnpm --filter @git-bulk-maestro/cli dev --help
+```
+
+サブコマンドは未登録(`packages/cli/src/commands/index.ts` が登録口)。
+どの一括操作を実装するかはこれから決める。
+
+## Web UI
+
+```sh
+pnpm dev                                      # 開発サーバー
+pnpm --filter @git-bulk-maestro/web build     # out/ に静的エクスポート
+pnpm --filter @git-bulk-maestro/web start     # out/ を静的配信
+```
+
+サーバーを持たない静的サイト(Next.js Static Export)なので、`out/` を任意の静的ファイル
+サーバーで配信すれば動く。ブラウザから GitHub / GitLab API を直接呼び出し、アクセストークンは
+ブラウザの `localStorage` に保存する前提(個人用ツールとしての割り切り)。成果物を第三者と
+共有・公開しないこと。
+
+## 開発
+
+```sh
+pnpm check      # lint + typecheck + test
+pnpm lint       # biome check
+pnpm format     # biome format --write
+pnpm test       # vitest run(リポジトリ全体のテストを root でまとめて実行)
+pnpm typecheck  # 各ワークスペースの tsc --noEmit
+pnpm build      # 各ワークスペースの build(実質 packages/web)
+```
+
+開発の進め方(タスク運用・規約)は [CLAUDE.md](CLAUDE.md) を参照。

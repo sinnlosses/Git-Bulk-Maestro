@@ -1,0 +1,7 @@
+packages:
+  - "packages/*"
+
+# pnpm は依存のビルドスクリプトを既定で実行しない(未解決のものが残ると install が失敗する)。
+# tsx が使う esbuild だけ許可する。
+allowBuilds:
+  esbuild: true

@@ -1,0 +1,21 @@
+import type { NavGroup } from "../types/navigation"
+
+/**
+ * サイドバー(`AppSidebar`)とコマンドパレットが共有するナビゲーション定義。
+ *
+ * 画面を増やすときは `app/<route>/page.tsx` とこの定義を同時に足す。片方だけ足すと、
+ * リンク先が存在しない項目がサイドバーとパレットの両方に出る。
+ */
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    label: "WORKSPACE",
+    items: [
+      { key: "dashboard", label: "ダッシュボード", href: "/", icon: "◫" },
+    ],
+  },
+]
+
+export function isNavItemActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/"
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
