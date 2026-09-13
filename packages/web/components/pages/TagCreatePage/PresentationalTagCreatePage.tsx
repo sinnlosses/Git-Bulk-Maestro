@@ -1,4 +1,4 @@
-import type { BulkOutcome, TagPrecheckResult } from "@git-bulk-maestro/core"
+import type { BulkOutcome } from "@git-bulk-maestro/core"
 import {
   describeTagPrecheck,
   isTagCreationTarget,
@@ -10,6 +10,7 @@ import {
   DATETIME_FORMAT_OPTIONS,
   isDateFormat,
   isDateTimeFormat,
+  TAG_CREATE_OPERATION_LABEL,
   TAG_NAME_MODE_OPTIONS,
   type TagCreatePageState,
   type TagPreviewRow,
@@ -187,9 +188,9 @@ function PreviewSummary({
   )
 }
 
-// 実行(タグの作成)ボタンはこの画面には置かない。押しても何も起きない・押せない
-// ボタンを見せるより、実行を担当するタスクでボタンごと追加したほうが「今の画面で
-// 何ができるか」が画面から素直に読み取れるため。
+// 実行の進行状況と結果はこの画面には出さない。画面の隅に常駐する `ExecutionProgress` が
+// 担当する(実行中に他の画面へ移動しても見え続ける必要があるため)。ここに置くのは
+// 「何件を対象に実行するか」と、押せないときの理由だけ。
 function PreviewSection({
   state,
 }: {
@@ -269,7 +270,18 @@ function PreviewSection({
             >
               ↻ プレビューを作り直す
             </button>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={state.execute}
+              disabled={!state.canExecute}
+            >
+              タグを作成({state.targetCount} 件)
+            </button>
           </div>
+          {state.executeNotice !== undefined && (
+            <p className={styles.notice}>{state.executeNotice}</p>
+          )}
         </>
       )
   }
@@ -467,10 +479,10 @@ export function PresentationalTagCreatePage({
   return (
     <div className={styles.page}>
       <div className={styles.header}>
-        <h1 className={styles.title}>タグ作成</h1>
+        <h1 className={styles.title}>{TAG_CREATE_OPERATION_LABEL}</h1>
         <p className={styles.lead}>
-          対象ブランチの最新コミットに軽量タグを作成する。実行は後続の画面で行うため、
-          ここではプレビューまでを確認できる。
+          対象ブランチの最新コミットに軽量タグを作成する。プレビューで対象と名前を確かめてから
+          実行し、進行状況と結果は画面の隅に出る(実行中も他の画面へ移動できる)。
         </p>
       </div>
 

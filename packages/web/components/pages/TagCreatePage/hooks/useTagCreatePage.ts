@@ -7,6 +7,7 @@ import {
   type DateFormat,
   type DateTimeFormat,
   evaluateTagPrecheck,
+  isTagCreationTarget,
   latestReleaseTag,
   type Namespace,
   type PatternResolution,
@@ -19,7 +20,18 @@ import {
 } from "@git-bulk-maestro/core"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useConnection } from "../../../../features/connection"
+import {
+  describeWriteRunRejection,
+  useExecution,
+  type WriteRunItem,
+} from "../../../../features/execution"
 import { useNamespace } from "../../../../features/namespace"
+
+/**
+ * 実行の進行状況に出す操作の名前。画面の見出しにも使う(同じ操作を2つの言葉で
+ * 呼ばないようにするため)。
+ */
+export const TAG_CREATE_OPERATION_LABEL = "タグ作成"
 
 /** タグ名の決め方。パターンモードと個別入力モードは排他(`docs/glossary.md`「パターン」)。 */
 export type TagNameMode = "pattern" | "individual"
@@ -103,6 +115,12 @@ export type TagPreviewState =
   | {
       status: "ready"
       /**
+       * プレビューを組み立てたときの対象ブランチ。実行にはこの値を使い、入力欄の現在値は
+       * 使わない(プレビューを作った後に入力欄を書き換えても、一覧に出ている内容の
+       * とおりに作るため)。
+       */
+      ref: string
+      /**
        * プレビューを組み立てた時点の日時。`{date}` / `{datetime}` の解決に使った値そのもの。
        * 次にプレビューを作り直すまでこの値を使い続ける
        * (`docs/requirements.md`「タグ作成 / 日時」)。
@@ -135,6 +153,13 @@ export type TagCreatePageState =
       canBuildPreview: boolean
       buildPreview: () => void
       preview: TagPreviewState
+      /** プレビューの判定(`isTagCreationTarget()`)で対象になった件数。 */
+      targetCount: number
+      canExecute: boolean
+      /** 対象のリポジトリにタグを作る。プレビューで固定した名前をそのまま使う。 */
+      execute: () => void
+      /** 実行できない、または開始できなかった理由。ボタンが押せない理由の説明に使う。 */
+      executeNotice: string | undefined
     }
 
 // GitHub/GitLab どちらの `PlatformAdapter` でも、対象ブランチの有無だけを読み取り専用で
@@ -196,9 +221,40 @@ function resolveIndividualName(raw: string): PatternResolution {
     : { status: "unresolved", reason: "タグ名が未入力です" }
 }
 
+// 実行の対象と、その1件ごとの入力。対象の絞り込みは `core` の `isTagCreationTarget()` に
+// 任せ、プレビューの「対象」バッジと同じ判定を使う(判定の規則を web に書き直さない)。
+// タグ名はプレビューで解決した値をそのまま持たせる。実行時に作り直すと `{datetime}` が
+// 動いて別の名前になる(`docs/requirements.md`「タグ作成 / 日時」)。
+function tagCreateItems(
+  preview: TagPreviewState,
+  includeUnchanged: boolean,
+): WriteRunItem[] {
+  if (preview.status !== "ready") return []
+
+  const items: WriteRunItem[] = []
+  for (const outcome of preview.report.outcomes) {
+    if (outcome.status !== "fulfilled") continue
+    const row = outcome.value
+    if (!isTagCreationTarget(row.precheck, includeUnchanged)) continue
+    // 対象になった行は名前が解決済み(`cannot-resolve-name` は対象から外れる)。
+    // ここは型として `PatternResolution` を絞るためのガード。
+    if (row.newTagResolution.status !== "resolved") continue
+    items.push({
+      repository: row.repository,
+      input: {
+        kind: "create-tag",
+        ref: preview.ref,
+        name: row.newTagResolution.value,
+      },
+    })
+  }
+  return items
+}
+
 export function useTagCreatePage(): TagCreatePageState {
   const { connection } = useConnection()
   const { selected } = useNamespace()
+  const { state: execution, startWriteRun } = useExecution()
 
   const [ref, setRef] = useState("")
   const [mode, setMode] = useState<TagNameMode>("pattern")
@@ -215,6 +271,13 @@ export function useTagCreatePage(): TagCreatePageState {
     Readonly<Record<string, string>>
   >({})
   const [preview, setPreview] = useState<TagPreviewState>({ status: "idle" })
+  // 今出ているプレビューで実行を開始したか。同じプレビューから2回実行すると、1回目で
+  // 作ったタグと同名になって全件失敗するため、作り直すまで実行できないようにする。
+  const [executedPreview, setExecutedPreview] = useState(false)
+  // 実行を開始できなかった理由(別の書き込みが走っている、など)。
+  const [startRejection, setStartRejection] = useState<string | undefined>(
+    undefined,
+  )
   // 進行中のプレビュー組み立てだけを反映するための通し番号(作り直しや対象変更で
   // 古い応答を無視する)。
   const requestIdRef = useRef(0)
@@ -245,6 +308,8 @@ export function useTagCreatePage(): TagCreatePageState {
   useEffect(() => {
     requestIdRef.current += 1
     setPreview({ status: "idle" })
+    setExecutedPreview(false)
+    setStartRejection(undefined)
   }, [connection, selected])
 
   const buildPreview = useCallback(() => {
@@ -256,6 +321,8 @@ export function useTagCreatePage(): TagCreatePageState {
     const requestId = requestIdRef.current + 1
     requestIdRef.current = requestId
     setPreview({ status: "loading" })
+    setExecutedPreview(false)
+    setStartRejection(undefined)
 
     // 一覧にプレビューを出す時点の日時をここで1回だけ作る。以降このプレビューが
     // 画面に出続ける間はこの値を使い続け、作り直したときだけ新しい値になる。
@@ -309,7 +376,7 @@ export function useTagCreatePage(): TagCreatePageState {
         )
           .then((report) => {
             if (requestIdRef.current !== requestId) return
-            setPreview({ status: "ready", now, report })
+            setPreview({ status: "ready", ref: trimmedRef, now, report })
           })
           .catch((error: unknown) => {
             if (requestIdRef.current !== requestId) return
@@ -335,8 +402,41 @@ export function useTagCreatePage(): TagCreatePageState {
     individualNames,
   ])
 
+  const execute = useCallback(() => {
+    const result = startWriteRun({
+      operationLabel: TAG_CREATE_OPERATION_LABEL,
+      items: tagCreateItems(preview, includeUnchanged),
+    })
+    if (result.status === "started") {
+      setExecutedPreview(true)
+      setStartRejection(undefined)
+      return
+    }
+    setStartRejection(describeWriteRunRejection(result))
+  }, [startWriteRun, preview, includeUnchanged])
+
   if (connection === undefined) return { status: "connection-required" }
   if (selected === undefined) return { status: "namespace-required" }
+
+  const targetCount = tagCreateItems(preview, includeUnchanged).length
+  // 他の書き込み操作が走っている間は押せない。理由は `executeNotice` に出す
+  // (押せないボタンだけを見せると、何を待てばよいのか画面から分からないため)。
+  const writeRunning = execution.status === "running"
+  const canExecute =
+    preview.status === "ready" &&
+    targetCount > 0 &&
+    !executedPreview &&
+    !writeRunning
+  const executeNotice =
+    startRejection ??
+    (executedPreview
+      ? "このプレビューでは実行済みです。もう一度作るにはプレビューを作り直してください。"
+      : execution.status === "running"
+        ? describeWriteRunRejection({
+            status: "blocked",
+            runningOperationLabel: execution.run.operationLabel,
+          })
+        : undefined)
 
   const trimmedRef = ref.trim()
   const canBuildPreview =
@@ -364,6 +464,10 @@ export function useTagCreatePage(): TagCreatePageState {
     canBuildPreview,
     buildPreview,
     preview,
+    targetCount,
+    canExecute,
+    execute,
+    executeNotice,
   }
 }
 

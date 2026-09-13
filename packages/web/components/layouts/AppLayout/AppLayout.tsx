@@ -2,6 +2,7 @@ import { type ReactNode, Suspense } from "react"
 import { AppHeader } from "../AppHeader"
 import { AppLoading } from "../AppLoading"
 import { AppSidebar } from "../AppSidebar"
+import { ExecutionProgress } from "../ExecutionProgress"
 import styles from "./AppLayout.module.css"
 
 export interface AppLayoutProps {
@@ -18,6 +19,8 @@ export function AppLayout({ children }: AppLayoutProps) {
           <Suspense fallback={<AppLoading />}>{children}</Suspense>
         </main>
       </div>
+      {/* 実行の進行状況はどの画面にいても見えるよう、画面の隅に常駐させる */}
+      <ExecutionProgress />
     </div>
   )
 }
