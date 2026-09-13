@@ -7,3 +7,7 @@ out/
 
 # デザインの仮モデル。git の管理下に置かない(理由は docs/design-mock.md 冒頭)
 docs/Git-Bulk-Maestro.html
+
+# Next.js が生成する。最後に走ったのが next dev か next build かで中身が変わるため追跡しない
+# (無い状態でも pnpm typecheck は通り、next dev / next build が作り直す)
+packages/web/next-env.d.ts
