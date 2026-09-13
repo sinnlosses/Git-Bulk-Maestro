@@ -4,6 +4,7 @@ import type {
   RepositorySummary,
   Tag,
 } from "../domain/types"
+import type { BulkReport } from "../utils/bulk"
 
 /**
  * 対応するプラットフォーム(リポジトリホスティング)の種別。
@@ -56,7 +57,13 @@ export interface PlatformAdapter {
   /** 接続できるかを確かめる。失敗は例外で返す。 */
   verifyConnection: () => Promise<ConnectionIdentity>
   listNamespaces: () => Promise<Namespace[]>
-  listRepositories: (namespace: Namespace) => Promise<RepositorySummary[]>
+  /**
+   * 1行ごとの成否を持つ形で返す。`RepositorySummary` に失敗の理由を書く場所が無く、
+   * 配列に畳むと失敗した行を黙って落とすことになるため。
+   */
+  listRepositories: (
+    namespace: Namespace,
+  ) => Promise<BulkReport<RepositorySummary>>
   listTags: (repository: RepositoryRef) => Promise<Tag[]>
   /** `tag` が指すコミットより後にコミットがあるか。「差分がない」の判定に使う。 */
   hasCommitsSince: (repository: RepositoryRef, tag: Tag) => Promise<boolean>

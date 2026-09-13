@@ -83,9 +83,9 @@
     "dependencies": ["T-006"],
     "summary": "core にリポジトリ一覧の取得(デフォルトブランチ・未対応の変更リクエスト件数)を実装する",
     "task": "## 背景\n\n要件(`docs/requirements.md`「ダッシュボード」)の列は **リポジトリ / デフォルトブランチ /\n未対応の変更リクエスト**。「未対応」は**オープンかつ下書きでない** ChangeRequest の件数。\nページングもキャッシュも持たず、選択中 Namespace の全件を取得する(`docs/adr/0002-small-scale-first.md`)。\n\n## 解くべき論点\n\n- 件数の取得方法(一覧を数えるか、件数だけ返すエンドポイントがあるか)とリクエスト数\n- リポジトリ1件の取得に失敗したとき、一覧全体を失敗にするか、その行だけ失敗にするか\n\n## やること\n\n1. `PlatformAdapter` にリポジトリ一覧の取得を実装する(GitHub / GitLab)\n2. 各リポジトリについてデフォルトブランチと、オープンかつ下書きでない ChangeRequest の件数を返す\n3. 複数リポジトリへの問い合わせは `runBulk()`(`packages/core/src/utils/bulk.ts`)を使う\n4. 単体テストを追加する(下書きが除外されることを含む)\n\n## 完了条件\n\n- `pnpm check`(lint + typecheck + test)が通る\n- 下書きの ChangeRequest が件数に入らないテストがある\n- ページングを実装していない(全件取得で足りる前提)\n\n## 注意\n\n- レートリミットの退避・リトライは実装しない。到達したことが分かる形でエラーを返すだけにする",
-    "status": "todo",
-    "passes": false,
-    "evidence": ""
+    "status": "done",
+    "passes": true,
+    "evidence": "pnpm check 通過(テストファイル8・テスト32件。新規8件)。1回の一覧取得 + リポジトリ1件あたり1回の変更リクエスト一覧取得で、N リポジトリなら 1+N リクエスト。下書きは取得したオブジェクトのdraft / work_in_progress を見て除外する。\n戻り値は BulkReport<RepositorySummary>。RepositorySummary に失敗の理由を書く場所が無く、配列に畳むと失敗した行を落とすため。受け入れ時に PlatformAdapter.listRepositories の宣言もこれに合わせた(実装と型が食い違っていた)。\nGitHub の「自分のユーザー」は /user/repos?type=owner を使う(/users/{u}/repos は公開のみ返すため)。"
   },
   {
     "id": "T-009",

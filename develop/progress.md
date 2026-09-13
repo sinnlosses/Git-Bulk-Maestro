@@ -71,14 +71,26 @@
 失敗分類は `github/errors.ts`・`gitlab/errors.ts` に切り出して `connection.ts` と共用にした。
 検証: `pnpm check`(テストファイル6・テスト24件)
 
+### 2026-09-13 リポジトリ一覧の取得(T-008)
+
+`packages/core/src/github/repositories.ts` と `gitlab/repositories.ts` を追加した。Namespace 内の
+一覧を1回取得し(デフォルトブランチはこの応答に含まれる)、リポジトリごとに変更リクエストの一覧を
+1回取り、**下書きを除いて**数える(N リポジトリで 1+N リクエスト)。戻り値は
+`BulkReport<RepositorySummary>` で、1件の失敗が他の行を落とさない。`PlatformAdapter` の
+`listRepositories` の宣言もこの形に揃えた。
+検証: `pnpm check`(テストファイル8・テスト32件)
+
 ## 次にやること
 
-依存が解けている `todo` は3件で、すべて `loopable: "Y"`。
+`/loop /next-task` で進められる(`loopable: "Y"` かつ画面を伴わない)のは次の4件。この順で進める:
 
-- **T-008**(sonnet): `core` にリポジトリ一覧の取得(デフォルトブランチ・未対応の変更リクエスト件数)
+- **T-009**(sonnet): CLI に `gbm repo list` を実装する
 - **T-011**(sonnet): タグ名パターンの解決(プレースホルダ・semver 採番・日時)
-- **T-005**(sonnet): Web の接続設定画面 — **`/loop` では進めず、ユーザーがいるときに扱う**
-  (画面は目視でしか確かめられない部分があるため)
+- **T-012**(sonnet): `core` にタグ作成と事前チェックを実装する — T-011 待ち
+- **T-013**(sonnet): CLI に `gbm tag create` を実装する — T-009 と T-012 待ち
+
+Web の画面(T-005・T-007・T-010・T-014・T-015・T-016)は目視でしか確かめられない部分があるので、
+`/loop` では進めず**ユーザーがいるときに扱う**。上の4件が終わったらそこで止める。
 
 ## 未解決
 

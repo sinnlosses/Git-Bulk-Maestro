@@ -7,8 +7,10 @@ export type {
 export { repositoryPath } from "./domain/types"
 export { verifyGithubConnection } from "./github/connection"
 export { listGithubNamespaces } from "./github/namespaces"
+export { listGithubRepositories } from "./github/repositories"
 export { verifyGitlabConnection } from "./gitlab/connection"
 export { listGitlabNamespaces } from "./gitlab/namespaces"
+export { listGitlabRepositories } from "./gitlab/repositories"
 export type {
   Connection,
   ConnectionIdentity,
