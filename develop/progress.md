@@ -55,11 +55,18 @@
 `platform/errors.ts` の `ConnectionError` に `kind`(`unauthorized` / `unreachable` / `unknown`)を
 載せて投げる。検証: `pnpm check`(テストファイル3・テスト9件)
 
+### 2026-09-13 CLI の接続設定の解決(T-004)
+
+`--targets` を外して `--namespace` / `--repos` に差し替え、`packages/cli/src/connection.ts` で
+接続を解決するようにした。設定ファイル(`XDG_CONFIG_HOME` 準拠、既定 `~/.config/gbm/config.json`)を
+読み、環境変数 `GBM_PLATFORM` / `GBM_HOST` / `GBM_TOKEN` が上書きする。ファイル読み込みと
+環境変数の参照は引数で差し替えられる形にして、テストが実ファイル・実 `process.env` に触らない。
+検証: `pnpm check`(テストファイル4・テスト16件)と `--help` の実出力
+
 ## 次にやること
 
-依存が解けている `todo` は3件で、すべて `loopable: "Y"`(`/loop /next-task` で進められる)。
+依存が解けている `todo` は2件で、どちらも `loopable: "Y"`。
 
-- **T-004**(sonnet): CLI のグローバルオプションと接続設定の解決
 - **T-006**(sonnet): `core` に Namespace 一覧の取得を実装する
 - **T-011**(sonnet): タグ名パターンの解決(プレースホルダ・semver 採番・日時)
 

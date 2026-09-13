@@ -12,7 +12,11 @@ program
     "GitHub / GitLab の複数リポジトリに対して操作を一括実行する(Git Bulk Maestro)",
   )
   .version(VERSION, "-v, --version")
-  .option("--targets <path>", "対象リポジトリ定義ファイルのパス")
+  .option("--namespace <name>", "対象 Namespace")
+  .option(
+    "--repos <names>",
+    "対象リポジトリをカンマ区切りで絞り込む(例: a,b。省略時は Namespace 内の全リポジトリ)",
+  )
   .option("--dry-run", "実際には変更せず、実行内容だけを表示する", false)
   .option(
     "--concurrency <count>",
