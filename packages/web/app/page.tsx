@@ -1,5 +1,5 @@
-import { HomePage } from "../components/pages/HomePage"
+import { DashboardPage } from "../components/pages/DashboardPage"
 
 export default function Page() {
-  return <HomePage />
+  return <DashboardPage />
 }

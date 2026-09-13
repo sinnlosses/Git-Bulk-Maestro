@@ -28,9 +28,9 @@
     "dependencies": ["T-007", "T-008"],
     "summary": "Web のダッシュボード画面を作る",
     "task": "## 背景\n\n要件(`docs/requirements.md`「ダッシュボード」)の列は リポジトリ / デフォルトブランチ /\n未対応の変更リクエスト。全件を出し、ページングもキャッシュも持たない。再同期の操作を持ち、\n失敗時はエラーと再試行を出す。レートリミット到達は理由として表示するが退避もリトライもしない。\n\n現在の `packages/web/components/pages/HomePage/` は骨組みだけで、`app/page.tsx` がそれを描いている。\n\n## 解くべき論点\n\n- ダッシュボードを `/`(HomePage)に置き換えるか、別ルートにするか\n- 取得中・空・エラーの3状態の出し分け\n\n## やること\n\n1. `HomePage` をダッシュボードとして作り直すか、`components/pages/DashboardPage/` を作る\n2. 選択中の Namespace(T-007)を対象に、`core` のリポジトリ一覧取得(T-008)を呼ぶ\n3. 再同期の操作を置く\n4. ルートを増やす場合は `NAV_GROUPS` も同時に足す\n\n## 完了条件\n\n- `pnpm check`(lint + typecheck + test)が通る\n- `pnpm --filter @git-bulk-maestro/web build` が成功する\n- 一覧が3列(リポジトリ / デフォルトブランチ / 未対応の変更リクエスト)である\n- 無限スクロールもキャッシュ表示も実装していない\n\n## 注意\n\n- 「未対応」の定義は**オープンかつ下書きでない**。仮モデルの「定期パイプライン」列は作らない",
-    "status": "todo",
-    "passes": false,
-    "evidence": ""
+    "status": "done",
+    "passes": true,
+    "evidence": "pnpm check 通過(テスト74件)。pnpm --filter web build 成功(/ ・/connection を静的生成)。components/pages/DashboardPage/ を作り app/page.tsx を差し替え、ガワの HomePage を削除(grep -rn HomePage packages/web は0件)。\n一覧は3列(リポジトリ / デフォルトブランチ / 未対応の{changeRequestLabel(kind)})。BulkReport の rejected 行も「取得失敗: 理由」で表示し、成功/失敗件数を出す(gbm repo list と同じ意味づけ)。\n接続未設定 / Namespace 未選択 / 取得中 / 取得失敗(再試行) / 空(再同期) / 表示可能(再同期)の6状態。キャッシュも無限スクロールも実装していない(grep で0件)。"
   },
   {
     "id": "T-014",
