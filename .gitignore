@@ -5,6 +5,5 @@ out/
 *.tsbuildinfo
 .DS_Store
 
-# デザインの仮モデル。アクセストークンを含むため git の管理下に置かない
-# (中身の読み取り結果は docs/design-mock.md にある)
+# デザインの仮モデル。git の管理下に置かない(理由は docs/design-mock.md 冒頭)
 docs/Git-Bulk-Maestro.html
