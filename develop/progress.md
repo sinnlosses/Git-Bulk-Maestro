@@ -80,17 +80,27 @@
 `listRepositories` の宣言もこの形に揃えた。
 検証: `pnpm check`(テストファイル8・テスト32件)
 
+### 2026-09-13 gbm repo list と関数テーブルの組み立て(T-009)
+
+`gbm repo list`(ダッシュボード相当)を追加した。あわせて、呼び出し側にプラットフォームの分岐を
+書かないために `packages/core/src/platform/create-adapter.ts` の `createPlatformAdapter()` を
+新設した。`connection.endpoint.kind` の `switch` は `core` 内の1箇所だけで、戻り値は実装済みの
+3メソッドに絞った `Pick<PlatformAdapter, ...>`。CLI は `adapter.listRepositories(namespace)` を
+呼ぶだけになっている。検証: `pnpm check`(テストファイル9・テスト34件)と `--help` の実出力
+
 ## 次にやること
 
-`/loop /next-task` で進められる(`loopable: "Y"` かつ画面を伴わない)のは次の4件。この順で進める:
+`/loop /next-task` で進められる(`loopable: "Y"` かつ画面を伴わない)のは残り3件。この順で進める:
 
-- **T-009**(sonnet): CLI に `gbm repo list` を実装する
 - **T-011**(sonnet): タグ名パターンの解決(プレースホルダ・semver 採番・日時)
 - **T-012**(sonnet): `core` にタグ作成と事前チェックを実装する — T-011 待ち
-- **T-013**(sonnet): CLI に `gbm tag create` を実装する — T-009 と T-012 待ち
+- **T-013**(sonnet): CLI に `gbm tag create` を実装する — T-012 待ち
 
 Web の画面(T-005・T-007・T-010・T-014・T-015・T-016)は目視でしか確かめられない部分があるので、
-`/loop` では進めず**ユーザーがいるときに扱う**。上の4件が終わったらそこで止める。
+`/loop` では進めず**ユーザーがいるときに扱う**。上の3件が終わったらそこで止める。
+
+実装が増えたら `createPlatformAdapter()` の `Pick` に `listTags` / `hasCommitsSince` /
+`createTag` を足していく(未実装のメソッドにスタブは置かない方針)。
 
 ## 未解決
 
