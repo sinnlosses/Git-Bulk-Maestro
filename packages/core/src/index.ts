@@ -6,7 +6,9 @@ export type {
 } from "./domain/types"
 export { repositoryPath } from "./domain/types"
 export { verifyGithubConnection } from "./github/connection"
+export { listGithubNamespaces } from "./github/namespaces"
 export { verifyGitlabConnection } from "./gitlab/connection"
+export { listGitlabNamespaces } from "./gitlab/namespaces"
 export type {
   Connection,
   ConnectionIdentity,

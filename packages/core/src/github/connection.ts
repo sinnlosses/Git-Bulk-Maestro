@@ -1,6 +1,6 @@
 import { Octokit } from "@octokit/rest"
 import type { Connection, ConnectionIdentity } from "../platform/adapter"
-import { ConnectionError } from "../platform/errors"
+import { toGithubConnectionError } from "./errors"
 
 /**
  * GitHub への接続を確かめる。ユーザー名が取得できたことをもって成功とし、スコープと
@@ -15,7 +15,7 @@ export async function verifyGithubConnection(
   })
 
   const response = await client.rest.users.getAuthenticated().catch((error) => {
-    throw toConnectionError(error)
+    throw toGithubConnectionError(error)
   })
 
   return {
@@ -46,33 +46,4 @@ function readExpiresAt(
 
   const date = new Date(header)
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
-}
-
-function toConnectionError(error: unknown): ConnectionError {
-  const message = error instanceof Error ? error.message : String(error)
-
-  if (
-    error instanceof Error &&
-    "status" in error &&
-    typeof error.status === "number"
-  ) {
-    if (error.status === 401 || error.status === 403) {
-      return new ConnectionError(message, "unauthorized", { cause: error })
-    }
-
-    // @octokit/request は fetch 自体が失敗した場合(DNS解決不可・接続拒否など)も、
-    // response を持たないステータス500の RequestError に包んで投げ直す
-    // (node_modules の @octokit/request の fetch-wrapper.js を参照)。
-    if (
-      error.status === 500 &&
-      "response" in error &&
-      error.response === undefined
-    ) {
-      return new ConnectionError(message, "unreachable", { cause: error })
-    }
-
-    return new ConnectionError(message, "unknown", { cause: error })
-  }
-
-  return new ConnectionError(message, "unknown", { cause: error })
 }

@@ -63,15 +63,22 @@
 環境変数の参照は引数で差し替えられる形にして、テストが実ファイル・実 `process.env` に触らない。
 検証: `pnpm check`(テストファイル4・テスト16件)と `--help` の実出力
 
+### 2026-09-13 Namespace 一覧の取得(T-006)
+
+`packages/core/src/github/namespaces.ts` と `gitlab/namespaces.ts` を追加した。GitHub は
+所属 Organization に加えて**自分のユーザーを先頭**に置き、GitLab は `Namespaces.all()`
+(`GET /namespaces`)1回でグループと個人 namespace を賄う(サブグループの再帰呼び出しはしない)。
+失敗分類は `github/errors.ts`・`gitlab/errors.ts` に切り出して `connection.ts` と共用にした。
+検証: `pnpm check`(テストファイル6・テスト24件)
+
 ## 次にやること
 
-依存が解けている `todo` は2件で、どちらも `loopable: "Y"`。
+依存が解けている `todo` は3件で、すべて `loopable: "Y"`。
 
-- **T-006**(sonnet): `core` に Namespace 一覧の取得を実装する
+- **T-008**(sonnet): `core` にリポジトリ一覧の取得(デフォルトブランチ・未対応の変更リクエスト件数)
 - **T-011**(sonnet): タグ名パターンの解決(プレースホルダ・semver 採番・日時)
-
-Web の画面を作るタスク(T-005 以降)は目視でしか確かめられない部分があるので、`/loop` で回すときも
-そこに来たら一度止めて確認してもらう。
+- **T-005**(sonnet): Web の接続設定画面 — **`/loop` では進めず、ユーザーがいるときに扱う**
+  (画面は目視でしか確かめられない部分があるため)
 
 ## 未解決
 
