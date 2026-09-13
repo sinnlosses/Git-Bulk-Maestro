@@ -4,7 +4,7 @@ export type {
   PatternFormats,
   PatternResolution,
 } from "./domain/pattern"
-export { resolvePattern } from "./domain/pattern"
+export { latestReleaseTag, resolvePattern } from "./domain/pattern"
 export type { TagPrecheckInput, TagPrecheckResult } from "./domain/precheck"
 export { evaluateTagPrecheck } from "./domain/precheck"
 export type {

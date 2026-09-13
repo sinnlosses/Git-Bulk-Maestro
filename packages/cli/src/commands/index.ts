@@ -1,5 +1,6 @@
 import type { Command } from "commander"
 import registerRepoCommands from "./repo"
+import registerTagCommands from "./tag"
 
 /**
  * サブコマンドの登録口。
@@ -8,10 +9,12 @@ import registerRepoCommands from "./repo"
  * 関数を default export する。ここではその関数を並べるだけにして、操作のロジックは
  * `@git-bulk-maestro/core` 側に置く(CLI と Web で共有するため)。
  *
- * 提供する一括操作は `docs/requirements.md`「画面と CLI の対応」で決まっている
- * (`gbm tag create` は後続タスクで追加する)。
+ * 提供する一括操作は `docs/requirements.md`「画面と CLI の対応」で決まっている。
  */
-const registrars: ((program: Command) => void)[] = [registerRepoCommands]
+const registrars: ((program: Command) => void)[] = [
+  registerRepoCommands,
+  registerTagCommands,
+]
 
 export function registerCommands(program: Command): void {
   for (const register of registrars) register(program)

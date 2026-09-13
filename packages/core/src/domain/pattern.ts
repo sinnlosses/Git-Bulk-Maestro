@@ -70,19 +70,32 @@ function compareSemver(a: Semver, b: Semver): number {
   return a.patch - b.patch
 }
 
-// semver として解釈できる(かつプレリリースでない)タグの中から最大のものを選ぶ。
-// 該当するタグが1つも無いリポジトリでは `undefined` を返し、呼び出し元が
-// 「自動採番できません」に変換する。
-function latestReleaseVersion(tags: readonly Tag[]): Semver | undefined {
-  let latest: Semver | undefined
+/**
+ * semver として解釈できる(かつプレリリースでない)タグのうち最大のものを返す。
+ *
+ * 採番の基準であると同時に、一覧の「最新タグ」列と「差分がない」の判定基準にもなる。
+ * プラットフォームが返すタグの並び順は揃っていないため、順序に頼らずこの規則で選ぶ。
+ * 該当するタグが1つも無ければ `undefined`(呼び出し元が「自動採番できません」に変換する)。
+ */
+export function latestReleaseTag(tags: readonly Tag[]): Tag | undefined {
+  let latest: { tag: Tag; version: Semver } | undefined
   for (const tag of tags) {
     const parsed = parseSemver(tag.name)
     if (parsed === undefined || parsed.isPrerelease) continue
-    if (latest === undefined || compareSemver(parsed.version, latest) > 0) {
-      latest = parsed.version
+    if (
+      latest === undefined ||
+      compareSemver(parsed.version, latest.version) > 0
+    ) {
+      latest = { tag, version: parsed.version }
     }
   }
-  return latest
+  return latest?.tag
+}
+
+function latestReleaseVersion(tags: readonly Tag[]): Semver | undefined {
+  const tag = latestReleaseTag(tags)
+  if (tag === undefined) return undefined
+  return parseSemver(tag.name)?.version
 }
 
 // major を上げたら minor と patch は 0、minor を上げたら patch は 0 になる

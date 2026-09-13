@@ -11,46 +11,8 @@ import {
 } from "@git-bulk-maestro/core"
 import type { Command } from "commander"
 import { loadConnectionOrExit } from "../connection"
-
-function formatNamespaceCandidates(namespaces: readonly Namespace[]): string {
-  return namespaces
-    .map((namespace) => `  - ${namespace.path}(${namespace.label})`)
-    .join("\n")
-}
-
-// `--namespace` は文字列1つなので、実体は `listNamespaces()` の結果を `path` で名前引きして
-// 求める。見つからない場合は候補を出して終了する(対話プロンプトは持たない、CLIの方針)。
-async function resolveNamespace(
-  listNamespaces: () => Promise<Namespace[]>,
-  namespacePath: string | undefined,
-): Promise<Namespace> {
-  const namespaces = await listNamespaces()
-
-  if (namespacePath === undefined) {
-    console.error(
-      [
-        "--namespace を指定してください。指定できる Namespace:",
-        formatNamespaceCandidates(namespaces),
-      ].join("\n"),
-    )
-    process.exit(1)
-  }
-
-  const namespace = namespaces.find(
-    (candidate) => candidate.path === namespacePath,
-  )
-  if (namespace === undefined) {
-    console.error(
-      [
-        `Namespace "${namespacePath}" が見つかりません。指定できる Namespace:`,
-        formatNamespaceCandidates(namespaces),
-      ].join("\n"),
-    )
-    process.exit(1)
-  }
-
-  return namespace
-}
+import { resolveNamespace } from "../namespace"
+import { printTable } from "../table"
 
 function rowOf(outcome: BulkOutcome<RepositorySummary>): string[] {
   if (outcome.status === "fulfilled") {
@@ -65,38 +27,6 @@ function rowOf(outcome: BulkOutcome<RepositorySummary>): string[] {
     "-",
     `取得失敗: ${outcome.reason}`,
   ]
-}
-
-// 全角文字は端末上で2桁ぶんの幅を取るため、文字数で詰める `padEnd` では列が揃わない。
-const WIDE_CHARACTER =
-  /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]/
-
-function displayWidth(text: string): number {
-  return [...text].reduce(
-    (width, character) => width + (WIDE_CHARACTER.test(character) ? 2 : 1),
-    0,
-  )
-}
-
-function padCell(text: string, width: number): string {
-  return text + " ".repeat(Math.max(0, width - displayWidth(text)))
-}
-
-function printTable(rows: readonly (readonly string[])[]): void {
-  const header = rows[0]
-  if (header === undefined) return
-
-  const widths = header.map((_, columnIndex) =>
-    Math.max(...rows.map((row) => displayWidth(row[columnIndex] ?? ""))),
-  )
-
-  for (const row of rows) {
-    console.log(
-      row
-        .map((cell, columnIndex) => padCell(cell, widths[columnIndex] ?? 0))
-        .join("  "),
-    )
-  }
 }
 
 function printHumanReadable(

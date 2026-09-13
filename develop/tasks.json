@@ -138,9 +138,9 @@
     "dependencies": ["T-009", "T-012"],
     "summary": "CLI に `gbm tag create` を実装する",
     "task": "## 背景\n\n要件(`docs/requirements.md`「タグ作成 / CLI」「実行の共通仕様」):\n\n```sh\ngbm tag create --ref release/2026-07-02 --pattern 'v{next-patch}' [--repos a,b] [--dry-run] [--json]\n```\n\n`--dry-run` は**事前チェックまで実行し、作られるものの一覧を出して終了する**。既定の出力は\n人間向けのテーブル、`--json` で機械可読。\n\n## やること\n\n1. `packages/cli/src/commands/tag.ts` を作り、`registrars` に足す\n2. `--ref` と `--pattern` を必須、`--repos` で対象を絞れるようにする\n3. `--dry-run` では書き込みを一切行わない\n4. 結果はリポジトリごとに成否と理由を出す\n\n## 完了条件\n\n- `pnpm check`(lint + typecheck + test)が通る\n- `--dry-run` を付けた実行でプラットフォームへの書き込みが発生しないことが、テストまたは実装上\n  明らかである\n- `--json` の出力が `JSON.parse` できる\n- パターン解決・事前チェック・タグ作成のロジックが `core` にあり、CLI には出力の組み立てだけがある\n\n## 注意\n\n- タグ作成は危険操作ではないので `--yes` は要らない(タイプ確認はデフォルトブランチ変更のみ)",
-    "status": "todo",
-    "passes": false,
-    "evidence": ""
+    "status": "done",
+    "passes": true,
+    "evidence": "pnpm check 通過(テストファイル14・テスト74件。新規10件)。gbm tag create --help の実出力を確認。--dry-run で createTag を一切呼ばないこと、--json が JSON.parse できることをテストで固定。\n現在時刻はコマンド内で1回だけ作って全リポジトリで共用する(プレビューと実行で日時が揺れない)。\n受け入れ時に、CLI が semver の最大タグ選択を再実装していたのを core の latestReleaseTag() に一本化した(ロジックの重複禁止に触るため)。表とNamespace解決は cli/table.ts・cli/namespace.ts に切り出して repo list と共用。"
   },
   {
     "id": "T-014",
