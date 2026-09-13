@@ -3,7 +3,9 @@ import {
   type BulkReport,
   ConnectionError,
   createPlatformAdapter,
+  describeTagPrecheck,
   evaluateTagPrecheck,
+  isTagCreationTarget,
   latestReleaseTag,
   type Namespace,
   type PatternResolution,
@@ -109,35 +111,6 @@ function fulfilledRows(report: BulkReport<TagPreviewRow>): TagPreviewRow[] {
   return report.outcomes.filter(isFulfilled).map((outcome) => outcome.value)
 }
 
-// 「同名のタグがある」「自動採番できない」は既定・オプションによらず常に除外する。
-// 「差分がない」は既定で除外し、`--include-unchanged` を付けたときだけ対象に含める
-// (`docs/requirements.md`「タグ作成 / 一覧」)。
-function isTarget(row: TagPreviewRow, includeUnchanged: boolean): boolean {
-  if (row.precheck.status === "duplicate-tag-name") return false
-  if (row.precheck.status === "cannot-resolve-name") return false
-  if (
-    row.precheck.status === "no-commits-since-latest-tag" &&
-    !includeUnchanged
-  ) {
-    return false
-  }
-  return true
-}
-
-// 事前チェックの結果を日本語の短い文にする(表示の責務はCLI側に置く)。
-function describePrecheck(result: TagPrecheckResult): string {
-  switch (result.status) {
-    case "clear":
-      return "問題なし"
-    case "duplicate-tag-name":
-      return `同名のタグがあります: ${result.name}`
-    case "no-commits-since-latest-tag":
-      return "差分がありません"
-    case "cannot-resolve-name":
-      return result.reason
-  }
-}
-
 function repositoryCell(row: TagPreviewRow): string {
   const path = repositoryPath(row.repository)
   return row.hasTargetBranch ? path : `${path} [警告: 対象ブランチなし]`
@@ -150,7 +123,7 @@ function previewRowCells(row: TagPreviewRow): string[] {
     row.newTagResolution.status === "resolved"
       ? row.newTagResolution.value
       : "-",
-    describePrecheck(row.precheck),
+    describeTagPrecheck(row.precheck),
   ]
 }
 
@@ -177,7 +150,7 @@ function printPreview(
 
   const rowsOnly = fulfilledRows(report)
   const targetCount = rowsOnly.filter((row) =>
-    isTarget(row, includeUnchanged),
+    isTagCreationTarget(row.precheck, includeUnchanged),
   ).length
   const excludedCount = rowsOnly.length - targetCount
 
@@ -200,7 +173,7 @@ function printCreateResult(report: BulkReport<Tag>): void {
 }
 
 function precheckToJson(result: TagPrecheckResult) {
-  return { ...result, description: describePrecheck(result) }
+  return { ...result, description: describeTagPrecheck(result) }
 }
 
 function previewRowToJson(row: TagPreviewRow) {
@@ -211,8 +184,8 @@ function previewRowToJson(row: TagPreviewRow) {
     newTagResolution: row.newTagResolution,
     hasTargetBranch: row.hasTargetBranch,
     precheck: precheckToJson(row.precheck),
-    isTarget: isTarget(row, false),
-    isTargetIncludingUnchanged: isTarget(row, true),
+    isTarget: isTagCreationTarget(row.precheck, false),
+    isTargetIncludingUnchanged: isTagCreationTarget(row.precheck, true),
   }
 }
 
@@ -422,7 +395,7 @@ export async function runTagCreate(
   }
 
   const rowsToCreate = fulfilledRows(previewReport).filter((row) =>
-    isTarget(row, params.includeUnchanged),
+    isTagCreationTarget(row.precheck, params.includeUnchanged),
   )
   const createReport = await createTagsForRows(
     adapter,

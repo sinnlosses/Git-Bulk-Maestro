@@ -61,3 +61,44 @@ export function evaluateTagPrecheck(
 
   return { status: "clear" }
 }
+
+/**
+ * 事前チェックの結果から、タグ作成の対象にするかを決める。
+ *
+ * 「同名のタグがある」「自動採番できない」は名前が作れない/衝突するので常に除外する。
+ * 「差分がない」は既定で除外し、`includeUnchanged`(要件の「差分がないリポジトリも対象に
+ * 含める」)がオンのときだけ対象にする(`docs/requirements.md`「タグ作成 / 一覧」)。
+ */
+export function isTagCreationTarget(
+  precheck: TagPrecheckResult,
+  includeUnchanged: boolean,
+): boolean {
+  switch (precheck.status) {
+    case "duplicate-tag-name":
+    case "cannot-resolve-name":
+      return false
+    case "no-commits-since-latest-tag":
+      return includeUnchanged
+    case "clear":
+      return true
+  }
+}
+
+/**
+ * 事前チェックの結果を短い1文にする。
+ *
+ * CLI と Web が同じ文面を出すために `core` に置く(表示の組み立ては呼び出し側だが、
+ * 何と呼ぶかは1箇所で決める。`platform/labels.ts` と同じ考え方)。
+ */
+export function describeTagPrecheck(precheck: TagPrecheckResult): string {
+  switch (precheck.status) {
+    case "clear":
+      return "問題なし"
+    case "duplicate-tag-name":
+      return `同名のタグがあります: ${precheck.name}`
+    case "no-commits-since-latest-tag":
+      return "差分がありません"
+    case "cannot-resolve-name":
+      return precheck.reason
+  }
+}
