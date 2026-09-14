@@ -5,7 +5,7 @@
   display: flex;
   justify-content: center;
   padding: 12vh 16px 16px;
-  background: rgb(6 8 14 / 58%);
+  background: rgb(25 27 29 / 58%);
   backdrop-filter: blur(2px);
 }
 
@@ -17,9 +17,7 @@
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
-  background: var(--card);
-  box-shadow: var(--shadow);
+  background: var(--bg);
 }
 
 .inputRow {
@@ -165,4 +163,5 @@
 
 .footerCount {
   margin-left: auto;
+  font-variant-numeric: tabular-nums;
 }
