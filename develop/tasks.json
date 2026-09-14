@@ -64,5 +64,38 @@
     "status": "done",
     "passes": true,
     "evidence": "pnpm check 通過(テストファイル15・テスト85件。新規11件。直前は74件)。pnpm --filter web build 成功。features/execution/history.ts は React も DOM も import しない純粋モジュールなので、DOM 環境なしで root の vitest が拾える。\n30日の判定は読み出しのたびに行い、古いものを落として書き戻す(書き込み時だけだと長く開かない端末に古い記録が残り続ける)。境界(ちょうど30日)は保持側に倒す。\n履歴にアクセストークンを入れない(grep 0件、テストでも固定)。localStorage が使えないときは例外を投げず履歴なしとして扱い、実行は止めない。JSON 書き出しは Blob + <a download>。"
+  },
+  {
+    "id": "T-017",
+    "difficulty": "opus",
+    "loopable": "N",
+    "dependencies": [],
+    "summary": "読み取りにキャッシュを入れるかと範囲を決め、ADR-0002 を更新する",
+    "task": "## 背景\n\n`docs/adr/0002-small-scale-first.md` が「キャッシュ優先表示・ページング・レートリミットの\n退避とリトライ・リポジトリ集合の保存を**作らない**」と決めている。根拠は 1 Namespace あたり\n10〜20 リポジトリという想定規模。同 ADR は入れる条件まで書いている\n(「規模が増えた場合に最初に破綻するのはダッシュボードの初回取得。そのときにキャッシュと\nページングをまとめて入れる」)。同じ趣旨が `docs/requirements.md`(「キャッシュは持たず、\n取得中はその旨だけを表示する」)・`docs/architecture.md`・`docs/design-mock.md` にもある。\n\n一方で実際の読み取りは重複している:\n\n- `packages/web/components/pages/DashboardPage/hooks/useDashboardPage.ts` の `useEffect` が、\n  接続と Namespace が揃っていると**マウントのたびに** `listRepositories()` を呼ぶ。画面を\n  離れて戻るたびに取り直す\n- `packages/web/components/pages/TagCreatePage/hooks/useTagCreatePage.ts` の「プレビューを\n  作成」も同じ `listRepositories()` を呼ぶ\n- `packages/core/src/github/repositories.ts` / `gitlab/repositories.ts` の `listRepositories()`\n  は変更リクエスト件数のために `1+N` リクエストを出す(20リポジトリなら21リクエスト)\n- `packages/web/features/namespace/NamespaceProvider.tsx` は接続が変わるたび `listNamespaces()`\n- 事前チェックは1リポジトリあたり `listTags()` + `hasCommitsSince()`\n\nつまり「読み取りにキャッシュがほしい」という指示には実体がある一方、**ADR-0002 を覆すか\n限定するかの判断**が先に要る。\n\n## 解くべき論点\n\n- ADR-0002 のどこを変えるか。全面撤回か、「キャッシュ優先表示(古い値を先に出して裏で更新)は\n  作らないまま、同一セッション内の重複取得だけ避ける」に限定するか。\n  `docs/design-mock.md` の「キャッシュから表示中(最終同期 …)」の UI は別物として扱うか\n- 何をキャッシュするか(Namespace 一覧 / リポジトリ一覧 / タグ一覧 / `hasCommitsSince`)。\n  書き込み(`createTag`)で変わるものと変わらないものを分ける\n- 寿命。TTL か、明示的な再同期(既にある `onResync` / `onRetry`)だけか、タブを閉じるまでか\n- 置き場。`core`(プラットフォーム非依存・Node 専用 API 禁止なので保存先は注入)か\n  `packages/web/features/` か。CLI は1回の実行で終わるためプロセス内キャッシュの利得が\n  ほぼ無く、永続化には `fs` が要る(`core` からは呼べない)\n- 保存先。メモリのみか `localStorage` か。`localStorage` に置くなら非公開リポジトリ名が\n  端末に残ることをどう扱うか(実行履歴はトークンを入れない方針。\n  `packages/web/features/execution/history.ts`)\n- 古い値を表示するのか、しないのか。表示するなら「最終同期」の表示が要り、UI の変更を伴う\n\n## やること\n\n1. 上の論点をユーザーに提示して決める\n2. 決まった内容を `docs/adr/` に残す。ADR-0002 の結論を変えるなら 0002 を書き換えるか、\n   新しい ADR で置き換えるか(どちらにするかも論点)\n3. `docs/requirements.md`・`docs/architecture.md`・`docs/design-mock.md` の「キャッシュは\n   作らない」の記述を、決めた内容に合わせる\n4. **「入れない」と決まった場合は、ここで理由を `evidence` に書いて閉じる**\n   (`status: \"done\"` / `passes: false`)。依存している後続タスクも同じ理由で閉じる\n\n## 完了条件\n\n- `docs/adr/` に決定が1つの文書として残っており、**範囲(何をキャッシュし、何をしないか)と\n  寿命**が読み取れる\n- `grep -rn キャッシュ docs/` の結果に、決定と矛盾する記述が残っていない\n- `pnpm check` が通る\n- **コードは変更しない**(この段階では実装しない)\n\n## 注意\n\n- ADR とドキュメントに**タスク番号を書かない**(`docs/coding-standards.md`「タスク番号を\n  書かない」)\n- ADR-0002 は規模の前提(10〜20リポジトリ)そのものも含む。**キャッシュの話だけを扱い**、\n  ページング・レートリミット退避・セットの判断は変えない(変えるなら別の指示として扱う)",
+    "status": "todo",
+    "passes": false,
+    "evidence": ""
+  },
+  {
+    "id": "T-018",
+    "difficulty": "opus",
+    "loopable": "Y",
+    "dependencies": ["T-017"],
+    "summary": "読み取りキャッシュの機構を作り、Web の Namespace 一覧とリポジトリ一覧をそれ経由にする",
+    "task": "## 背景\n\n現状、Web の読み取りは毎回 API を叩く:\n\n- `packages/web/features/namespace/NamespaceProvider.tsx` の `fetchNamespaces` — 接続が\n  変わるたび `listNamespaces()`\n- `packages/web/components/pages/DashboardPage/hooks/useDashboardPage.ts` の\n  `fetchRepositories` — **マウントのたび** `listRepositories()`\n- `packages/web/components/pages/TagCreatePage/hooks/useTagCreatePage.ts` — 「プレビューを\n  作成」を押すたび `listRepositories()`\n\nダッシュボードとタグ作成画面を行き来すると、同じ Namespace のリポジトリ一覧を `1+N`\nリクエストで取り直す(`packages/core/src/github/repositories.ts` が変更リクエスト件数のために\n1リポジトリ1リクエストを追加で出す)。\n\n各フックの `requestIdRef` は「古い応答を無視する」ためのもので、**重複取得は防いでいない**。\n取得中 / 失敗 / 準備完了の状態は判別共用体(`RepositoryListState` / `NamespaceListState`)が\n持ち、再同期の口(`onResync` / `onRetry`)も既にある。\n\n**何をどこにどれだけ持つかは、依存している方針決めのタスクが ADR に書いている。**\nこのタスクはその ADR を読んで実装する。\n\n## 解くべき論点\n\n- キャッシュのキーに何を含めるか。接続(`kind` + `host` + トークンの同一性。\n  `features/connection/ConnectionProvider.tsx` の `gbm:connection`)が変わったら別物として\n  扱う必要がある\n- 同じキーへの取得が**同時に**走ったときに2回投げないか(進行中の `Promise` を共有するか)\n- 失敗をキャッシュするか(しないと失敗のたびに叩き直す。するとエラーが残り続ける)\n\n## やること\n\n1. ADR の決定を読む。**ADR が「キャッシュを入れない」と結論していたら、実装せずに理由を\n   `evidence` に書いて閉じる**(`status: \"done\"` / `passes: false`)\n2. キャッシュ機構を1モジュールとして作る。`core` に置くなら Node 専用 API(`fs`/`path`/\n   `process`)を使わず保存先を注入する(`CLAUDE.md`「`core` は Node 専用 API を使わない」)\n3. 機構の単体テストを書く(ヒット・ミス・明示的な無効化・キー違い・同時取得)\n4. `NamespaceProvider.tsx` と `useDashboardPage.ts` の取得を機構経由にする。\n   `onResync` / `onRetry` は**キャッシュを迂回して必ず取り直す**\n5. ADR が対象を絞っている(例: Namespace 一覧はキャッシュしない)なら、その範囲だけをやる\n\n## 完了条件\n\n- キャッシュ機構の単体テストが追加され、`pnpm check` が通る(ヒット・ミス・明示的な迂回・\n  キー違いを含む)\n- `NamespaceProvider.tsx` と `useDashboardPage.ts` が機構を通して取得しており、\n  `createPlatformAdapter` の呼び出しが機構の内側かキャッシュミス時のみになっている\n- 「再同期」「再試行」の経路がキャッシュを迂回する\n- `pnpm --filter @git-bulk-maestro/web build` が通る\n- コードとドキュメントにタスク番号を書かない\n\n## 注意\n\n- `packages/web` には DOM のテスト環境が無く、画面のテストを1件も書いていない\n  (`docs/coding-standards.md`「まだ決めていないこと」)。フックを直接テストできないので、\n  **機構側のテストで示し、画面側は手で確かめた旨を `evidence` に書く**\n- `core` に置く場合、新しい依存を足さない(`packages/core/package.json` の既存の依存で作る)",
+    "status": "todo",
+    "passes": false,
+    "evidence": ""
+  },
+  {
+    "id": "T-019",
+    "difficulty": "sonnet",
+    "loopable": "Y",
+    "dependencies": ["T-018"],
+    "summary": "タグ作成の事前チェックの読み取りをキャッシュ経由にし、タグ作成の成功で無効化する",
+    "task": "## 背景\n\n`packages/web/components/pages/TagCreatePage/hooks/useTagCreatePage.ts` の `computeRow()` が、\n1リポジトリにつき `listTags()` を呼び、既存タグがあれば `hasCommitsSince()` も呼ぶ。\n「プレビューを作成」を押すたびに全リポジトリぶん走るので、同じ内容のプレビューを作り直す\nだけでも全部叩き直す。同じ処理は CLI 側の `packages/cli/src/commands/tag.ts` にもある。\n\nここをキャッシュすると**正しさの問題が出る**。タグを作る\n(`packages/web/features/execution/ExecutionProvider.tsx`)とそのリポジトリのタグ一覧は変わる。\n古い一覧を残すと、次のプレビューで `resolvePattern()` が `latestReleaseTag()` を古い値から\n引き、**採番がずれた名前を出す**。実行後の無効化がこのタスクの本体。\n\n機構そのものは依存タスクが作っている。\n\n## 解くべき論点\n\n- 事前チェックの結果そのものをキャッシュするのか、材料(`listTags()` の結果)だけか。\n  `hasCommitsSince()` は対象ブランチ名を引数に取るのでキーに含める必要がある\n- タグ作成の成功後、どの単位で捨てるか(そのリポジトリだけか、Namespace 全体か)\n- 「プレビューを作成」を押し直したときに、キャッシュを使うのか迂回するのか\n  (ユーザーの明示操作なので迂回が筋か)\n\n## やること\n\n1. ADR がこの範囲をキャッシュ対象外としていたら、**実装せずに理由を `evidence` に書いて\n   閉じる**(`status: \"done\"` / `passes: false`)\n2. `computeRow()` の `listTags()` / `hasCommitsSince()` を機構経由にする\n3. `ExecutionProvider.tsx` のタグ作成が成功したら、そのリポジトリぶんのキャッシュを捨てる\n4. 「プレビューを作成」の経路が使うか迂回するかを、上の論点で決めた形に実装する\n\n## 完了条件\n\n- **タグ作成に成功したリポジトリのタグ一覧がキャッシュから消えること**がテストで示されている\n- 実行直後に作り直したプレビューが、新しいタグを含む一覧で採番することがテストで示されている\n- `pnpm check` が通る\n- `pnpm --filter @git-bulk-maestro/web build` が通る\n\n## 注意\n\n- 事前チェックの判定と表示語は `core` の `evaluateTagPrecheck()` / `describeTagPrecheck()` に\n  ある。キャッシュを入れても**判定のロジックを Web 側に複製しない**\n- CLI 側の `packages/cli/src/commands/tag.ts` にも同じ読み取りがあるが、ADR がそう決めて\n  いない限り**このタスクでは触らない**(CLI は1回の実行で終わるので利得が小さい)",
+    "status": "todo",
+    "passes": false,
+    "evidence": ""
   }
 ]
