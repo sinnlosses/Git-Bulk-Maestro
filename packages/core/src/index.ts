@@ -2,9 +2,16 @@ export type {
   DateFormat,
   DateTimeFormat,
   PatternFormats,
+  PatternParseResult,
   PatternResolution,
+  PatternToken,
 } from "./domain/pattern"
-export { latestReleaseTag, resolvePattern } from "./domain/pattern"
+export {
+  KNOWN_PLACEHOLDER_NAMES,
+  latestReleaseTag,
+  parsePattern,
+  resolvePattern,
+} from "./domain/pattern"
 export type { TagPrecheckInput, TagPrecheckResult } from "./domain/precheck"
 export {
   describeTagPrecheck,

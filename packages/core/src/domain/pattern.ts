@@ -150,20 +150,52 @@ function formatDateTime(now: Date, format: DateTimeFormat): string {
   }
 }
 
-type Token =
-  | { kind: "literal"; text: string }
-  | { kind: "placeholder"; name: string }
+/**
+ * タグ作成のパターンで使えるプレースホルダ名の一覧。挿入ボタンなど、選べるものを列挙する
+ * UI がそのまま並び順として使える。
+ */
+export const KNOWN_PLACEHOLDER_NAMES: readonly string[] = [
+  "next-major",
+  "next-minor",
+  "next-patch",
+  "date",
+  "datetime",
+  "repo",
+  "namespace",
+]
 
-type ExtractResult =
-  | { ok: true; tokens: readonly Token[]; names: ReadonlySet<string> }
+const KNOWN_PLACEHOLDERS: ReadonlySet<string> = new Set(KNOWN_PLACEHOLDER_NAMES)
+
+const NEXT_PLACEHOLDER_NAMES: ReadonlySet<string> = new Set([
+  "next-major",
+  "next-minor",
+  "next-patch",
+])
+
+/**
+ * パターン文字列を分解した1つの単位。literal はそのまま出力に使う地の文、placeholder は
+ * `{...}` の中身。`known` は `KNOWN_PLACEHOLDER_NAMES` に含まれるかどうかで、呼び出し側が
+ * 一覧と突き合わせて判定し直す必要が無いようここで確定させて返す。
+ */
+export type PatternToken =
+  | { kind: "literal"; text: string }
+  | { kind: "placeholder"; name: string; known: boolean }
+
+/**
+ * `parsePattern()` の結果。`{` が閉じないまま終端に達した場合だけ `ok: false` になる
+ * (未知のプレースホルダはエラーにせず、トークンの `known: false` で表す)。
+ */
+export type PatternParseResult =
+  | { ok: true; tokens: readonly PatternToken[] }
   | { ok: false; reason: string }
 
-// パターン文字列を literal / placeholder のトークン列に分解する。`{` が閉じられないまま
-// 終端に達した場合はここでエラーにする。タグ名に `{` がそのまま残る事故を避けるため、
-// 黙って literal 扱いにはしない。
-function extractPlaceholders(pattern: string): ExtractResult {
-  const tokens: Token[] = []
-  const names = new Set<string>()
+/**
+ * パターン文字列を literal / placeholder のトークン列に分解する。タグ作成画面のパターン欄の
+ * 下に出す分解表示と、挿入できるプレースホルダの一覧(`KNOWN_PLACEHOLDER_NAMES`)の両方が
+ * これを使う。`resolvePattern()` も内部でこれを使い、分解のルールを2箇所に持たない。
+ */
+export function parsePattern(pattern: string): PatternParseResult {
+  const tokens: PatternToken[] = []
   let literal = ""
   let index = 0
 
@@ -182,8 +214,11 @@ function extractPlaceholders(pattern: string): ExtractResult {
         literal = ""
       }
       const name = pattern.slice(index + 1, closeIndex)
-      tokens.push({ kind: "placeholder", name })
-      names.add(name)
+      tokens.push({
+        kind: "placeholder",
+        name,
+        known: KNOWN_PLACEHOLDERS.has(name),
+      })
       index = closeIndex + 1
     } else {
       literal += char
@@ -195,24 +230,8 @@ function extractPlaceholders(pattern: string): ExtractResult {
     tokens.push({ kind: "literal", text: literal })
   }
 
-  return { ok: true, tokens, names }
+  return { ok: true, tokens }
 }
-
-const KNOWN_PLACEHOLDERS: ReadonlySet<string> = new Set([
-  "next-major",
-  "next-minor",
-  "next-patch",
-  "date",
-  "datetime",
-  "repo",
-  "namespace",
-])
-
-const NEXT_PLACEHOLDER_NAMES: ReadonlySet<string> = new Set([
-  "next-major",
-  "next-minor",
-  "next-patch",
-])
 
 // latest は next-* を含むパターンでだけ計算される。到達すればコードの不備なので、
 // undefined のまま使う(`as` や `!` で握りつぶす)のではなく、ここで例外にする。
@@ -239,22 +258,23 @@ export function resolvePattern(
   now: Date,
   formats: PatternFormats = {},
 ): PatternResolution {
-  const extracted = extractPlaceholders(pattern)
-  if (!extracted.ok) {
-    return { status: "unresolved", reason: extracted.reason }
+  const parsed = parsePattern(pattern)
+  if (!parsed.ok) {
+    return { status: "unresolved", reason: parsed.reason }
   }
 
-  for (const name of extracted.names) {
-    if (!KNOWN_PLACEHOLDERS.has(name)) {
+  for (const token of parsed.tokens) {
+    if (token.kind === "placeholder" && !token.known) {
       return {
         status: "unresolved",
-        reason: `不明なプレースホルダです: {${name}}`,
+        reason: `不明なプレースホルダです: {${token.name}}`,
       }
     }
   }
 
-  const usesNextPlaceholder = [...extracted.names].some((name) =>
-    NEXT_PLACEHOLDER_NAMES.has(name),
+  const usesNextPlaceholder = parsed.tokens.some(
+    (token) =>
+      token.kind === "placeholder" && NEXT_PLACEHOLDER_NAMES.has(token.name),
   )
   let latest: Semver | undefined
   if (usesNextPlaceholder) {
@@ -270,7 +290,7 @@ export function resolvePattern(
     formats.datetime ?? "YYYY-MM-DD-HHmm",
   )
 
-  const value = extracted.tokens
+  const value = parsed.tokens
     .map((token) => {
       if (token.kind === "literal") return token.text
       switch (token.name) {

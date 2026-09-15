@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { resolvePattern } from "./pattern"
+import { parsePattern, resolvePattern } from "./pattern"
 import type { RepositoryRef, Tag } from "./types"
 
 const repo: RepositoryRef = { namespace: "acme", name: "widget" }
@@ -166,5 +166,61 @@ describe("resolvePattern", () => {
     )
 
     expect(result).toEqual({ status: "resolved", value: "1.2.4" })
+  })
+})
+
+describe("parsePattern", () => {
+  it("literal のみのパターンを1つのトークンにする", () => {
+    const result = parsePattern("release")
+
+    expect(result).toEqual({
+      ok: true,
+      tokens: [{ kind: "literal", text: "release" }],
+    })
+  })
+
+  it("placeholder のみのパターンを既知のトークンにする", () => {
+    const result = parsePattern("{repo}")
+
+    expect(result).toEqual({
+      ok: true,
+      tokens: [{ kind: "placeholder", name: "repo", known: true }],
+    })
+  })
+
+  it("literal と placeholder が混在するパターンを順番どおりに分解する", () => {
+    const result = parsePattern("v{next-patch}-{date}-release")
+
+    expect(result).toEqual({
+      ok: true,
+      tokens: [
+        { kind: "literal", text: "v" },
+        { kind: "placeholder", name: "next-patch", known: true },
+        { kind: "literal", text: "-" },
+        { kind: "placeholder", name: "date", known: true },
+        { kind: "literal", text: "-release" },
+      ],
+    })
+  })
+
+  it("未知のプレースホルダは known: false のトークンにする(エラーにしない)", () => {
+    const result = parsePattern("release-{unknown}")
+
+    expect(result).toEqual({
+      ok: true,
+      tokens: [
+        { kind: "literal", text: "release-" },
+        { kind: "placeholder", name: "unknown", known: false },
+      ],
+    })
+  })
+
+  it("{ が閉じていないときは ok: false とその文字目を返す", () => {
+    const result = parsePattern("v{next-patch")
+
+    expect(result).toEqual({
+      ok: false,
+      reason: 'パターンの "{" が閉じていません(1文字目)',
+    })
   })
 })

@@ -2,6 +2,15 @@
 
 ## 完了したこと
 
+### 2026-09-15 パターンの分解を core から出す(T-021)
+
+`packages/core/src/domain/pattern.ts` に `parsePattern()` を置き、`packages/core/src/index.ts` から
+`PatternToken` / `PatternParseResult` / `KNOWN_PLACEHOLDER_NAMES` とともに公開した。トークンの
+`known` を core 側で確定させるので、呼び出し側は既知かどうかを名前の一覧と突き合わせ直さなくてよい。
+非公開だった `extractPlaceholders()` は捨て、`resolvePattern()` も `parsePattern()` を通す
+(分解の規則が1箇所になった)。未知のプレースホルダは分解ではエラーにせず `known: false` で表す。
+検証: `pnpm check`(15ファイル・90件。`parsePattern` の新規5件を含む)
+
 ### 2026-09-14 Web のパレットと書体(T-020)
 
 `packages/web/app/globals.css` のトークンを、承認済みモックの9値(地・窪み・罫・濃い罫・文字3段・

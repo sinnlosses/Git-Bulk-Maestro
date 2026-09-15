@@ -116,9 +116,9 @@
     "dependencies": [],
     "summary": "core にパターンの分解結果と使えるプレースホルダ名を返す口を足す",
     "task": "## 背景\n\nタグ作成画面のパターン欄の下に、**パターンを literal とプレースホルダに分解した帯**を出したい\n(プレースホルダはチップとして描き、不明なものはアクセント色の枠にする)。挿入ボタンとして\n使えるプレースホルダの一覧も要る。\n\nところが `packages/core/src/domain/pattern.ts` の分解処理は外から見えない:\n\n- `extractPlaceholders()`(164行)と、戻り値の型 `Token`(153行) / `ExtractResult`(157行)は\n  モジュール内の非公開\n- 使えるプレースホルダの一覧 `KNOWN_PLACEHOLDERS`(201行)も非公開\n- `packages/core/src/index.ts` が出しているのは `resolvePattern` と `latestReleaseTag` だけ\n\nこのまま `packages/web` に同じパーサを書くと、`{` が閉じていないときの文面と不明な\nプレースホルダの判定が2箇所に増える。**「判定の規則と表示語は core に置く」**\n(`docs/coding-standards.md`)に反する。\n\n## 解くべき論点\n\n- 何を公開するか。`extractPlaceholders()` をそのまま出すか、表示のための形(トークン列 +\n  各プレースホルダが既知かどうか)に整えた別の関数を出すか\n- 既知かどうかの判定を、呼び出し側が名前の一覧を引いて行うのか、トークンに既知/未知の印を\n  付けて返すのか。**呼び出し側に判定を書かせない**ほうが規約に沿う\n- `resolvePattern()` が既に同じ分解を内部で行っている。二重に解析しない形にできるか\n\n## やること\n\n1. パターンの分解結果を返す関数と型を `packages/core/src/domain/pattern.ts` に用意し、\n   `packages/core/src/index.ts` から公開する。使えるプレースホルダ名も同時に取れるようにする\n2. 単体テストを足す(literal のみ / プレースホルダのみ / 混在 / 不明なプレースホルダ /\n   `{` が閉じていない)\n3. `resolvePattern()` の挙動と文面が変わっていないことを、既存のテストで確かめる\n\n## 完了条件\n\n- `packages/core/src/index.ts` から、パターンの分解結果と使えるプレースホルダ名が取れる\n- 新しい関数の単体テストが追加され、`pnpm check` が通る(既存のテストを1件も壊さない)\n- `packages/web` と `packages/cli` に、パターンを解析するコードを新しく書いていない\n\n## 注意\n\n- `core` は Node 専用 API(`fs`/`path`/`process`)を使わない(`CLAUDE.md`)\n- 不明なプレースホルダの文面(`不明なプレースホルダです: {x}`)と、`{` が閉じていないときの\n  文面(`パターンの \"{\" が閉じていません(N文字目)`)は**変えない**。CLI が同じ文面を出している\n- コードとドキュメントにタスク番号を書かない",
-    "status": "todo",
-    "passes": false,
-    "evidence": ""
+    "status": "done",
+    "passes": true,
+    "evidence": "`packages/core/src/index.ts` から `parsePattern()` と `PatternToken` / `PatternParseResult` / `KNOWN_PLACEHOLDER_NAMES` を公開。トークンに `known` を持たせ、既知かどうかの判定を呼び出し側に書かせない形にした。\n`resolvePattern()` は非公開だった `extractPlaceholders()` を捨てて `parsePattern()` を使う形にし、分解の規則は1箇所だけ。不明なプレースホルダと `{` 未閉じの文面が変わっていないことは既存テストで確認。\n`pnpm check` 通過(biome 119ファイル / typecheck 3パッケージ / vitest 15ファイル・90件、うち `parsePattern` の新規5件)。`packages/web`・`packages/cli` は無変更。"
   },
   {
     "id": "T-022",
