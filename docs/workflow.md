@@ -6,20 +6,6 @@
 (`~/.claude/skills/task-workflow/WORKFLOW.md`)。このファイルには、その運用のうち
 **このプロジェクトでしか成り立たないこと**だけを書く。
 
-## このプロジェクトの値(`develop/workflow.json`)
-
-| キー            | 値            | 意味                                                               |
-| --------------- | ------------- | ------------------------------------------------------------------ |
-| `checkCommand`  | `pnpm check`  | タスクの受け入れ判定に使う。ドキュメントだけの変更でも省略しない   |
-| `formatCommand` | `pnpm format` | 受け入れ前に走らせる整形(`biome format --write .`)                 |
-
-それ以外(タスクIDの接頭辞 `T-`、アーカイブ先 `docs/history/`、アーカイブのトリガー
-`done` 10件以上または 30KB超)は既定値のまま。
-
-`pnpm check` は `lint` → `typecheck` → `test` の順に走る(root の `package.json`)。
-`typecheck` は `pnpm -r` で全ワークスペース分、`test` は root の vitest がリポジトリ全体の
-テストを拾う。**各パッケージに `test` スクリプトを置かない**(`CLAUDE.md`「依存の置き場」)。
-
 ## コミットメッセージ
 
 タスクに対応するコミットは件名の先頭にタスクIDを置く(書式は正典「コミットメッセージ」)。

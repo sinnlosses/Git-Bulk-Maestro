@@ -56,9 +56,12 @@ pnpm は依存のビルドスクリプトを既定で実行せず、**未解決�
 
 ## タスク運用
 
+- 検証コマンド: `pnpm check`(変更後は必ずこれを通す。受け入れ判定に使う)
+- 整形コマンド: `pnpm format`
+- ブランチ: 作業ブランチを切る
+
 `develop/tasks.json`・`develop/progress.md`・`develop/direction.md` で管理する。
-ルールの正典は `task-workflow` スキル、プロジェクト固有の値は
-[develop/workflow.json](develop/workflow.json) と [docs/workflow.md](docs/workflow.md)。
+ルールの正典は `task-workflow` スキル、プロジェクト固有の値は [docs/workflow.md](docs/workflow.md)。
 ユーザーからの指示は `develop/direction.md` に溜め、`/plan-tasks` でタスク化してから
 `/next-task` で進める。**コードとドキュメントにタスクIDを書かない**(理由は
 [docs/coding-standards.md](docs/coding-standards.md)「タスク番号を書かない」)。
