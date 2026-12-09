@@ -2,6 +2,18 @@
 
 ## 完了したこと
 
+### 2026-12-09 ブランチ作成とチーム共有の前提
+
+`gbm branch create` と Web の `/branch` を追加した。`core` に `findBranch()` / `createBranch()`
+(GitHub は元ブランチの SHA から `refs/heads/*` を作り、GitLab は Branches API)と、
+`resolveBranchPattern()` / `evaluateBranchPrecheck()` / `computeBranchPreviewRow()` を置き、
+CLI と Web は同じ手順で事前チェックを組み立てる。実行はタグ作成と同じ実行基盤に
+`create-branch` の入力として乗るので、同時に1つ・失敗分のみの再実行・30日の履歴がそのまま効く。
+チームでの共有は静的サイト + 各自のトークンに決め、ADR-0004 に残した。
+`--repos` の絞り込みは `packages/cli/src/repositories.ts` に出して tag / branch で共有した。
+検証: `pnpm check`(19ファイル・115件)と `pnpm --filter @git-bulk-maestro/web build`。
+**目視はこの環境にブラウザと実リポジトリが無く未実施**。
+
 ### 2026-09-15 パターンの分解を core から出す(T-021)
 
 `packages/core/src/domain/pattern.ts` に `parsePattern()` を置き、`packages/core/src/index.ts` から

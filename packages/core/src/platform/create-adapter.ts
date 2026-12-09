@@ -1,3 +1,4 @@
+import { createGithubBranch, findGithubBranch } from "../github/branches"
 import { verifyGithubConnection } from "../github/connection"
 import { listGithubNamespaces } from "../github/namespaces"
 import { listGithubRepositories } from "../github/repositories"
@@ -6,6 +7,7 @@ import {
   hasGithubCommitsSince,
   listGithubTags,
 } from "../github/tags"
+import { createGitlabBranch, findGitlabBranch } from "../gitlab/branches"
 import { verifyGitlabConnection } from "../gitlab/connection"
 import { listGitlabNamespaces } from "../gitlab/namespaces"
 import { listGitlabRepositories } from "../gitlab/repositories"
@@ -33,6 +35,8 @@ export function createPlatformAdapter(
   | "listTags"
   | "hasCommitsSince"
   | "createTag"
+  | "findBranch"
+  | "createBranch"
 > {
   // `default` を置かないのは、プラットフォームを増やしたときに型エラーで気づけるように
   // するため(`platform/labels.ts` と同じ形)。
@@ -48,6 +52,10 @@ export function createPlatformAdapter(
           hasGithubCommitsSince(connection, repository, tag, ref),
         createTag: (repository, name, ref) =>
           createGithubTag(connection, repository, name, ref),
+        findBranch: (repository, name) =>
+          findGithubBranch(connection, repository, name),
+        createBranch: (repository, name, source) =>
+          createGithubBranch(connection, repository, name, source),
       }
     case "gitlab":
       return {
@@ -60,6 +68,10 @@ export function createPlatformAdapter(
           hasGitlabCommitsSince(connection, repository, tag, ref),
         createTag: (repository, name, ref) =>
           createGitlabTag(connection, repository, name, ref),
+        findBranch: (repository, name) =>
+          findGitlabBranch(connection, repository, name),
+        createBranch: (repository, name, source) =>
+          createGitlabBranch(connection, repository, name, source),
       }
   }
 }

@@ -173,6 +173,48 @@ describe("toHistoryEntry", () => {
   })
 })
 
+describe("toHistoryEntry(ブランチ作成)", () => {
+  it("作成したブランチの名前とページの URL を残す", () => {
+    const run: WriteRun = {
+      id: "run-branch",
+      operationLabel: "ブランチ作成",
+      startedAt: new Date(NOW_MS),
+      items: [
+        {
+          repository: { namespace: "acme", name: "widgets" },
+          input: { kind: "create-branch", source: "main", name: "release/x" },
+        },
+      ],
+      outcomes: [
+        {
+          status: "fulfilled",
+          repository: { namespace: "acme", name: "widgets" },
+          value: {
+            kind: "branch",
+            branch: {
+              name: "release/x",
+              commitSha: "sha",
+              webUrl: "https://example.com/tree/release/x",
+            },
+          },
+        },
+      ],
+    }
+
+    expect(toHistoryEntry(run).results).toEqual([
+      {
+        repository: { namespace: "acme", name: "widgets" },
+        succeeded: true,
+        reason: undefined,
+        artifact: {
+          name: "release/x",
+          url: "https://example.com/tree/release/x",
+        },
+      },
+    ])
+  })
+})
+
 describe("latestMatchingEntry", () => {
   it("操作名が一致する先頭のレコードを返す(新しい順の前提)", () => {
     const entries = [

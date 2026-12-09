@@ -15,7 +15,15 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: "OPERATIONS",
-    items: [{ key: "tag-create", label: "タグ作成", href: "/tag", icon: "🏷" }],
+    items: [
+      {
+        key: "branch-create",
+        label: "ブランチ作成",
+        href: "/branch",
+        icon: "⑂",
+      },
+      { key: "tag-create", label: "タグ作成", href: "/tag", icon: "🏷" },
+    ],
   },
   {
     label: "SETTINGS",

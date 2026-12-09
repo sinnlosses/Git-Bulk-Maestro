@@ -1,6 +1,6 @@
 # Git Bulk Maestro
 
-GitHub または GitLab 上の複数リポジトリに対して、同じ操作を1回の指示で適用する個人用ツール。
+GitHub または GitLab 上の複数リポジトリに対して、同じ操作を1回の指示で適用する、チームで共有して使うツール。
 
 ## 用語の正典は [docs/glossary.md](docs/glossary.md)
 

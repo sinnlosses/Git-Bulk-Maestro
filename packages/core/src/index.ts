@@ -1,4 +1,17 @@
 export type {
+  BranchPrecheckInput,
+  BranchPrecheckResult,
+  BranchPreviewRow,
+} from "./domain/branch"
+export {
+  BRANCH_PLACEHOLDER_NAMES,
+  computeBranchPreviewRow,
+  describeBranchPrecheck,
+  evaluateBranchPrecheck,
+  isBranchCreationTarget,
+  resolveBranchPattern,
+} from "./domain/branch"
+export type {
   DateFormat,
   DateTimeFormat,
   PatternFormats,
@@ -19,6 +32,7 @@ export {
   isTagCreationTarget,
 } from "./domain/precheck"
 export type {
+  Branch,
   CreateTagRequest,
   Namespace,
   RepositoryRef,
@@ -26,6 +40,7 @@ export type {
   Tag,
 } from "./domain/types"
 export { repositoryPath } from "./domain/types"
+export { createGithubBranch, findGithubBranch } from "./github/branches"
 export { verifyGithubConnection } from "./github/connection"
 export { listGithubNamespaces } from "./github/namespaces"
 export { listGithubRepositories } from "./github/repositories"
@@ -35,6 +50,7 @@ export {
   hasGithubCommitsSince,
   listGithubTags,
 } from "./github/tags"
+export { createGitlabBranch, findGitlabBranch } from "./gitlab/branches"
 export { verifyGitlabConnection } from "./gitlab/connection"
 export { listGitlabNamespaces } from "./gitlab/namespaces"
 export { listGitlabRepositories } from "./gitlab/repositories"

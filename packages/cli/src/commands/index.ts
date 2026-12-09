@@ -1,4 +1,5 @@
 import type { Command } from "commander"
+import registerBranchCommands from "./branch"
 import registerRepoCommands from "./repo"
 import registerTagCommands from "./tag"
 
@@ -14,6 +15,7 @@ import registerTagCommands from "./tag"
 const registrars: ((program: Command) => void)[] = [
   registerRepoCommands,
   registerTagCommands,
+  registerBranchCommands,
 ]
 
 export function registerCommands(program: Command): void {

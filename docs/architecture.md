@@ -30,6 +30,7 @@
 | Web のスタイル | CSS Modules + `data-theme` 切り替えの CSS 変数(ダーク/ライト) |
 | テスト         | vitest。root にだけ置き、`pnpm test` で全パッケージ分を走らせる |
 | トークン       | CLI は環境変数、Web は `localStorage`(サーバーを持たないため)  |
+| チーム共有     | 静的サイトを社内で配信し、各自のトークンで使う([ADR-0004](adr/0004-team-sharing-with-personal-tokens.md)) |
 | API クライアント | `@octokit/rest` / `@gitbeaker/rest`([ADR-0003](adr/0003-official-sdks-for-platform-api.md)) |
 
 ## Web のコンポーネント規約
@@ -70,7 +71,7 @@ components/layouts/AppHeader/
 | 想定規模             | 10〜20 リポジトリ。キャッシュ・ページングは作らない([ADR-0002](adr/0002-small-scale-first.md)) |
 | 対象リポジトリの指定 | Namespace を1つ選び、一覧のチェックで選ぶ。保存(セット)も定義ファイルも持たない |
 | CLI                  | Web と同じ操作を名詞→動詞で提供(`gbm tag create` など)               |
-| 最初に通す縦1本      | 接続設定 → Namespace の選択 → ダッシュボード → タグ作成              |
+| 最初に通す縦1本      | 接続設定 → Namespace の選択 → ダッシュボード → タグ作成(続けてブランチ作成) |
 | 今回作らないもの     | helm 連携、セット、プリセット保存、キャッシュ、無限スクロール、リトライ |
 
 ## まだ決まっていないこと
