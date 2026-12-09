@@ -14,7 +14,7 @@ import type { NavGroup } from "../types/navigation"
  */
 export const NAV_GROUPS: NavGroup[] = [
   {
-    label: "WORKSPACE",
+    label: "ワークスペース",
     items: [
       {
         key: "dashboard",
@@ -25,7 +25,7 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "OPERATIONS",
+    label: "一括操作",
     items: [
       {
         key: "branch-create",
@@ -37,7 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "SETTINGS",
+    label: "設定",
     items: [
       {
         key: "connection",

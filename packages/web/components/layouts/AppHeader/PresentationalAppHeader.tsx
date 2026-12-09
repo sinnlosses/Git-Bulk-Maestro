@@ -1,67 +1,71 @@
-import { SearchIcon } from "lucide-react"
+import { ChevronRightIcon, SearchIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { Kbd } from "@/components/ui/kbd"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 import { ThemeToggleButton } from "../../../features/theme"
 import { NamespaceSelect } from "./components/NamespaceSelect/NamespaceSelect"
-import type { useAppHeader } from "./hooks/useAppHeader"
+import type { HeaderLocation } from "./hooks/useAppHeader"
 
-export interface PresentationalAppHeaderProps
-  extends ReturnType<typeof useAppHeader> {
+export interface PresentationalAppHeaderProps {
+  /** 今いる画面。ナビに無い画面では出さない。 */
+  location: HeaderLocation | undefined
   onOpenPalette: () => void
 }
 
+function Breadcrumb({ location }: { location: HeaderLocation }) {
+  return (
+    <nav aria-label="現在地" className="max-md:hidden">
+      <ol className="flex items-center gap-1.5 text-sm">
+        <li className="text-muted-foreground">{location.group}</li>
+        <li aria-hidden="true">
+          <ChevronRightIcon className="size-3.5 text-muted-foreground" />
+        </li>
+        <li className="font-medium" aria-current="page">
+          {location.page}
+        </li>
+      </ol>
+    </nav>
+  )
+}
+
 export function PresentationalAppHeader({
-  brandName,
-  logoMark,
-  connection,
-  connectionText,
+  location,
   onOpenPalette,
 }: PresentationalAppHeaderProps) {
   return (
-    <header className="flex h-12 flex-none items-center gap-3 border-b bg-background px-3.5">
-      <div className="flex min-w-0 items-center gap-2">
-        <span
-          className="inline-flex size-[22px] flex-none items-center justify-center rounded-md bg-primary font-mono text-[13px] leading-none font-bold text-primary-foreground"
-          aria-hidden="true"
-        >
-          {logoMark}
-        </span>
-        <span className="hidden text-sm font-semibold whitespace-nowrap sm:inline">
-          {brandName}
-        </span>
-      </div>
+    <header className="sticky top-0 z-30 flex h-12 flex-none items-center gap-2 border-b bg-background px-3 md:px-4">
+      <SidebarTrigger className="-ml-1" aria-label="サイドバーを開閉" />
+      <Separator
+        orientation="vertical"
+        className="mr-1 data-[orientation=vertical]:h-4"
+      />
 
-      <div className="flex min-w-0 flex-1 items-center md:pl-4">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        {location !== undefined && (
+          <>
+            <Breadcrumb location={location} />
+            <Separator
+              orientation="vertical"
+              className="mx-1 data-[orientation=vertical]:h-4 max-md:hidden"
+            />
+          </>
+        )}
         <NamespaceSelect />
       </div>
 
-      <div className="flex flex-none items-center gap-2">
+      <div className="flex flex-none items-center gap-1.5">
         <Button
           variant="outline"
           size="sm"
-          className="text-muted-foreground"
+          className="gap-2 text-muted-foreground md:w-60 md:justify-start"
           onClick={onOpenPalette}
+          aria-label="画面・操作を検索"
         >
           <SearchIcon aria-hidden="true" />
           <span className="hidden md:inline">画面・操作を検索</span>
-          <kbd className="hidden rounded border bg-muted px-1.5 font-mono text-[10px] md:inline">
-            ⌘K
-          </kbd>
+          <Kbd className="ml-auto hidden md:inline-flex">⌘K</Kbd>
         </Button>
-
-        <div className="hidden items-center gap-1.5 text-xs text-muted-foreground md:flex">
-          <span
-            className={cn(
-              "size-2 rounded-full",
-              connection.status === "connected"
-                ? "bg-success"
-                : "bg-muted-foreground",
-            )}
-            aria-hidden="true"
-          />
-          {connectionText}
-        </div>
-
         <ThemeToggleButton />
       </div>
     </header>

@@ -1,6 +1,14 @@
-import { InfoIcon } from "lucide-react"
+import { FolderTreeIcon, PlugIcon } from "lucide-react"
 import Link from "next/link"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 
 export interface PreconditionNoticeProps {
   status: "connection-required" | "namespace-required"
@@ -12,27 +20,38 @@ export interface PreconditionNoticeProps {
  */
 export function PreconditionNotice({ status }: PreconditionNoticeProps) {
   return (
-    <Alert className="max-w-2xl">
-      <InfoIcon aria-hidden="true" />
-      <AlertDescription>
-        {status === "connection-required" ? (
-          <p>
-            接続設定がありません。
-            <Link
-              href="/connection"
-              className="text-primary underline underline-offset-4"
-            >
-              接続設定
-            </Link>
-            から設定してください。
-          </p>
-        ) : (
-          <p>
-            対象の Namespace
-            が未選択です。画面上部のヘッダーから選択してください。
-          </p>
-        )}
-      </AlertDescription>
-    </Alert>
+    <Empty className="border border-dashed py-14 [&_[data-slot=empty-description]]:max-w-md">
+      {status === "connection-required" ? (
+        <>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <PlugIcon aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>接続設定がありません</EmptyTitle>
+            <EmptyDescription>
+              {
+                "GitHub か GitLab への接続を1つ設定すると、ここに一覧が表示されます。トークンはこの端末のブラウザにだけ保存されます。"
+              }
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button asChild>
+              <Link href="/connection">接続設定を開く</Link>
+            </Button>
+          </EmptyContent>
+        </>
+      ) : (
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FolderTreeIcon aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyTitle>対象の Namespace が未選択です</EmptyTitle>
+          <EmptyDescription>
+            画面上部のヘッダーから Namespace
+            を1つ選択してください。選択はすべての画面に適用されます。
+          </EmptyDescription>
+        </EmptyHeader>
+      )}
+    </Empty>
   )
 }

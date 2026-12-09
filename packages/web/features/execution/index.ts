@@ -7,6 +7,8 @@ export type {
 export { artifactCells, latestMatchingEntry } from "./history"
 export { downloadWriteRunHistory } from "./historyExport"
 export { appendWriteRunHistory, readWriteRunHistory } from "./historyStorage"
+export type { RowRunStatus, RowRunStatuses } from "./rowRunStatus"
+export { mergeRowRunStatuses } from "./rowRunStatus"
 export type {
   ExecutionState,
   RunArtifact,

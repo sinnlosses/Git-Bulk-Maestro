@@ -1,4 +1,5 @@
 import { type ReactNode, Suspense } from "react"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { AppHeader } from "../AppHeader"
 import { AppLoading } from "../AppLoading"
@@ -12,17 +13,17 @@ export interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="flex h-screen flex-col bg-background text-foreground">
-        <AppHeader />
-        <div className="flex min-h-0 flex-1">
-          <AppSidebar />
-          <main className="min-w-0 flex-1 overflow-y-auto px-4 py-5 md:px-7 md:py-6">
+      <SidebarProvider>
+        <AppSidebar />
+        <SidebarInset className="min-w-0">
+          <AppHeader />
+          <main className="flex-1 px-4 pt-6 pb-10 md:px-8 md:pt-8">
             <Suspense fallback={<AppLoading />}>{children}</Suspense>
           </main>
-        </div>
+        </SidebarInset>
         {/* 実行の進行状況はどの画面にいても見えるよう、画面の隅に常駐させる */}
         <ExecutionProgress />
-      </div>
+      </SidebarProvider>
     </TooltipProvider>
   )
 }

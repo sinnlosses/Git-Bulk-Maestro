@@ -1,6 +1,7 @@
 "use client"
 
 import { repositoryPath } from "@git-bulk-maestro/core"
+import { usePathname } from "next/navigation"
 import { useCallback, useState } from "react"
 import {
   artifactCells,
@@ -9,6 +10,7 @@ import {
   useExecution,
   type WriteRunOutcome,
 } from "../../../../features/execution"
+import { isNavItemActive, NAV_GROUPS } from "../../../../lib/navGroups"
 
 /** 結果一覧の1行。作られたもののリンクは、プラットフォームが URL を返した場合だけ付く。 */
 export interface ExecutionResultRow {
@@ -33,6 +35,11 @@ export type ExecutionProgressState =
   | {
       status: "finished"
       operationLabel: string
+      /**
+       * 実行した操作の画面を開いている。その画面の一覧が行ごとの結果を出すので、
+       * ここでは件数だけを見せ、リポジトリごとの一覧は畳んでおく。
+       */
+      onOperationPage: boolean
       succeeded: number
       failed: number
       rows: readonly ExecutionResultRow[]
@@ -65,7 +72,18 @@ function toRow(outcome: WriteRunOutcome): ExecutionResultRow {
   }
 }
 
+// 操作の名前は画面の見出しとナビの項目名を兼ねる(例: 「タグ作成」)ので、名前で画面を引く。
+function currentPageLabel(pathname: string): string | undefined {
+  for (const group of NAV_GROUPS) {
+    for (const item of group.items) {
+      if (isNavItemActive(pathname, item.href)) return item.label
+    }
+  }
+  return undefined
+}
+
 export function useExecutionProgress(): ExecutionProgressState {
+  const pathname = usePathname()
   const { state, retryFailed, dismiss } = useExecution()
   const [notice, setNotice] = useState<string | undefined>(undefined)
 
@@ -95,6 +113,7 @@ export function useExecutionProgress(): ExecutionProgressState {
   return {
     status: "finished",
     operationLabel: state.run.operationLabel,
+    onOperationPage: currentPageLabel(pathname) === state.run.operationLabel,
     succeeded: summary.succeeded,
     failed: summary.failed,
     rows: state.run.outcomes.map(toRow),
