@@ -11,7 +11,6 @@ import {
   type PatternResolution,
   type PlatformAdapter,
   type RepositoryRef,
-  type RepositorySummary,
   repositoryPath,
   resolvePattern,
   runBulk,
@@ -21,6 +20,7 @@ import {
 import type { Command } from "commander"
 import { loadConnectionOrExit } from "../connection"
 import { resolveNamespace } from "../namespace"
+import { filterByRepos, fulfilledRowsOfRepositories } from "../repositories"
 import { printTable } from "../table"
 
 // `tag create` が読み取りに使うメソッドだけを型として要求する。書き込み(createTag)は
@@ -265,36 +265,6 @@ async function createTagsForRows(
   )
 }
 
-// `--repos` はカンマ区切りのリポジトリ名(namespace を含まない)で絞り込む。名前引きは
-// `RepositoryRef.name` に対して行う。
-function filterByRepos(
-  repositories: readonly RepositoryRef[],
-  reposOption: string | undefined,
-): RepositoryRef[] {
-  if (reposOption === undefined) return [...repositories]
-
-  const names = new Set(
-    reposOption
-      .split(",")
-      .map((name) => name.trim())
-      .filter((name) => name.length > 0),
-  )
-
-  const matched = repositories.filter((repository) =>
-    names.has(repository.name),
-  )
-
-  const matchedNames = new Set(matched.map((repository) => repository.name))
-  const unknown = [...names].filter((name) => !matchedNames.has(name))
-  if (unknown.length > 0) {
-    console.error(
-      `--repos に指定した次の名前は Namespace 内に見つかりません: ${unknown.join(", ")}`,
-    )
-  }
-
-  return matched
-}
-
 // `PlatformAdapter` のうち `tag create` が使うメソッドをまとめた型。テストでは
 // commander や実接続を介さず、この型を満たすフェイクを直接渡して検証する。
 export type TagCreateAdapter = Pick<
@@ -491,16 +461,4 @@ export default function registerTagCommands(program: Command): void {
         throw error
       }
     })
-}
-
-// `listRepositories()` は `RepositorySummary`(デフォルトブランチ・変更リクエスト件数つき)を
-// 返すが、タグ作成では `RepositoryRef` だけが要る。1件の取得に失敗した行(rejected)は、
-// リポジトリ自体が存在するかどうかに関わらずここで除外する(core にリポジトリ参照だけを返す
-// 軽量な一覧関数が無いための制約。詳しくは報告を参照)。
-function fulfilledRowsOfRepositories(
-  report: BulkReport<RepositorySummary>,
-): RepositoryRef[] {
-  return report.outcomes
-    .filter(isFulfilled)
-    .map((outcome) => outcome.repository)
 }

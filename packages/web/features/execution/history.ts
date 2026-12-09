@@ -45,6 +45,8 @@ export function artifactCells(artifact: RunArtifact): HistoryArtifactInfo {
   switch (artifact.kind) {
     case "tag":
       return { name: artifact.tag.name, url: artifact.tag.webUrl }
+    case "branch":
+      return { name: artifact.branch.name, url: artifact.branch.webUrl }
   }
 }
 

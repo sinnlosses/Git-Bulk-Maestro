@@ -46,3 +46,11 @@ export interface CreateTagRequest {
   /** このリポジトリに付ける、解決済みのタグ名。 */
   name: string
 }
+
+/** リポジトリのブランチ1件。 */
+export interface Branch {
+  name: string
+  commitSha: string
+  /** プラットフォーム上のブランチのページ。取得できないことがある。 */
+  webUrl: string | undefined
+}

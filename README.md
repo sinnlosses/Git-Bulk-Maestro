@@ -1,6 +1,6 @@
 # Git Bulk Maestro
 
-GitHub と GitLab 上の**複数リポジトリに対する操作を一括で実行する**個人用ツール。
+GitHub と GitLab 上の**複数リポジトリに対する操作を一括で実行する**、チームで共有して使うツール。
 CLI(`gbm`)と、ブラウザだけで動く静的な Web UI の両方を提供し、両者は同一のコアロジック
 (`packages/core`)を共有する。
 
@@ -46,8 +46,20 @@ pnpm --filter @git-bulk-maestro/web start     # out/ を静的配信
 
 サーバーを持たない静的サイト(Next.js Static Export)なので、`out/` を任意の静的ファイル
 サーバーで配信すれば動く。ブラウザから GitHub / GitLab API を直接呼び出し、アクセストークンは
-ブラウザの `localStorage` に保存する前提(個人用ツールとしての割り切り)。成果物を第三者と
-共有・公開しないこと。
+ブラウザの `localStorage` に保存する前提。
+
+### チームで共有するとき
+
+`out/` を社内の静的ホスティング(GitLab Pages・社内の Web サーバーなど)に置き、
+**メンバーは各自の個人アクセストークンで接続する**([ADR-0004](docs/adr/0004-team-sharing-with-personal-tokens.md))。
+サーバーも共有トークンも持たないので、操作はプラットフォーム上でそれぞれの名前で記録され、
+権限もそれぞれのトークンの範囲に収まる。
+
+- トークンはそのメンバーのブラウザにだけ保存される。共用端末では使い終わったら接続設定を消す
+- 配信先は社内ネットワークか認証つきの場所にする(ページ自体は秘密を含まないが、用途を
+  外部に晒さないため)
+- 書き込みに要るスコープ: GitHub は `repo`(fine-grained PAT なら Contents の Read and write)、
+  GitLab は `api`
 
 ## 開発
 

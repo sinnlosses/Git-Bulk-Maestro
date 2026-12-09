@@ -49,7 +49,7 @@ const ExecutionContext = createContext<ExecutionContextValue | undefined>(
 // `PlatformAdapter` 越しにしか触らない(`CLAUDE.md`)。`switch` に `default` を
 // 置かないのは、入力の種別を足したときに型エラーで気づけるようにするため。
 async function performItem(
-  adapter: Pick<PlatformAdapter, "createTag">,
+  adapter: Pick<PlatformAdapter, "createTag" | "createBranch">,
   item: WriteRunItem,
 ): Promise<RunArtifact> {
   switch (item.input.kind) {
@@ -60,6 +60,14 @@ async function performItem(
         item.input.ref,
       )
       return { kind: "tag", tag }
+    }
+    case "create-branch": {
+      const branch = await adapter.createBranch(
+        item.repository,
+        item.input.name,
+        item.input.source,
+      )
+      return { kind: "branch", branch }
     }
   }
 }
@@ -204,7 +212,7 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
         .filter((outcome) => outcome.status === "rejected")
         .map((outcome) => repositoryPath(outcome.repository)),
     )
-    // 保持してある `items` をそのまま絞って渡す。タグ名を作り直さないのはこのため
+    // 保持してある `items` をそのまま絞って渡す。タグ名・ブランチ名を作り直さないのはこのため
     // (`{datetime}` を再解決すると、1回目と違う名前のタグができてしまう)。
     const items = state.run.items.filter((item) =>
       failedPaths.has(repositoryPath(item.repository)),

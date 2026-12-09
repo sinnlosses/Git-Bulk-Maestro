@@ -1,4 +1,5 @@
 import type {
+  Branch,
   Namespace,
   RepositoryRef,
   RepositorySummary,
@@ -97,4 +98,18 @@ export interface PlatformAdapter {
     name: string,
     ref: string,
   ) => Promise<Tag>
+  /** 名前を指定してブランチを1件引く。存在しなければ `undefined`。 */
+  findBranch: (
+    repository: RepositoryRef,
+    name: string,
+  ) => Promise<Branch | undefined>
+  /**
+   * `source`(ブランチ名)の最新コミットから `name` のブランチを作る。元ブランチが無い
+   * リポジトリでは作成を実行しない(失敗として返る)。
+   */
+  createBranch: (
+    repository: RepositoryRef,
+    name: string,
+    source: string,
+  ) => Promise<Branch>
 }
