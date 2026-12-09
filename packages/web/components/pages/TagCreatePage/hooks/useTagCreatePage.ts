@@ -24,12 +24,17 @@ import {
   describeWriteRunRejection,
   downloadWriteRunHistory,
   latestMatchingEntry,
+  mergeRowRunStatuses,
+  type RowRunStatuses,
   readWriteRunHistory,
+  summarizeRun,
   useExecution,
   type WriteRunHistoryEntry,
   type WriteRunItem,
+  type WriteRunSummary,
 } from "../../../../features/execution"
 import { useNamespace } from "../../../../features/namespace"
+import { hasPendingIndividualNames } from "../../../../lib/individualNames"
 
 /**
  * 実行の進行状況に出す操作の名前。画面の見出しにも使う(同じ操作を2つの言葉で
@@ -130,6 +135,8 @@ export type TagPreviewState =
        * (`docs/requirements.md`「タグ作成 / 日時」)。
        */
       now: Date
+      /** 組み立てた時点の個別入力の値。入力欄がこれと食い違う間は実行させない。 */
+      individualSnapshot: Readonly<Record<string, string>>
       report: BulkReport<TagPreviewRow>
     }
 
@@ -210,6 +217,12 @@ export type TagCreatePageState =
       execute: () => void
       /** 実行できない、または開始できなかった理由。ボタンが押せない理由の説明に使う。 */
       executeNotice: string | undefined
+      /** 個別入力の値が、出ているプレビューにまだ反映されていない。 */
+      individualNamesPending: boolean
+      /** このプレビューから始めた実行の、行ごとの状態。キーは `repositoryPath()`。 */
+      rowRunStatuses: RowRunStatuses
+      /** このプレビューから始めた実行が走っている間だけ、その進み具合。 */
+      runProgress: WriteRunSummary | undefined
       /** このタグ作成画面での、直近の実行の記録。 */
       previousRun: PreviousRunState
       /** 履歴(直近30日分すべて)を JSON ファイルとして端末に保存する。 */
@@ -311,7 +324,7 @@ export function useTagCreatePage(): TagCreatePageState {
   const { state: execution, startWriteRun } = useExecution()
 
   const [ref, setRef] = useState("")
-  const [mode, setMode] = useState<TagNameMode>("pattern")
+  const [mode, setModeState] = useState<TagNameMode>("pattern")
   // 初期値はサーバーと同じ空文字にしておき、マウント後に保存値へ合わせる
   // (`features/connection` の ConnectionProvider と同じくハイドレーション不一致を避けるため)。
   const [pattern, setPatternState] = useState("")
@@ -328,6 +341,7 @@ export function useTagCreatePage(): TagCreatePageState {
   // 今出ているプレビューで実行を開始したか。同じプレビューから2回実行すると、1回目で
   // 作ったタグと同名になって全件失敗するため、作り直すまで実行できないようにする。
   const [executedPreview, setExecutedPreview] = useState(false)
+  const [rowRunStatuses, setRowRunStatuses] = useState<RowRunStatuses>({})
   // 実行を開始できなかった理由(別の書き込みが走っている、など)。
   const [startRejection, setStartRejection] = useState<string | undefined>(
     undefined,
@@ -357,6 +371,34 @@ export function useTagCreatePage(): TagCreatePageState {
     )
   }, [execution.status])
 
+  // このプレビューから始めた実行(と、その失敗分のみの再実行)だけを行に重ねる。
+  // 実行の結果パネルを閉じても、行の状態はプレビューを作り直すまで残す。
+  useEffect(() => {
+    if (!executedPreview || execution.status === "idle") return
+    if (execution.run.operationLabel !== TAG_CREATE_OPERATION_LABEL) return
+    const { run } = execution
+    setRowRunStatuses((prev) => mergeRowRunStatuses(prev, run))
+  }, [execution, executedPreview])
+
+  const discardPreview = useCallback(() => {
+    requestIdRef.current += 1
+    setPreview({ status: "idle" })
+    setExecutedPreview(false)
+    setRowRunStatuses({})
+    setStartRejection(undefined)
+  }, [])
+
+  // 名前の決め方を変えたら、出ているプレビューの名前は別の決め方で解決したものになる。
+  // そのまま実行させないよう、プレビューごと捨てる。
+  const setMode = useCallback(
+    (value: TagNameMode) => {
+      if (value === mode) return
+      setModeState(value)
+      discardPreview()
+    },
+    [mode, discardPreview],
+  )
+
   const setPattern = useCallback((value: string) => {
     setPatternState(value)
     writeStoredPattern(value)
@@ -377,10 +419,7 @@ export function useTagCreatePage(): TagCreatePageState {
   // (パターンは画面ごとに記憶する値、個別入力は画面を離れるまで保持する値のため)。
   // biome-ignore lint/correctness/useExhaustiveDependencies: 値は使わず、変更をトリガーに使う
   useEffect(() => {
-    requestIdRef.current += 1
-    setPreview({ status: "idle" })
-    setExecutedPreview(false)
-    setStartRejection(undefined)
+    discardPreview()
   }, [connection, selected])
 
   const buildPreview = useCallback(() => {
@@ -393,6 +432,7 @@ export function useTagCreatePage(): TagCreatePageState {
     requestIdRef.current = requestId
     setPreview({ status: "loading" })
     setExecutedPreview(false)
+    setRowRunStatuses({})
     setStartRejection(undefined)
 
     // 一覧にプレビューを出す時点の日時をここで1回だけ作る。以降このプレビューが
@@ -447,7 +487,13 @@ export function useTagCreatePage(): TagCreatePageState {
         )
           .then((report) => {
             if (requestIdRef.current !== requestId) return
-            setPreview({ status: "ready", ref: trimmedRef, now, report })
+            setPreview({
+              status: "ready",
+              ref: trimmedRef,
+              now,
+              individualSnapshot,
+              report,
+            })
           })
           .catch((error: unknown) => {
             if (requestIdRef.current !== requestId) return
@@ -499,21 +545,38 @@ export function useTagCreatePage(): TagCreatePageState {
   // 他の書き込み操作が走っている間は押せない。理由は `executeNotice` に出す
   // (押せないボタンだけを見せると、何を待てばよいのか画面から分からないため)。
   const writeRunning = execution.status === "running"
+  const runProgress =
+    executedPreview &&
+    execution.status === "running" &&
+    execution.run.operationLabel === TAG_CREATE_OPERATION_LABEL
+      ? summarizeRun(execution.run)
+      : undefined
+  const individualNamesPending =
+    mode === "individual" &&
+    preview.status === "ready" &&
+    hasPendingIndividualNames(
+      preview.report.outcomes.map((outcome) => outcome.repository),
+      individualNames,
+      preview.individualSnapshot,
+    )
   const canExecute =
     preview.status === "ready" &&
     targetCount > 0 &&
     !executedPreview &&
+    !individualNamesPending &&
     !writeRunning
   const executeNotice =
     startRejection ??
     (executedPreview
       ? "このプレビューでは実行済みです。もう一度作るにはプレビューを作り直してください。"
-      : execution.status === "running"
-        ? describeWriteRunRejection({
-            status: "blocked",
-            runningOperationLabel: execution.run.operationLabel,
-          })
-        : undefined)
+      : individualNamesPending
+        ? "入力したタグ名がまだ事前チェックに反映されていません。「プレビューを作成」で反映してください。"
+        : execution.status === "running"
+          ? describeWriteRunRejection({
+              status: "blocked",
+              runningOperationLabel: execution.run.operationLabel,
+            })
+          : undefined)
 
   const trimmedRef = ref.trim()
   const canBuildPreview =
@@ -545,6 +608,9 @@ export function useTagCreatePage(): TagCreatePageState {
     canExecute,
     execute,
     executeNotice,
+    individualNamesPending,
+    rowRunStatuses,
+    runProgress,
     previousRun,
     exportHistory,
   }

@@ -1,50 +1,23 @@
 "use client"
 
-import type { PlatformKind } from "@git-bulk-maestro/core"
-import { useConnection } from "../../../../features/connection"
+import { usePathname } from "next/navigation"
+import { isNavItemActive, NAV_GROUPS } from "../../../../lib/navGroups"
 
-export const BRAND_NAME = "Git Bulk Maestro"
-export const LOGO_MARK = "⌥"
-
-export interface ConnectedPlatform {
-  kind: PlatformKind
-  host: string
+/** ヘッダーのパンくず。ナビのグループ名と画面名の2段。 */
+export interface HeaderLocation {
+  group: string
+  page: string
 }
 
-/**
- * 接続設定の状態。
- *
- * 有効な接続は常に1つ(`docs/adr/0001-single-active-connection.md`)なので、
- * 接続先を配列ではなく単数で持つ。
- */
-export type ConnectionState =
-  | { status: "unconfigured" }
-  | { status: "connected"; platform: ConnectedPlatform }
+export function useAppHeader(): { location: HeaderLocation | undefined } {
+  const pathname = usePathname()
 
-function connectionTextOf(connection: ConnectionState): string {
-  switch (connection.status) {
-    case "unconfigured":
-      return "接続先が未設定"
-    case "connected":
-      return connection.platform.host
+  for (const group of NAV_GROUPS) {
+    for (const item of group.items) {
+      if (isNavItemActive(pathname, item.href)) {
+        return { location: { group: group.label, page: item.label } }
+      }
+    }
   }
-}
-
-export function useAppHeader() {
-  const { connection: stored } = useConnection()
-
-  const connection: ConnectionState =
-    stored === undefined
-      ? { status: "unconfigured" }
-      : {
-          status: "connected",
-          platform: { kind: stored.kind, host: stored.host },
-        }
-
-  return {
-    brandName: BRAND_NAME,
-    logoMark: LOGO_MARK,
-    connection,
-    connectionText: connectionTextOf(connection),
-  }
+  return { location: undefined }
 }

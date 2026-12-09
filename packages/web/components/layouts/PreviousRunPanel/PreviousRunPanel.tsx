@@ -9,18 +9,18 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 
 export interface PreviousRunPanelRow {
   repository: string
@@ -46,47 +46,44 @@ export interface PreviousRunPanelProps {
   exportHistory: () => void
 }
 
-function ResultItem({ row }: { row: PreviousRunPanelRow }) {
+function ResultRow({ row }: { row: PreviousRunPanelRow }) {
   return (
-    <li className="flex items-start gap-2 py-1.5 text-xs">
-      {row.succeeded ? (
-        <CheckCircle2Icon
-          className="mt-px size-3.5 flex-none text-success"
-          aria-label="成功"
-        />
-      ) : (
-        <XCircleIcon
-          className="mt-px size-3.5 flex-none text-destructive"
-          aria-label="失敗"
-        />
-      )}
-      <span className="min-w-0 flex-1 truncate font-mono">
-        {row.repository}
-      </span>
-      {row.succeeded ? (
-        <span className="max-w-[50%] truncate text-muted-foreground">
-          {row.artifactUrl === undefined ? (
-            row.artifactName
+    <TableRow>
+      <TableCell className="font-mono text-[13px]">{row.repository}</TableCell>
+      <TableCell>
+        {row.succeeded ? (
+          <span className="inline-flex items-center gap-1.5 text-success">
+            <CheckCircle2Icon className="size-4" aria-hidden="true" />
+            成功
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-destructive">
+            <XCircleIcon className="size-4" aria-hidden="true" />
+            失敗
+          </span>
+        )}
+      </TableCell>
+      <TableCell className="max-w-0 w-1/2">
+        {row.succeeded ? (
+          row.artifactUrl === undefined ? (
+            <span className="font-mono text-[13px]">{row.artifactName}</span>
           ) : (
             <a
-              className="text-primary underline-offset-4 hover:underline"
+              className="font-mono text-[13px] underline decoration-border hover:decoration-foreground"
               href={row.artifactUrl}
               target="_blank"
               rel="noreferrer"
             >
               {row.artifactName}
             </a>
-          )}
-        </span>
-      ) : (
-        <span
-          className="max-w-[50%] truncate text-destructive"
-          title={row.reason}
-        >
-          {row.reason}
-        </span>
-      )}
-    </li>
+          )
+        ) : (
+          <span className="block truncate text-destructive" title={row.reason}>
+            {row.reason}
+          </span>
+        )}
+      </TableCell>
+    </TableRow>
   )
 }
 
@@ -101,33 +98,31 @@ export function PreviousRunPanel({
   exportHistory,
 }: PreviousRunPanelProps) {
   return (
-    <Card className="gap-3 py-4 shadow-none">
-      <CardHeader className="px-4">
-        <CardTitle className="flex items-center gap-2 text-sm">
-          <HistoryIcon className="size-4" aria-hidden="true" />
-          前回の実行
-        </CardTitle>
-        {previousRun.status === "available" && (
-          <CardDescription className="text-xs">
-            {previousRun.startedAt.toLocaleString()}
-          </CardDescription>
-        )}
-        <CardAction>
-          <Button variant="outline" size="sm" onClick={exportHistory}>
-            <DownloadIcon aria-hidden="true" />
-            実行履歴を JSON で書き出す
-          </Button>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2 px-4 text-sm">
-        {previousRun.status === "available" ? (
-          <>
-            <p className="text-xs">
-              対象 {previousRun.targetCount} 件 /{" "}
+    <section
+      className="rounded-xl border bg-card text-card-foreground"
+      aria-labelledby="previous-run-title"
+    >
+      <Collapsible>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <h2
+            id="previous-run-title"
+            className="flex items-center gap-2 text-sm font-semibold"
+          >
+            <HistoryIcon
+              className="size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            前回の実行
+          </h2>
+          {previousRun.status === "available" ? (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground tabular-nums">
+              <time dateTime={previousRun.startedAt.toISOString()}>
+                {previousRun.startedAt.toLocaleString("ja-JP")}
+              </time>
+              <span>対象 {previousRun.targetCount} 件</span>
               <span className="text-success">
                 成功 {previousRun.succeededCount} 件
-              </span>{" "}
-              /{" "}
+              </span>
               <span
                 className={
                   previousRun.failedCount > 0 ? "text-destructive" : undefined
@@ -136,35 +131,48 @@ export function PreviousRunPanel({
                 失敗 {previousRun.failedCount} 件
               </span>
             </p>
-            <Collapsible>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              直近30日以内にこの画面で実行した記録はありません。
+            </p>
+          )}
+          <div className="ml-auto flex items-center gap-1">
+            {previousRun.status === "available" && (
               <CollapsibleTrigger asChild>
-                <Button
-                  variant="link"
-                  size="sm"
-                  className="group h-auto px-0 text-xs"
-                >
+                <Button variant="ghost" size="sm" className="group">
                   <ChevronRightIcon
-                    className="transition-transform group-data-[state=open]:rotate-90"
+                    className="transition-transform duration-200 group-data-[state=open]:rotate-90"
                     aria-hidden="true"
                   />
-                  リポジトリごとの結果を見る
+                  リポジトリごとの結果
                 </Button>
               </CollapsibleTrigger>
-              <CollapsibleContent>
-                <ul className="mt-1 max-h-64 divide-y overflow-y-auto rounded-md border bg-background px-3">
-                  {previousRun.rows.map((row) => (
-                    <ResultItem key={row.repository} row={row} />
-                  ))}
-                </ul>
-              </CollapsibleContent>
-            </Collapsible>
-          </>
-        ) : (
-          <p className="text-muted-foreground">
-            直近30日以内にこの画面で実行した記録はありません。
-          </p>
+            )}
+            <Button variant="ghost" size="sm" onClick={exportHistory}>
+              <DownloadIcon aria-hidden="true" />
+              実行履歴を JSON で書き出す
+            </Button>
+          </div>
+        </div>
+        {previousRun.status === "available" && (
+          <CollapsibleContent className="border-t">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-4">リポジトリ</TableHead>
+                  <TableHead>結果</TableHead>
+                  <TableHead>作成物 / 失敗の理由</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="[&_td:first-child]:pl-4">
+                {previousRun.rows.map((row) => (
+                  <ResultRow key={row.repository} row={row} />
+                ))}
+              </TableBody>
+            </Table>
+          </CollapsibleContent>
         )}
-      </CardContent>
-    </Card>
+      </Collapsible>
+    </section>
   )
 }

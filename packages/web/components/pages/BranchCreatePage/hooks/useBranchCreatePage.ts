@@ -22,12 +22,17 @@ import {
   describeWriteRunRejection,
   downloadWriteRunHistory,
   latestMatchingEntry,
+  mergeRowRunStatuses,
+  type RowRunStatuses,
   readWriteRunHistory,
+  summarizeRun,
   useExecution,
   type WriteRunHistoryEntry,
   type WriteRunItem,
+  type WriteRunSummary,
 } from "../../../../features/execution"
 import { useNamespace } from "../../../../features/namespace"
+import { hasPendingIndividualNames } from "../../../../lib/individualNames"
 
 /** 実行の進行状況に出す操作の名前。画面の見出しにも使う。 */
 export const BRANCH_CREATE_OPERATION_LABEL = "ブランチ作成"
@@ -93,6 +98,8 @@ export type BranchPreviewState =
       source: string
       /** プレビューを組み立てた時点の日時。作り直すまで `{date}` などにこの値を使う。 */
       now: Date
+      /** 組み立てた時点の個別入力の値。入力欄がこれと食い違う間は実行させない。 */
+      individualSnapshot: Readonly<Record<string, string>>
       report: BulkReport<BranchPreviewRow>
     }
 
@@ -162,6 +169,12 @@ export type BranchCreatePageState =
       canExecute: boolean
       execute: () => void
       executeNotice: string | undefined
+      /** 個別入力の値が、出ているプレビューにまだ反映されていない。 */
+      individualNamesPending: boolean
+      /** このプレビューから始めた実行の、行ごとの状態。キーは `repositoryPath()`。 */
+      rowRunStatuses: RowRunStatuses
+      /** このプレビューから始めた実行が走っている間だけ、その進み具合。 */
+      runProgress: WriteRunSummary | undefined
       previousRun: PreviousRunState
       exportHistory: () => void
     }
@@ -203,7 +216,7 @@ export function useBranchCreatePage(): BranchCreatePageState {
 
   // 初期値はサーバーと同じ空文字にしておき、マウント後に保存値へ合わせる(ハイドレーション不一致を避ける)。
   const [source, setSourceState] = useState("")
-  const [mode, setMode] = useState<BranchNameMode>("pattern")
+  const [mode, setModeState] = useState<BranchNameMode>("pattern")
   const [pattern, setPatternState] = useState("")
   const [dateFormat, setDateFormat] = useState<DateFormat>("YYYY-MM-DD")
   const [datetimeFormat, setDatetimeFormat] =
@@ -217,6 +230,7 @@ export function useBranchCreatePage(): BranchCreatePageState {
   // 同じプレビューから2回実行すると、1回目で作ったブランチと同名になって全件失敗するため、
   // 作り直すまで実行できないようにする。
   const [executedPreview, setExecutedPreview] = useState(false)
+  const [rowRunStatuses, setRowRunStatuses] = useState<RowRunStatuses>({})
   const [startRejection, setStartRejection] = useState<string | undefined>(
     undefined,
   )
@@ -242,6 +256,34 @@ export function useBranchCreatePage(): BranchCreatePageState {
     )
   }, [execution.status])
 
+  // このプレビューから始めた実行(と、その失敗分のみの再実行)だけを行に重ねる。
+  // 実行の結果パネルを閉じても、行の状態はプレビューを作り直すまで残す。
+  useEffect(() => {
+    if (!executedPreview || execution.status === "idle") return
+    if (execution.run.operationLabel !== BRANCH_CREATE_OPERATION_LABEL) return
+    const { run } = execution
+    setRowRunStatuses((prev) => mergeRowRunStatuses(prev, run))
+  }, [execution, executedPreview])
+
+  const discardPreview = useCallback(() => {
+    requestIdRef.current += 1
+    setPreview({ status: "idle" })
+    setExecutedPreview(false)
+    setRowRunStatuses({})
+    setStartRejection(undefined)
+  }, [])
+
+  // 名前の決め方を変えたら、出ているプレビューの名前は別の決め方で解決したものになる。
+  // そのまま実行させないよう、プレビューごと捨てる。
+  const setMode = useCallback(
+    (value: BranchNameMode) => {
+      if (value === mode) return
+      setModeState(value)
+      discardPreview()
+    },
+    [mode, discardPreview],
+  )
+
   const setPattern = useCallback((value: string) => {
     setPatternState(value)
     writeStored(PATTERN_STORAGE_KEY, value)
@@ -265,10 +307,7 @@ export function useBranchCreatePage(): BranchCreatePageState {
   // 接続先や Namespace が変わったら、それらに紐づくプレビューは意味を失うので消す。
   // biome-ignore lint/correctness/useExhaustiveDependencies: 値は使わず、変更をトリガーに使う
   useEffect(() => {
-    requestIdRef.current += 1
-    setPreview({ status: "idle" })
-    setExecutedPreview(false)
-    setStartRejection(undefined)
+    discardPreview()
   }, [connection, selected])
 
   const buildPreview = useCallback(() => {
@@ -281,6 +320,7 @@ export function useBranchCreatePage(): BranchCreatePageState {
     requestIdRef.current = requestId
     setPreview({ status: "loading" })
     setExecutedPreview(false)
+    setRowRunStatuses({})
     setStartRejection(undefined)
 
     // プレビューを出す時点の日時をここで1回だけ作り、作り直すまで使い続ける。
@@ -333,7 +373,13 @@ export function useBranchCreatePage(): BranchCreatePageState {
         )
           .then((report) => {
             if (requestIdRef.current !== requestId) return
-            setPreview({ status: "ready", source: trimmedSource, now, report })
+            setPreview({
+              status: "ready",
+              source: trimmedSource,
+              now,
+              individualSnapshot,
+              report,
+            })
           })
           .catch(fail)
       })
@@ -371,21 +417,38 @@ export function useBranchCreatePage(): BranchCreatePageState {
 
   const targetCount = branchCreateItems(preview).length
   const writeRunning = execution.status === "running"
+  const runProgress =
+    executedPreview &&
+    execution.status === "running" &&
+    execution.run.operationLabel === BRANCH_CREATE_OPERATION_LABEL
+      ? summarizeRun(execution.run)
+      : undefined
+  const individualNamesPending =
+    mode === "individual" &&
+    preview.status === "ready" &&
+    hasPendingIndividualNames(
+      preview.report.outcomes.map((outcome) => outcome.repository),
+      individualNames,
+      preview.individualSnapshot,
+    )
   const canExecute =
     preview.status === "ready" &&
     targetCount > 0 &&
     !executedPreview &&
+    !individualNamesPending &&
     !writeRunning
   const executeNotice =
     startRejection ??
     (executedPreview
       ? "このプレビューでは実行済みです。もう一度作るにはプレビューを作り直してください。"
-      : execution.status === "running"
-        ? describeWriteRunRejection({
-            status: "blocked",
-            runningOperationLabel: execution.run.operationLabel,
-          })
-        : undefined)
+      : individualNamesPending
+        ? "入力したブランチ名がまだ事前チェックに反映されていません。「プレビューを作成」で反映してください。"
+        : execution.status === "running"
+          ? describeWriteRunRejection({
+              status: "blocked",
+              runningOperationLabel: execution.run.operationLabel,
+            })
+          : undefined)
 
   const canBuildPreview =
     preview.status !== "loading" &&
@@ -414,6 +477,9 @@ export function useBranchCreatePage(): BranchCreatePageState {
     canExecute,
     execute,
     executeNotice,
+    individualNamesPending,
+    rowRunStatuses,
+    runProgress,
     previousRun,
     exportHistory,
   }

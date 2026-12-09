@@ -1,4 +1,4 @@
-import { Loader2Icon } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export interface AppLoadingProps {
   label?: string
@@ -8,15 +8,16 @@ export interface AppLoadingProps {
 export function AppLoading({ label = "読み込み中…" }: AppLoadingProps) {
   return (
     <div
-      className="flex items-center gap-2 py-3 text-sm text-muted-foreground"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-6"
       role="status"
       aria-live="polite"
     >
-      <Loader2Icon
-        className="size-4 animate-spin motion-reduce:animate-[spin_2.4s_linear_infinite]"
-        aria-hidden="true"
-      />
-      <span>{label}</span>
+      <span className="sr-only">{label}</span>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-7 w-40" />
+        <Skeleton className="h-4 w-96 max-w-full" />
+      </div>
+      <Skeleton className="h-64 w-full" />
     </div>
   )
 }

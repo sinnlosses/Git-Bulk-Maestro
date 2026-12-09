@@ -1,0 +1,621 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T16:01:14.068510+00:00",
+  "title": "Design System: Git Bulk Maestro",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "GitHub グリーン",
+        "canonical": "oklch(0.56 0.14 152)",
+        "tonalRamp": [
+          "oklch(0.15 0.038 152)",
+          "oklch(0.26 0.066 152)",
+          "oklch(0.37 0.094 152)",
+          "oklch(0.48 0.122 152)",
+          "oklch(0.60 0.127 152)",
+          "oklch(0.72 0.097 152)",
+          "oklch(0.84 0.066 152)",
+          "oklch(0.95 0.038 152)"
+        ]
+      },
+      "primary-light": {
+        "role": "primary",
+        "displayName": "GitHub グリーン(ライト)",
+        "canonical": "oklch(0.53 0.14 152)",
+        "tonalRamp": [
+          "oklch(0.15 0.038 152)",
+          "oklch(0.26 0.066 152)",
+          "oklch(0.37 0.094 152)",
+          "oklch(0.48 0.122 152)",
+          "oklch(0.60 0.127 152)",
+          "oklch(0.72 0.097 152)",
+          "oklch(0.84 0.066 152)",
+          "oklch(0.95 0.038 152)"
+        ]
+      },
+      "ring": {
+        "role": "primary",
+        "displayName": "フォーカスリング",
+        "canonical": "oklch(0.62 0.13 152)",
+        "tonalRamp": [
+          "oklch(0.15 0.035 152)",
+          "oklch(0.26 0.061 152)",
+          "oklch(0.37 0.087 152)",
+          "oklch(0.48 0.113 152)",
+          "oklch(0.60 0.118 152)",
+          "oklch(0.72 0.090 152)",
+          "oklch(0.84 0.061 152)",
+          "oklch(0.95 0.035 152)"
+        ]
+      },
+      "ring-light": {
+        "role": "primary",
+        "displayName": "フォーカスリング(ライト)",
+        "canonical": "oklch(0.53 0.14 152)",
+        "tonalRamp": [
+          "oklch(0.15 0.035 152)",
+          "oklch(0.26 0.061 152)",
+          "oklch(0.37 0.087 152)",
+          "oklch(0.48 0.113 152)",
+          "oklch(0.60 0.118 152)",
+          "oklch(0.72 0.090 152)",
+          "oklch(0.84 0.061 152)",
+          "oklch(0.95 0.035 152)"
+        ]
+      },
+      "success": {
+        "role": "secondary",
+        "displayName": "状態の緑",
+        "canonical": "oklch(0.75 0.16 152)",
+        "tonalRamp": [
+          "oklch(0.15 0.044 152)",
+          "oklch(0.26 0.076 152)",
+          "oklch(0.37 0.108 152)",
+          "oklch(0.48 0.140 152)",
+          "oklch(0.60 0.145 152)",
+          "oklch(0.72 0.111 152)",
+          "oklch(0.84 0.076 152)",
+          "oklch(0.95 0.044 152)"
+        ]
+      },
+      "success-light": {
+        "role": "secondary",
+        "displayName": "状態の緑(ライト)",
+        "canonical": "oklch(0.5 0.13 152)",
+        "tonalRamp": [
+          "oklch(0.15 0.044 152)",
+          "oklch(0.26 0.076 152)",
+          "oklch(0.37 0.108 152)",
+          "oklch(0.48 0.140 152)",
+          "oklch(0.60 0.145 152)",
+          "oklch(0.72 0.111 152)",
+          "oklch(0.84 0.076 152)",
+          "oklch(0.95 0.044 152)"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "注意の琥珀",
+        "canonical": "oklch(0.8 0.13 80)",
+        "tonalRamp": [
+          "oklch(0.15 0.035 80)",
+          "oklch(0.26 0.061 80)",
+          "oklch(0.37 0.087 80)",
+          "oklch(0.48 0.113 80)",
+          "oklch(0.60 0.118 80)",
+          "oklch(0.72 0.090 80)",
+          "oklch(0.84 0.061 80)",
+          "oklch(0.95 0.035 80)"
+        ]
+      },
+      "warning-light": {
+        "role": "tertiary",
+        "displayName": "注意の琥珀(ライト)",
+        "canonical": "oklch(0.51 0.11 70)",
+        "tonalRamp": [
+          "oklch(0.15 0.035 80)",
+          "oklch(0.26 0.061 80)",
+          "oklch(0.37 0.087 80)",
+          "oklch(0.48 0.113 80)",
+          "oklch(0.60 0.118 80)",
+          "oklch(0.72 0.090 80)",
+          "oklch(0.84 0.061 80)",
+          "oklch(0.95 0.035 80)"
+        ]
+      },
+      "destructive": {
+        "role": "tertiary",
+        "displayName": "失敗の赤",
+        "canonical": "oklch(0.68 0.18 25)",
+        "tonalRamp": [
+          "oklch(0.15 0.049 25)",
+          "oklch(0.26 0.085 25)",
+          "oklch(0.37 0.121 25)",
+          "oklch(0.48 0.157 25)",
+          "oklch(0.60 0.164 25)",
+          "oklch(0.72 0.124 25)",
+          "oklch(0.84 0.085 25)",
+          "oklch(0.95 0.049 25)"
+        ]
+      },
+      "destructive-light": {
+        "role": "tertiary",
+        "displayName": "失敗の赤(ライト)",
+        "canonical": "oklch(0.54 0.2 27)",
+        "tonalRamp": [
+          "oklch(0.15 0.049 25)",
+          "oklch(0.26 0.085 25)",
+          "oklch(0.37 0.121 25)",
+          "oklch(0.48 0.157 25)",
+          "oklch(0.60 0.164 25)",
+          "oklch(0.72 0.124 25)",
+          "oklch(0.84 0.085 25)",
+          "oklch(0.95 0.049 25)"
+        ]
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "寒色の地",
+        "canonical": "oklch(0.17 0.006 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.003 255)",
+          "oklch(0.37 0.004 255)",
+          "oklch(0.48 0.005 255)",
+          "oklch(0.60 0.005 255)",
+          "oklch(0.72 0.004 255)",
+          "oklch(0.84 0.003 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      },
+      "background-light": {
+        "role": "neutral",
+        "displayName": "寒色の地(ライト)",
+        "canonical": "oklch(0.985 0.003 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.003 255)",
+          "oklch(0.37 0.004 255)",
+          "oklch(0.48 0.005 255)",
+          "oklch(0.60 0.005 255)",
+          "oklch(0.72 0.004 255)",
+          "oklch(0.84 0.003 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "本文の文字",
+        "canonical": "oklch(0.95 0.004 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.001 255)",
+          "oklch(0.26 0.002 255)",
+          "oklch(0.37 0.003 255)",
+          "oklch(0.48 0.003 255)",
+          "oklch(0.60 0.004 255)",
+          "oklch(0.72 0.003 255)",
+          "oklch(0.84 0.002 255)",
+          "oklch(0.95 0.001 255)"
+        ]
+      },
+      "foreground-light": {
+        "role": "neutral",
+        "displayName": "本文の文字(ライト)",
+        "canonical": "oklch(0.22 0.012 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.001 255)",
+          "oklch(0.26 0.002 255)",
+          "oklch(0.37 0.003 255)",
+          "oklch(0.48 0.003 255)",
+          "oklch(0.60 0.004 255)",
+          "oklch(0.72 0.003 255)",
+          "oklch(0.84 0.002 255)",
+          "oklch(0.95 0.001 255)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "面",
+        "canonical": "oklch(0.195 0.007 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.003 255)",
+          "oklch(0.37 0.005 255)",
+          "oklch(0.48 0.006 255)",
+          "oklch(0.60 0.006 255)",
+          "oklch(0.72 0.005 255)",
+          "oklch(0.84 0.003 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      },
+      "card-light": {
+        "role": "neutral",
+        "displayName": "面(ライト)",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.003 255)",
+          "oklch(0.37 0.005 255)",
+          "oklch(0.48 0.006 255)",
+          "oklch(0.60 0.006 255)",
+          "oklch(0.72 0.005 255)",
+          "oklch(0.84 0.003 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      },
+      "popover": {
+        "role": "neutral",
+        "displayName": "浮遊面",
+        "canonical": "oklch(0.21 0.008 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.004 255)",
+          "oklch(0.37 0.005 255)",
+          "oklch(0.48 0.007 255)",
+          "oklch(0.60 0.007 255)",
+          "oklch(0.72 0.006 255)",
+          "oklch(0.84 0.004 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      },
+      "popover-light": {
+        "role": "neutral",
+        "displayName": "浮遊面(ライト)",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.004 255)",
+          "oklch(0.37 0.005 255)",
+          "oklch(0.48 0.007 255)",
+          "oklch(0.60 0.007 255)",
+          "oklch(0.72 0.006 255)",
+          "oklch(0.84 0.004 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "淡い地",
+        "canonical": "oklch(0.23 0.008 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.004 255)",
+          "oklch(0.37 0.005 255)",
+          "oklch(0.48 0.007 255)",
+          "oklch(0.60 0.007 255)",
+          "oklch(0.72 0.006 255)",
+          "oklch(0.84 0.004 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      },
+      "muted-light": {
+        "role": "neutral",
+        "displayName": "淡い地(ライト)",
+        "canonical": "oklch(0.97 0.004 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.004 255)",
+          "oklch(0.37 0.005 255)",
+          "oklch(0.48 0.007 255)",
+          "oklch(0.60 0.007 255)",
+          "oklch(0.72 0.006 255)",
+          "oklch(0.84 0.004 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "淡い文字",
+        "canonical": "oklch(0.7 0.012 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 255)",
+          "oklch(0.26 0.006 255)",
+          "oklch(0.37 0.008 255)",
+          "oklch(0.48 0.010 255)",
+          "oklch(0.60 0.011 255)",
+          "oklch(0.72 0.008 255)",
+          "oklch(0.84 0.006 255)",
+          "oklch(0.95 0.003 255)"
+        ]
+      },
+      "muted-foreground-light": {
+        "role": "neutral",
+        "displayName": "淡い文字(ライト)",
+        "canonical": "oklch(0.5 0.014 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 255)",
+          "oklch(0.26 0.006 255)",
+          "oklch(0.37 0.008 255)",
+          "oklch(0.48 0.010 255)",
+          "oklch(0.60 0.011 255)",
+          "oklch(0.72 0.008 255)",
+          "oklch(0.84 0.006 255)",
+          "oklch(0.95 0.003 255)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "境界線",
+        "canonical": "oklch(0.29 0.009 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.004 255)",
+          "oklch(0.37 0.006 255)",
+          "oklch(0.48 0.008 255)",
+          "oklch(0.60 0.008 255)",
+          "oklch(0.72 0.006 255)",
+          "oklch(0.84 0.004 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      },
+      "border-light": {
+        "role": "neutral",
+        "displayName": "境界線(ライト)",
+        "canonical": "oklch(0.91 0.006 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.004 255)",
+          "oklch(0.37 0.006 255)",
+          "oklch(0.48 0.008 255)",
+          "oklch(0.60 0.008 255)",
+          "oklch(0.72 0.006 255)",
+          "oklch(0.84 0.004 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "入力の線",
+        "canonical": "oklch(0.33 0.01 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 255)",
+          "oklch(0.26 0.005 255)",
+          "oklch(0.37 0.007 255)",
+          "oklch(0.48 0.009 255)",
+          "oklch(0.60 0.009 255)",
+          "oklch(0.72 0.007 255)",
+          "oklch(0.84 0.005 255)",
+          "oklch(0.95 0.003 255)"
+        ]
+      },
+      "input-light": {
+        "role": "neutral",
+        "displayName": "入力の線(ライト)",
+        "canonical": "oklch(0.88 0.008 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 255)",
+          "oklch(0.26 0.005 255)",
+          "oklch(0.37 0.007 255)",
+          "oklch(0.48 0.009 255)",
+          "oklch(0.60 0.009 255)",
+          "oklch(0.72 0.007 255)",
+          "oklch(0.84 0.005 255)",
+          "oklch(0.95 0.003 255)"
+        ]
+      },
+      "sidebar": {
+        "role": "neutral",
+        "displayName": "沈んだ地",
+        "canonical": "oklch(0.145 0.006 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.003 255)",
+          "oklch(0.37 0.004 255)",
+          "oklch(0.48 0.005 255)",
+          "oklch(0.60 0.005 255)",
+          "oklch(0.72 0.004 255)",
+          "oklch(0.84 0.003 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      },
+      "sidebar-light": {
+        "role": "neutral",
+        "displayName": "沈んだ地(ライト)",
+        "canonical": "oklch(0.975 0.004 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 255)",
+          "oklch(0.26 0.003 255)",
+          "oklch(0.37 0.004 255)",
+          "oklch(0.48 0.005 255)",
+          "oklch(0.60 0.005 255)",
+          "oklch(0.72 0.004 255)",
+          "oklch(0.84 0.003 255)",
+          "oklch(0.95 0.002 255)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "画面の見出し。1画面に1つ。"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "パネルのツールバーの見出しと強調した件数。"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "本文・表のセル・説明。"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "状態のピル・補足の注記・Kbd。"
+      },
+      "ref": {
+        "displayName": "Ref",
+        "purpose": "リポジトリ名・タグ名・ブランチ名・パス・作られる値。"
+      },
+      "ref-small": {
+        "displayName": "Ref (small)",
+        "purpose": "狭い場所や補助行の ref、結果の一覧。"
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-xs",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "プレビューの枠・一覧の表の枠・outline ボタン・入力欄の極小の持ち上げ。"
+      },
+      {
+        "name": "floating-panel",
+        "value": "0 12px 32px -8px rgb(0 0 0 / 0.35), 0 2px 6px -2px rgb(0 0 0 / 0.2)",
+        "purpose": "画面をまたいで常駐する実行の進行状況だけ。"
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "200ms (Tailwind 既定の ease)",
+        "purpose": "状態のピルと点の色の切り替え、開閉の矢印の回転。motion-reduce で無効。"
+      },
+      {
+        "name": "panel-enter",
+        "value": "fade-in + slide-in-from-bottom-2, 200ms",
+        "purpose": "実行の進行状況の出現。操作の画面で実行中は sm 以上で隠れ、実行バーが進み具合を出す。"
+      },
+      {
+        "name": "pending-pulse",
+        "value": "animate-pulse (2s cubic-bezier(0.4,0,0.6,1) infinite)",
+        "purpose": "処理中の点の明滅。motion-reduce で停止。"
+      },
+      {
+        "name": "spinner",
+        "value": "animate-spin",
+        "purpose": "取得中・実行中のアイコン。"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "実行の CTA。件数を文言に含め、1画面に1つ。",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/></svg>9 件にタグを作成</button>",
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; gap:8px; height:36px; padding:8px 12px; border:0; border-radius:calc(var(--radius, 0.5rem) - 2px); background:var(--primary, oklch(0.56 0.14 152)); color:var(--primary-foreground, oklch(0.99 0 0)); font:500 14px/20px var(--font-sans, Geist, 'Noto Sans JP', system-ui, sans-serif); cursor:pointer; transition:all .15s; outline:none; } .ds-btn-primary:hover { background:color-mix(in oklch, var(--primary, oklch(0.56 0.14 152)) 90%, transparent); } .ds-btn-primary:focus-visible { box-shadow:0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.62 0.13 152)) 50%, transparent); } .ds-btn-primary:disabled { opacity:.5; pointer-events:none; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "補助の操作(プレビューを作成・再試行・失敗分のみ再実行)。",
+      "html": "<button class=\"ds-btn-outline\">プレビューを作成</button>",
+      "css": ".ds-btn-outline { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border:1px solid var(--input, oklch(0.33 0.01 255)); border-radius:calc(var(--radius, 0.5rem) - 2px); background:color-mix(in oklch, var(--input, oklch(0.33 0.01 255)) 30%, transparent); color:var(--foreground, oklch(0.95 0.004 255)); font:500 14px/20px var(--font-sans, Geist, 'Noto Sans JP', system-ui, sans-serif); box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05); cursor:pointer; outline:none; transition:all .15s; } .ds-btn-outline:hover { background:color-mix(in oklch, var(--input, oklch(0.33 0.01 255)) 50%, transparent); } .ds-btn-outline:focus-visible { border-color:var(--ring, oklch(0.62 0.13 152)); box-shadow:0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.62 0.13 152)) 50%, transparent); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "パネル内の軽い操作(作り直す・結果の開閉)。",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/></svg>作り直す</button>",
+      "css": ".ds-btn-ghost { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 10px; border:0; border-radius:calc(var(--radius, 0.5rem) - 2px); background:transparent; color:var(--foreground, oklch(0.95 0.004 255)); font:500 14px/20px var(--font-sans, Geist, 'Noto Sans JP', system-ui, sans-serif); cursor:pointer; outline:none; transition:all .15s; } .ds-btn-ghost:hover { background:color-mix(in oklch, var(--accent, oklch(0.25 0.009 255)) 50%, transparent); } .ds-btn-ghost:focus-visible { box-shadow:0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.62 0.13 152)) 50%, transparent); }"
+    },
+    {
+      "name": "Text Input (ref)",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "対象ブランチなど ref を入れる欄。等幅で組む。",
+      "html": "<input class=\"ds-input\" value=\"main\" aria-label=\"対象ブランチ\" />",
+      "css": ".ds-input { height:36px; width:240px; padding:4px 12px; border:1px solid var(--input, oklch(0.33 0.01 255)); border-radius:calc(var(--radius, 0.5rem) - 2px); background:color-mix(in oklch, var(--input, oklch(0.33 0.01 255)) 30%, transparent); color:var(--foreground, oklch(0.95 0.004 255)); font:400 14px/20px var(--font-mono, 'Geist Mono', ui-monospace, monospace); box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05); outline:none; caret-color:var(--primary, oklch(0.56 0.14 152)); transition:color .15s, box-shadow .15s; } .ds-input:focus-visible { border-color:var(--ring, oklch(0.62 0.13 152)); box-shadow:0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.62 0.13 152)) 50%, transparent); }"
+    },
+    {
+      "name": "Status Pills",
+      "kind": "chip",
+      "refersTo": "status-pill-target",
+      "description": "プレビューの行の状態。対象・注意・対象外・処理中・作成済み・失敗。",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill ds-pill-target\"><i></i>対象</span><span class=\"ds-pill ds-pill-warning\"><i></i>注意</span><span class=\"ds-pill ds-pill-excluded\"><i></i>対象外</span><span class=\"ds-reason\">差分がありません</span><span class=\"ds-pill ds-pill-excluded\"><i></i>対象外</span><span class=\"ds-reason ds-reason-error\">自動採番できません</span><span class=\"ds-pill ds-pill-pending\"><i></i>処理中</span><span class=\"ds-pill ds-pill-failed\"><i></i>失敗</span></div>",
+      "css": ".ds-pills { display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-family:var(--font-sans, Geist, 'Noto Sans JP', system-ui, sans-serif); } .ds-pill { display:inline-flex; align-items:center; gap:6px; height:20px; padding:0 8px; border-radius:9999px; font:500 12px/16px var(--font-sans, Geist, 'Noto Sans JP', system-ui, sans-serif); white-space:nowrap; transition:background-color .2s, color .2s; } .ds-pill i { width:6px; height:6px; border-radius:9999px; background:currentColor; } .ds-pill-target { background:color-mix(in oklch, var(--success, oklch(0.75 0.16 152)) 12%, transparent); color:var(--success, oklch(0.75 0.16 152)); } .ds-pill-warning { background:color-mix(in oklch, var(--warning, oklch(0.8 0.13 80)) 12%, transparent); color:var(--warning, oklch(0.8 0.13 80)); } .ds-pill-excluded { background:var(--muted, oklch(0.23 0.008 255)); color:var(--muted-foreground, oklch(0.7 0.012 255)); } .ds-pill-excluded i { background:color-mix(in oklch, var(--muted-foreground, oklch(0.7 0.012 255)) 70%, transparent); } .ds-pill-pending { background:color-mix(in oklch, var(--primary, oklch(0.56 0.14 152)) 12%, transparent); color:var(--foreground, oklch(0.95 0.004 255)); } .ds-pill-pending i { background:var(--primary, oklch(0.56 0.14 152)); animation:ds-pulse 2s cubic-bezier(0.4,0,0.6,1) infinite; } .ds-pill-failed { background:color-mix(in oklch, var(--destructive, oklch(0.68 0.18 25)) 12%, transparent); color:var(--destructive, oklch(0.68 0.18 25)); } .ds-reason { font-size:14px; color:var(--muted-foreground, oklch(0.7 0.012 255)); } .ds-reason-error { color:var(--destructive, oklch(0.68 0.18 25)); } @keyframes ds-pulse { 50% { opacity:.5; } } @media (prefers-reduced-motion: reduce) { .ds-pill, .ds-pill i { animation:none; transition:none; } }"
+    },
+    {
+      "name": "Preview Panel with Execute Bar",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "プレビューの枠。ツールバーの件数と固定時刻、表、下端に貼り付く実行バー。",
+      "html": "<section class=\"ds-panel\"><div class=\"ds-toolbar\"><h2>プレビュー</h2><span class=\"ds-count\"><i class=\"ds-dot-ok\"></i>対象 <b>9</b></span><span class=\"ds-count\"><i class=\"ds-dot-mute\"></i>対象外 <b>3</b></span><span class=\"ds-fixed\">00:54 時点で固定</span></div><div class=\"ds-row\"><span class=\"ds-repo\"><span>acme-platform/</span>billing-api</span><span class=\"ds-ref\">v2.3.1</span><span class=\"ds-newref\">v2.3.2</span></div><div class=\"ds-row ds-row-out\"><span class=\"ds-repo\"><span>acme-platform/</span>web-console</span><span class=\"ds-ref\">v0.9.4</span><span class=\"ds-ref\">v0.9.5</span></div><div class=\"ds-bar\"><p><code>main</code> の最新コミットに、<b>9</b> 件のタグを作成します。</p><button>9 件にタグを作成</button></div></section>",
+      "css": ".ds-panel { width:640px; border:1px solid var(--border, oklch(0.29 0.009 255)); border-radius:calc(var(--radius, 0.5rem) + 4px); background:var(--card, oklch(0.195 0.007 255)); color:var(--card-foreground, oklch(0.95 0.004 255)); box-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05); font:400 14px/20px var(--font-sans, Geist, 'Noto Sans JP', system-ui, sans-serif); overflow:hidden; } .ds-toolbar { display:flex; align-items:center; gap:16px; padding:12px 16px; border-bottom:1px solid var(--border, oklch(0.29 0.009 255)); } .ds-toolbar h2 { margin:0; font-size:14px; font-weight:600; } .ds-count { display:inline-flex; align-items:center; gap:6px; color:var(--muted-foreground, oklch(0.7 0.012 255)); } .ds-count b { color:var(--foreground, oklch(0.95 0.004 255)); font-weight:600; font-variant-numeric:tabular-nums; } .ds-count i { width:8px; height:8px; border-radius:9999px; } .ds-dot-ok { background:var(--success, oklch(0.75 0.16 152)); } .ds-dot-mute { background:color-mix(in oklch, var(--muted-foreground, oklch(0.7 0.012 255)) 60%, transparent); } .ds-fixed { margin-left:auto; font-size:12px; color:var(--muted-foreground, oklch(0.7 0.012 255)); font-variant-numeric:tabular-nums; } .ds-row { display:grid; grid-template-columns:2fr 1fr 1fr; align-items:center; padding:8px 16px; border-bottom:1px solid var(--border, oklch(0.29 0.009 255)); transition:background-color .15s; } .ds-row:hover { background:color-mix(in oklch, var(--muted, oklch(0.23 0.008 255)) 50%, transparent); } .ds-row-out { color:var(--muted-foreground, oklch(0.7 0.012 255)); } .ds-repo, .ds-ref, .ds-newref, .ds-bar code { font-family:var(--font-mono, 'Geist Mono', ui-monospace, monospace); font-size:13px; } .ds-repo span { color:var(--muted-foreground, oklch(0.7 0.012 255)); } .ds-newref { justify-self:start; padding:2px 6px; border-radius:calc(var(--radius, 0.5rem) - 2px); background:color-mix(in oklch, var(--success, oklch(0.75 0.16 152)) 10%, transparent); color:var(--success, oklch(0.75 0.16 152)); font-weight:500; } .ds-bar { display:flex; align-items:center; gap:16px; padding:12px 16px; } .ds-bar p { flex:1; margin:0; } .ds-bar b { font-weight:600; font-variant-numeric:tabular-nums; } .ds-bar button { height:36px; padding:8px 16px; border:0; border-radius:calc(var(--radius, 0.5rem) - 2px); background:var(--primary, oklch(0.56 0.14 152)); color:var(--primary-foreground, oklch(0.99 0 0)); font:500 14px/20px var(--font-sans, Geist, 'Noto Sans JP', system-ui, sans-serif); cursor:pointer; } .ds-bar button:hover { background:color-mix(in oklch, var(--primary, oklch(0.56 0.14 152)) 90%, transparent); }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "sidebar",
+      "description": "本文の地より沈んだサイドバー。選択中は sidebar-accent の地とアイコンだけ primary。",
+      "html": "<nav class=\"ds-side\"><p class=\"ds-side-label\">一括操作</p><a class=\"ds-side-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><line x1=\"6\" x2=\"6\" y1=\"3\" y2=\"15\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M18 9a9 9 0 0 1-9 9\"/></svg>ブランチ作成</a><a class=\"ds-side-item is-active\" href=\"#\" aria-current=\"page\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/></svg>タグ作成</a></nav>",
+      "css": ".ds-side { width:16rem; padding:8px; background:var(--sidebar, oklch(0.145 0.006 255)); color:var(--sidebar-foreground, oklch(0.82 0.008 255)); font:400 14px/20px var(--font-sans, Geist, 'Noto Sans JP', system-ui, sans-serif); } .ds-side-label { margin:0; padding:0 8px; height:32px; display:flex; align-items:center; font-size:12px; font-weight:500; color:var(--muted-foreground, oklch(0.7 0.012 255)); } .ds-side-item { display:flex; align-items:center; gap:8px; height:32px; padding:0 8px; border-radius:calc(var(--radius, 0.5rem) - 2px); color:inherit; text-decoration:none; outline:none; } .ds-side-item:hover { background:var(--sidebar-accent, oklch(0.22 0.008 255)); color:var(--sidebar-accent-foreground, oklch(0.97 0.004 255)); } .ds-side-item:focus-visible { box-shadow:0 0 0 2px var(--sidebar-ring, oklch(0.62 0.13 152)); } .ds-side-item.is-active { background:var(--sidebar-accent, oklch(0.22 0.008 255)); color:var(--sidebar-accent-foreground, oklch(0.97 0.004 255)); font-weight:500; } .ds-side-item.is-active svg { color:var(--primary, oklch(0.56 0.14 152)); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "実行前の点検表(The Pre-flight Ledger)",
+    "overview": "Git Bulk Maestro の Web UI は、shadcn/ui new-york の定番の管理画面(左のサイドバー、上端の細いヘッダー、カードとデータ表)を土台に、独自の世界観を持ち込まずに隅々まで丁寧に仕上げる方針を取る。個性は書体や装飾ではなく**状態の表現**に置く。画面の主役は一括操作のプレビュー表で、利用者が「どのリポジトリに何が作られ、どれが対象外か」を1枚の表で確信してから実行することを、色・余白・配置の全部が支援する。\n\n地は少し寒色(hue 255)を帯びたニュートラルで、彩度を持つのは GitHub の緑に寄せた主要操作と「対象」の状態、注意の琥珀、失敗と作れない理由の赤だけに限定する。既定はダーク(`:root`)で、ライトは `html[data-theme=\"light\"]` で同じ役割の値を差し替える。密度は高めで、本文は 14px、ref の名前・タグ・件数は等幅かつ表形式の数字で桁を揃える。境界は 1px の線、影は最小限、動きは状態の切り替えの 200ms に限る。\n\n仕上げの物差しは GitHub と shadcn/ui の公式ブロックで、余白・書体の階層・状態の見せ方の水準を合わせるが、見た目を写すことはしない。",
+    "keyCharacteristics": [
+      "shadcn/ui new-york の部品をそのまま土台にし、トークンの値だけで性格を決める",
+      "寒色を帯びたグレーの地 + 緑のアクセント1系統(主要操作・選択・対象)",
+      "状態色は 対象=緑、注意=琥珀、対象外=淡い地と灰色、作れない・衝突・失敗=赤",
+      "ref・リポジトリ名・件数は Geist Mono と `tabular-nums`",
+      "1px の境界と tonal layering で奥行きを作り、影は常駐パネルにだけ強く掛ける",
+      "ダークが既定、ライトは同じ役割の値を差し替えるだけ"
+    ],
+    "rules": [
+      {
+        "name": "The One Green Rule",
+        "body": "彩度を持つ色は緑・琥珀・赤の3系統だけ。緑は主要操作・選択・対象/成功の状態に限り、装飾や見出しに使わない。",
+        "section": "colors"
+      },
+      {
+        "name": "The Honest Grey Rule",
+        "body": "対象外は誤りではなく情報なので、淡い地(`muted`)と灰色の文字で出す。赤は「作れない・衝突する」理由(自動採番できない、同名がある など)と失敗にだけ使う。「差分がない」は灰色のまま。判定できないものを緑で塗らない。",
+        "section": "colors"
+      },
+      {
+        "name": "The Paired Theme Rule",
+        "body": "新しい色はダークとライトの両方に同じ役割で定義する。片方だけの値やハードコードの色を置かない。",
+        "section": "colors"
+      },
+      {
+        "name": "The Monospaced Ref Rule",
+        "body": "リポジトリ名・タグ名・ブランチ名・パスは必ず Geist Mono(13px か 12px)で組み、件数・時刻・表は `tabular-nums` で桁を揃える(`table`, `code`, `kbd` には base layer で既定化済み)。",
+        "section": "typography"
+      },
+      {
+        "name": "The Single Family Rule",
+        "body": "見出し専用の表示書体を足さない。階層は大きさ(24px と 14px)と太さ(600 と 400/500)だけで作る。",
+        "section": "typography"
+      },
+      {
+        "name": "The Line-First Rule",
+        "body": "面の区切りは 1px の `border` で行い、影で区切らない。強い影は画面をまたいで浮く要素にだけ許す。",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** 新しい色はダーク(`:root`)とライト(`html[data-theme=\"light\"]`)の両方に同じ役割の oklch で定義する。",
+      "**Do** 状態は `RowStatus` のピルで出し、対象=緑、注意=琥珀、対象外=灰色、処理中=primary の明滅、作成済み=緑、失敗=赤の語彙を守る。",
+      "**Do** 対象外の理由は灰色を既定とし、作れない・衝突する理由だけを赤にする。",
+      "**Do** ref・リポジトリ名・パスは Geist Mono(13px)、件数と時刻は `tabular-nums` で組む。",
+      "**Do** 実行ボタンの文言と直前の1文に件数と対象を入れ、表の下端に貼り付ける。実行中は同じバーに進み具合を出し、常駐パネルで表の状態列を覆わない。",
+      "**Do** 状態の動きは色の切り替え 200ms に留め、`motion-reduce` で止める。",
+      "**Do** 操作部品は 6px、パネルは 12px、ピルと点は完全な円の角丸に揃える。"
+    ],
+    "donts": [
+      "**Don't** 緑を装飾・見出し・強調に使わない。主要操作・選択・対象/成功の状態だけに使う。",
+      "**Don't** 「差分がない」などの情報としての対象外を赤や琥珀で塗らない。判定できないものを緑で塗らない。",
+      "**Don't** 設定のカードを縦に積んでプレビューの表を画面の下へ押し出さない。",
+      "**Don't** 面の区切りに影を使わない。強い影は画面をまたいで浮く常駐パネルだけ。",
+      "**Don't** 見出し専用の表示書体や、大文字化・字間拡張のラベルを足さない。"
+    ]
+  }
+}

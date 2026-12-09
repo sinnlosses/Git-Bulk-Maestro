@@ -4,30 +4,11 @@ import {
   isTagCreationTarget,
   repositoryPath,
 } from "@git-bulk-maestro/core"
-import {
-  CircleAlertIcon,
-  InfoIcon,
-  Loader2Icon,
-  RotateCwIcon,
-  TagIcon,
-  XCircleIcon,
-} from "lucide-react"
-import type { ReactNode } from "react"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { ArrowRightIcon, Loader2Icon, TagIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -36,21 +17,27 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { cn } from "@/lib/utils"
+import type { RowRunStatus } from "../../../features/execution"
+import { ExecuteBar } from "../../layouts/ExecuteBar"
+import { NamePatternFields } from "../../layouts/NamePatternFields"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
+import { type PreviewCounts, PreviewPanel } from "../../layouts/PreviewPanel"
+import { PreviewPlaceholder } from "../../layouts/PreviewPlaceholder"
 import { PreviousRunPanel } from "../../layouts/PreviousRunPanel"
+import { RepositoryName } from "../../layouts/RepositoryName"
+import {
+  RowStatus,
+  type RowStatusProps,
+  rowStatusOfRun,
+} from "../../layouts/RowStatus"
 import {
   DATE_FORMAT_OPTIONS,
   DATETIME_FORMAT_OPTIONS,
   isDateFormat,
   isDateTimeFormat,
   TAG_CREATE_OPERATION_LABEL,
-  TAG_NAME_MODE_OPTIONS,
   type TagCreatePageState,
   type TagPreviewRow,
 } from "./hooks/useTagCreatePage"
@@ -61,6 +48,7 @@ export interface PresentationalTagCreatePageProps {
 
 type ReadyState = Extract<TagCreatePageState, { status: "ready" }>
 type TagNameMode = ReadyState["mode"]
+type ReadyPreview = Extract<ReadyState["preview"], { status: "ready" }>
 
 const PLACEHOLDERS = [
   { name: "{next-major}", description: "最新タグの major を +1" },
@@ -72,31 +60,13 @@ const PLACEHOLDERS = [
   { name: "{namespace}", description: "Namespace のパス" },
 ] as const
 
-const MODE_LABEL: Readonly<Record<TagNameMode, string>> = {
-  pattern: "パターン",
-  individual: "個別入力",
-}
-
-function isTagNameMode(value: string): value is TagNameMode {
-  return (TAG_NAME_MODE_OPTIONS as readonly string[]).includes(value)
-}
-
-function TargetBadge({ target }: { target: boolean }) {
-  return target ? (
-    <Badge>対象</Badge>
-  ) : (
-    <Badge variant="outline" className="text-muted-foreground">
-      対象外
-    </Badge>
-  )
-}
-
 function LatestTagCell({ tag }: { tag: TagPreviewRow["latestTag"] }) {
-  if (tag === undefined) return <span className="text-muted-foreground">-</span>
+  if (tag === undefined)
+    return <span className="text-muted-foreground">タグなし</span>
   if (tag.webUrl === undefined) return <span>{tag.name}</span>
   return (
     <a
-      className="text-primary underline-offset-4 hover:underline"
+      className="underline decoration-border hover:decoration-foreground"
       href={tag.webUrl}
       target="_blank"
       rel="noreferrer"
@@ -109,63 +79,123 @@ function LatestTagCell({ tag }: { tag: TagPreviewRow["latestTag"] }) {
 function NewTagCell({
   mode,
   row,
+  target,
   individualValue,
+  individualPending,
   onChangeIndividualValue,
 }: {
   mode: TagNameMode
   row: TagPreviewRow
+  target: boolean
   individualValue: string
+  /** 入力欄の値が、出ているプレビューにまだ反映されていない。 */
+  individualPending: boolean
   onChangeIndividualValue: (value: string) => void
 }) {
   if (mode === "individual") {
     return (
       <Input
-        className="h-8 min-w-40 bg-background font-mono"
+        className={cn(
+          "h-8 min-w-32 font-mono text-[13px]",
+          individualPending && "border-warning",
+        )}
         type="text"
         value={individualValue}
         onChange={(event) => onChangeIndividualValue(event.target.value)}
         placeholder="タグ名を入力"
-        aria-label="タグ名"
+        aria-label={`${repositoryPath(row.repository)} のタグ名`}
         autoComplete="off"
         spellCheck={false}
       />
     )
   }
-  return row.newTagResolution.status === "resolved" ? (
-    <span className="font-medium text-primary">
+  if (row.newTagResolution.status !== "resolved")
+    return <span className="text-muted-foreground">-</span>
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5",
+        target
+          ? "bg-success/10 font-medium text-success"
+          : "text-muted-foreground",
+      )}
+    >
       {row.newTagResolution.value}
     </span>
-  ) : (
-    <span className="text-muted-foreground">-</span>
   )
+}
+
+// 個別入力で名前が決まらないのは未入力のときだけで、誤りではなく入力待ちなので赤くしない。
+function severityOf(row: TagPreviewRow, mode: TagNameMode): "info" | "error" {
+  if (row.precheck.status === "duplicate-tag-name") return "error"
+  if (row.precheck.status === "cannot-resolve-name")
+    return mode === "individual" ? "info" : "error"
+  return "info"
+}
+
+const PENDING_INDIVIDUAL_STATUS: RowStatusProps = {
+  tone: "warning",
+  reason: "入力がまだ事前チェックに反映されていません",
+}
+
+function precheckStatusOf(
+  row: TagPreviewRow,
+  target: boolean,
+  ref: string,
+  mode: TagNameMode,
+): RowStatusProps {
+  // 既存タグが無いと対象ブランチの有無を確かめられないため、`hasTargetBranch` が false の行は
+  // 確かに見つからなかった行だけ。対象のままなので、実行すると失敗する見込みを先に見せる。
+  if (target && !row.hasTargetBranch) {
+    return {
+      tone: "warning",
+      reason: `対象ブランチ ${ref} が見つからず、実行すると失敗する見込みです`,
+    }
+  }
+  return {
+    tone: target ? "target" : "excluded",
+    reason:
+      row.precheck.status === "clear"
+        ? undefined
+        : describeTagPrecheck(row.precheck),
+    severity: severityOf(row, mode),
+  }
 }
 
 function PreviewRow({
   outcome,
+  preview,
   mode,
   includeUnchanged,
   individualValue,
   onChangeIndividualValue,
+  runStatus,
 }: {
   outcome: BulkOutcome<TagPreviewRow>
+  preview: ReadyPreview
   mode: TagNameMode
   includeUnchanged: boolean
   individualValue: string
   onChangeIndividualValue: (value: string) => void
+  runStatus: RowRunStatus | undefined
 }) {
   const path = repositoryPath(outcome.repository)
 
   if (outcome.status === "rejected") {
     return (
       <TableRow>
-        <TableCell className="font-mono">{path}</TableCell>
+        <TableCell className="pl-4 max-sm:whitespace-normal">
+          <span className="flex flex-col gap-1">
+            <RepositoryName path={path} />
+            <span className="sm:hidden">
+              <RowStatus tone="failed" reason={outcome.reason} />
+            </span>
+          </span>
+        </TableCell>
+        <TableCell className="text-muted-foreground max-sm:hidden">-</TableCell>
         <TableCell className="text-muted-foreground">-</TableCell>
-        <TableCell className="text-muted-foreground">-</TableCell>
-        <TableCell
-          className="max-w-xs truncate text-destructive"
-          title={outcome.reason}
-        >
-          取得失敗: {outcome.reason}
+        <TableCell className="max-w-0 max-sm:hidden">
+          <RowStatus tone="failed" reason={outcome.reason} />
         </TableCell>
       </TableRow>
     )
@@ -173,402 +203,296 @@ function PreviewRow({
 
   const row = outcome.value
   const target = isTagCreationTarget(row.precheck, includeUnchanged)
+  const individualPending =
+    mode === "individual" &&
+    individualValue.trim() !== (preview.individualSnapshot[path] ?? "").trim()
+  const status =
+    runStatus !== undefined
+      ? rowStatusOfRun(runStatus)
+      : individualPending
+        ? PENDING_INDIVIDUAL_STATUS
+        : precheckStatusOf(row, target, preview.ref, mode)
 
   return (
-    <TableRow>
-      <TableCell className="font-mono">
-        <span className="inline-flex items-center gap-1.5">
-          {path}
-          {!row.hasTargetBranch && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <CircleAlertIcon
-                  className="size-4 text-destructive"
-                  aria-label="対象ブランチが存在しません"
-                />
-              </TooltipTrigger>
-              <TooltipContent>対象ブランチが存在しません</TooltipContent>
-            </Tooltip>
-          )}
+    <TableRow className={cn(!target && "text-muted-foreground")}>
+      <TableCell className="pl-4 max-sm:whitespace-normal">
+        {/* 狭い画面では状態の列を畳み、リポジトリ名の下に重ねる。 */}
+        <span className="flex flex-col gap-1">
+          <span className={cn(target && "text-foreground")}>
+            <RepositoryName path={path} />
+          </span>
+          <span className="font-mono text-xs text-muted-foreground sm:hidden">
+            最新 {row.latestTag?.name ?? "タグなし"}
+          </span>
+          <span className="sm:hidden">
+            <RowStatus {...status} />
+          </span>
         </span>
       </TableCell>
-      <TableCell className="font-mono">
+      <TableCell className="font-mono text-[13px] max-sm:hidden">
         <LatestTagCell tag={row.latestTag} />
       </TableCell>
-      <TableCell className="font-mono">
+      <TableCell className="font-mono text-[13px]">
         <NewTagCell
           mode={mode}
           row={row}
+          target={target}
           individualValue={individualValue}
+          individualPending={individualPending}
           onChangeIndividualValue={onChangeIndividualValue}
         />
       </TableCell>
-      <TableCell>
-        <span className="inline-flex items-center gap-2">
-          <span className="text-muted-foreground">
-            {describeTagPrecheck(row.precheck)}
-          </span>
-          <TargetBadge target={target} />
-        </span>
+      <TableCell className="max-w-0 max-sm:hidden">
+        <RowStatus {...status} />
       </TableCell>
     </TableRow>
   )
 }
 
-function PreviewSummary({
-  outcomes,
-  includeUnchanged,
-}: {
-  outcomes: readonly BulkOutcome<TagPreviewRow>[]
-  includeUnchanged: boolean
-}) {
-  let targetCount = 0
-  let excludedCount = 0
-  let failedCount = 0
+function countPreview(
+  outcomes: readonly BulkOutcome<TagPreviewRow>[],
+  includeUnchanged: boolean,
+): PreviewCounts {
+  const counts = { target: 0, excluded: 0, failed: 0 }
   for (const outcome of outcomes) {
-    if (outcome.status === "rejected") {
-      failedCount += 1
-      continue
-    }
-    if (isTagCreationTarget(outcome.value.precheck, includeUnchanged)) {
-      targetCount += 1
-    } else {
-      excludedCount += 1
-    }
+    if (outcome.status === "rejected") counts.failed += 1
+    else if (isTagCreationTarget(outcome.value.precheck, includeUnchanged))
+      counts.target += 1
+    else counts.excluded += 1
   }
-
-  return (
-    <span className="text-xs text-muted-foreground">
-      対象: {targetCount} 件 / 除外: {excludedCount} 件 / 取得失敗:{" "}
-      {failedCount} 件
-    </span>
-  )
+  return counts
 }
 
-// 実行の進行状況と結果はこの画面には出さない。画面の隅に常駐する `ExecutionProgress` が
-// 担当する(実行中に他の画面へ移動しても見え続ける必要があるため)。ここに置くのは
-// 「何件を対象に実行するか」と、押せないときの理由だけ。
+// 対象のうち、対象ブランチが見つからなかった件数。実行の直前にもう一度見せる。
+function countMissingBranch(
+  outcomes: readonly BulkOutcome<TagPreviewRow>[],
+  includeUnchanged: boolean,
+): number {
+  return outcomes.filter(
+    (outcome) =>
+      outcome.status === "fulfilled" &&
+      isTagCreationTarget(outcome.value.precheck, includeUnchanged) &&
+      !outcome.value.hasTargetBranch,
+  ).length
+}
+
+// 実行を始めると、一覧の「状態」列が行ごとに処理中→結果へ移り、実行バーが進み具合に替わる。
+// 終わった後の件数と失敗分の再実行は、画面の隅に常駐する `ExecutionProgress` が担当する
+// (他の画面へ移動しても見え続けるため)。
 function PreviewSection({ state }: { state: ReadyState }) {
   const { preview } = state
 
   switch (preview.status) {
     case "idle":
       return (
-        <p className="text-sm text-muted-foreground">
-          「プレビューを作成」を押すと、対象リポジトリと作られるタグ名の一覧を表示します。
-        </p>
+        <PreviewPanel>
+          <PreviewPlaceholder status="idle" subject="作られるタグ名" />
+        </PreviewPanel>
       )
     case "loading":
       return (
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Loader2Icon className="size-4 animate-spin" aria-hidden="true" />
-          取得中…
-        </p>
+        <PreviewPanel>
+          <PreviewPlaceholder status="loading" />
+        </PreviewPanel>
       )
     case "error":
       return (
-        <Alert variant="destructive">
-          <XCircleIcon aria-hidden="true" />
-          <AlertTitle>プレビューの取得に失敗しました</AlertTitle>
-          <AlertDescription>
-            <p>{preview.message}</p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-2"
-              onClick={state.buildPreview}
-            >
-              <RotateCwIcon aria-hidden="true" />
-              再試行
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <PreviewPanel>
+          <PreviewPlaceholder
+            status="error"
+            message={preview.message}
+            onRetry={state.buildPreview}
+          />
+        </PreviewPanel>
       )
     case "empty":
       return (
-        <p className="text-sm text-muted-foreground">
-          リポジトリがありません。
-        </p>
+        <PreviewPanel>
+          <PreviewPlaceholder status="empty" />
+        </PreviewPanel>
       )
-    case "ready":
+    case "ready": {
+      const missingBranch = countMissingBranch(
+        preview.report.outcomes,
+        state.includeUnchanged,
+      )
       return (
-        <div className="flex flex-col gap-3">
-          <div className="rounded-md border bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>リポジトリ</TableHead>
-                  <TableHead>最新タグ</TableHead>
-                  <TableHead>新しいタグ</TableHead>
-                  <TableHead>状態</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {preview.report.outcomes.map((outcome) => (
-                  <PreviewRow
-                    key={repositoryPath(outcome.repository)}
-                    outcome={outcome}
-                    mode={state.mode}
-                    includeUnchanged={state.includeUnchanged}
-                    individualValue={
-                      state.individualNames[
-                        repositoryPath(outcome.repository)
-                      ] ?? ""
-                    }
-                    onChangeIndividualValue={(value) =>
-                      state.setIndividualName(outcome.repository, value)
-                    }
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <PreviewSummary
-              outcomes={preview.report.outcomes}
-              includeUnchanged={state.includeUnchanged}
+        <PreviewPanel
+          summary={{
+            counts: countPreview(
+              preview.report.outcomes,
+              state.includeUnchanged,
+            ),
+            fixedAt: preview.now,
+          }}
+          onRebuild={state.buildPreview}
+          footer={
+            <ExecuteBar
+              description={
+                <>
+                  <code className="font-mono text-[13px]">{preview.ref}</code>{" "}
+                  の最新コミットに、
+                  <strong className="font-semibold tabular-nums">
+                    {state.targetCount} 件
+                  </strong>
+                  のタグを作成します。
+                  {missingBranch > 0 && (
+                    <span className="text-warning">
+                      うち{" "}
+                      <strong className="font-semibold tabular-nums">
+                        {missingBranch} 件
+                      </strong>{" "}
+                      は対象ブランチが見つかりません。
+                    </span>
+                  )}
+                </>
+              }
+              notice={state.executeNotice}
+              label={`${state.targetCount} 件にタグを作成`}
+              icon={TagIcon}
+              disabled={!state.canExecute}
+              onExecute={state.execute}
+              progress={state.runProgress}
             />
-            <div className="ml-auto flex flex-wrap gap-2.5">
-              <Button variant="outline" onClick={state.buildPreview}>
-                <RotateCwIcon aria-hidden="true" />
-                プレビューを作り直す
-              </Button>
-              <Button onClick={state.execute} disabled={!state.canExecute}>
-                <TagIcon aria-hidden="true" />
-                タグを作成({state.targetCount} 件)
-              </Button>
-            </div>
-          </div>
-          {state.executeNotice !== undefined && (
-            <p className="text-right text-sm text-muted-foreground">
-              {state.executeNotice}
-            </p>
-          )}
-        </div>
+          }
+        >
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-[32%] pl-4">リポジトリ</TableHead>
+                <TableHead className="w-[16%] max-sm:hidden">
+                  最新タグ
+                </TableHead>
+                <TableHead className="w-[20%]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                    新しいタグ
+                  </span>
+                </TableHead>
+                <TableHead className="max-sm:hidden">状態</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {preview.report.outcomes.map((outcome) => (
+                <PreviewRow
+                  key={repositoryPath(outcome.repository)}
+                  outcome={outcome}
+                  preview={preview}
+                  mode={state.mode}
+                  includeUnchanged={state.includeUnchanged}
+                  individualValue={
+                    state.individualNames[repositoryPath(outcome.repository)] ??
+                    ""
+                  }
+                  onChangeIndividualValue={(value) =>
+                    state.setIndividualName(outcome.repository, value)
+                  }
+                  runStatus={
+                    state.rowRunStatuses[repositoryPath(outcome.repository)]
+                  }
+                />
+              ))}
+            </TableBody>
+          </Table>
+        </PreviewPanel>
       )
+    }
   }
 }
 
-function FieldLabel({
-  htmlFor,
-  children,
-  hint,
-}: {
-  htmlFor?: string
-  children: ReactNode
-  hint?: string
-}) {
-  return (
-    <Label htmlFor={htmlFor} className="gap-1.5">
-      {children}
-      {hint !== undefined && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <InfoIcon
-              className="size-3.5 text-muted-foreground"
-              aria-label={hint}
-            />
-          </TooltipTrigger>
-          <TooltipContent className="max-w-xs">{hint}</TooltipContent>
-        </Tooltip>
-      )}
-    </Label>
-  )
-}
-
 function TagCreateForm({ state }: { state: ReadyState }) {
+  const loading = state.preview.status === "loading"
+
   return (
-    <Card className="gap-0 py-0 shadow-none">
-      <CardContent className="p-5">
-        <form
-          className="flex flex-col gap-5"
-          onSubmit={(event) => event.preventDefault()}
-        >
-          <div className="flex max-w-md flex-col gap-2">
-            <FieldLabel
-              htmlFor="tag-create-ref"
-              hint="このブランチの最新コミットにタグを付けます。ブランチがないリポジトリではタグは作成されません"
-            >
-              対象ブランチ
-            </FieldLabel>
-            <Input
-              id="tag-create-ref"
-              type="text"
-              className="bg-background font-mono"
-              value={state.ref}
-              onChange={(event) => state.setRef(event.target.value)}
-              placeholder="例: release/2026-07-02"
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </div>
+    <form
+      className="rounded-xl border bg-card text-card-foreground"
+      aria-label="タグ作成の条件"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (state.canBuildPreview) state.buildPreview()
+      }}
+    >
+      <div className="grid gap-x-8 gap-y-5 p-4 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:p-5">
+        <div className="flex flex-col gap-2.5">
+          <Label htmlFor="tag-create-ref">対象ブランチ</Label>
+          <Input
+            id="tag-create-ref"
+            type="text"
+            className="font-mono"
+            value={state.ref}
+            onChange={(event) => state.setRef(event.target.value)}
+            placeholder="例: release/2026-07-02"
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby="tag-create-ref-hint"
+          />
+          <p
+            id="tag-create-ref-hint"
+            className="text-xs leading-relaxed text-muted-foreground"
+          >
+            このブランチの最新コミットに軽量タグを付けます。ブランチがないリポジトリには作成されません。
+          </p>
+        </div>
 
-          <fieldset className="flex flex-col">
-            <legend className="mb-2.5 text-sm font-medium">
-              タグ名の決め方
-            </legend>
-            <RadioGroup
-              className="flex gap-6"
-              value={state.mode}
-              onValueChange={(value) => {
-                if (isTagNameMode(value)) state.setMode(value)
-              }}
-            >
-              {TAG_NAME_MODE_OPTIONS.map((option) => (
-                <div key={option} className="flex items-center gap-2">
-                  <RadioGroupItem
-                    value={option}
-                    id={`tag-name-mode-${option}`}
-                  />
-                  <Label htmlFor={`tag-name-mode-${option}`}>
-                    {MODE_LABEL[option]}
-                  </Label>
-                </div>
-              ))}
-            </RadioGroup>
-          </fieldset>
+        <NamePatternFields
+          idPrefix="tag-create"
+          noun="タグ名"
+          mode={state.mode}
+          onModeChange={state.setMode}
+          pattern={state.pattern}
+          onPatternChange={state.setPattern}
+          patternExample="v{next-patch}"
+          placeholders={PLACEHOLDERS}
+          dateFormat={state.dateFormat}
+          dateFormatOptions={DATE_FORMAT_OPTIONS}
+          onDateFormatChange={(value) => {
+            if (isDateFormat(value)) state.setDateFormat(value)
+          }}
+          datetimeFormat={state.datetimeFormat}
+          datetimeFormatOptions={DATETIME_FORMAT_OPTIONS}
+          onDatetimeFormatChange={(value) => {
+            if (isDateTimeFormat(value)) state.setDatetimeFormat(value)
+          }}
+          previewReady={state.preview.status === "ready"}
+        />
+      </div>
 
-          {state.mode === "pattern" ? (
-            <>
-              <div className="flex max-w-md flex-col gap-2">
-                <FieldLabel
-                  htmlFor="tag-create-pattern"
-                  hint="{next-patch} は各リポジトリの最新タグから自動で採番、{date} は今日の日付に置き換わります"
-                >
-                  タグ名パターン
-                </FieldLabel>
-                <Input
-                  id="tag-create-pattern"
-                  type="text"
-                  className="bg-background font-mono"
-                  value={state.pattern}
-                  onChange={(event) => state.setPattern(event.target.value)}
-                  placeholder="例: v{next-patch}"
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5 rounded-md border bg-background p-3.5">
-                <span className="text-xs font-medium text-muted-foreground">
-                  使えるプレースホルダ
-                </span>
-                <ul className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
-                  {PLACEHOLDERS.map((placeholder) => (
-                    <li key={placeholder.name}>
-                      <code className="rounded bg-muted px-1 py-0.5 font-mono text-primary">
-                        {placeholder.name}
-                      </code>{" "}
-                      <span className="text-muted-foreground">
-                        {placeholder.description}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="flex flex-wrap gap-5">
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="tag-create-date-format">
-                    {"{date} の書式"}
-                  </Label>
-                  <Select
-                    value={state.dateFormat}
-                    onValueChange={(value) => {
-                      if (isDateFormat(value)) state.setDateFormat(value)
-                    }}
-                  >
-                    <SelectTrigger
-                      id="tag-create-date-format"
-                      className="w-48 bg-background font-mono"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DATE_FORMAT_OPTIONS.map((option) => (
-                        <SelectItem
-                          key={option}
-                          value={option}
-                          className="font-mono"
-                        >
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <Label htmlFor="tag-create-datetime-format">
-                    {"{datetime} の書式"}
-                  </Label>
-                  <Select
-                    value={state.datetimeFormat}
-                    onValueChange={(value) => {
-                      if (isDateTimeFormat(value))
-                        state.setDatetimeFormat(value)
-                    }}
-                  >
-                    <SelectTrigger
-                      id="tag-create-datetime-format"
-                      className="w-48 bg-background font-mono"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DATETIME_FORMAT_OPTIONS.map((option) => (
-                        <SelectItem
-                          key={option}
-                          value={option}
-                          className="font-mono"
-                        >
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              プレビューを作成すると、一覧の行ごとにタグ名の入力欄が表示されます。
-            </p>
-          )}
-
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="tag-create-include-unchanged"
-              checked={state.includeUnchanged}
-              onCheckedChange={(checked) =>
-                state.setIncludeUnchanged(checked === true)
-              }
-            />
-            <FieldLabel
-              htmlFor="tag-create-include-unchanged"
-              hint="前回タグ以降コミットがないリポジトリも一括で選択します。個別のチェックは後から変更できます"
-            >
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t px-4 py-3 md:px-5">
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            id="tag-create-include-unchanged"
+            className="mt-0.5"
+            checked={state.includeUnchanged}
+            onCheckedChange={(checked) =>
+              state.setIncludeUnchanged(checked === true)
+            }
+          />
+          <div className="flex flex-col gap-0.5">
+            <Label htmlFor="tag-create-include-unchanged">
               差分がないリポジトリも対象に含める
-            </FieldLabel>
+            </Label>
+            <span className="text-xs text-muted-foreground">
+              最新タグ以降にコミットがないリポジトリにもタグを作成します
+            </span>
           </div>
-
-          <div>
-            <Button
-              type="button"
-              onClick={state.buildPreview}
-              disabled={!state.canBuildPreview}
-            >
-              {state.preview.status === "loading" && (
-                <Loader2Icon className="animate-spin" aria-hidden="true" />
-              )}
-              {state.preview.status === "loading"
-                ? "取得中…"
-                : "プレビューを作成"}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+        </div>
+        <Button
+          type="submit"
+          variant={
+            state.preview.status === "ready" && !state.individualNamesPending
+              ? "outline"
+              : "default"
+          }
+          className="ml-auto"
+          disabled={!state.canBuildPreview}
+        >
+          {loading && (
+            <Loader2Icon className="animate-spin" aria-hidden="true" />
+          )}
+          {loading ? "取得中…" : "プレビューを作成"}
+        </Button>
+      </div>
+    </form>
   )
 }
 
@@ -580,11 +504,6 @@ function TagCreateBody({ state }: { state: TagCreatePageState }) {
     case "ready":
       return (
         <>
-          <div>
-            <Badge variant="outline" className="font-mono">
-              {state.namespace.label}
-            </Badge>
-          </div>
           <TagCreateForm state={state} />
           <PreviewSection state={state} />
           <PreviousRunPanel
@@ -600,10 +519,10 @@ export function PresentationalTagCreatePage({
   state,
 }: PresentationalTagCreatePageProps) {
   return (
-    <div className="flex max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title={TAG_CREATE_OPERATION_LABEL}
-        lead="対象ブランチの最新コミットに軽量タグを作成する。プレビューで対象と名前を確かめてから実行し、進行状況と結果は画面の隅に出る(実行中も他の画面へ移動できる)。"
+        lead="対象ブランチの最新コミットに軽量タグを一括で作成します。プレビューで対象と名前を確かめてから実行します。実行の結果は一覧の行ごとに出て、実行中も他の画面へ移動できます。"
       />
 
       <TagCreateBody state={state} />

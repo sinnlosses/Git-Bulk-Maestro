@@ -6,13 +6,13 @@ import { useAppHeader } from "./hooks/useAppHeader"
 import { PresentationalAppHeader } from "./PresentationalAppHeader"
 
 export function AppHeader() {
-  const header = useAppHeader()
   const palette = useCommandPalette()
+  const { location } = useAppHeader()
 
   return (
     <>
       <PresentationalAppHeader
-        {...header}
+        location={location}
         onOpenPalette={palette.openPalette}
       />
       <CommandPalette palette={palette} />
