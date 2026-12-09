@@ -1,0 +1,6 @@
+# タスク運用の設定（tw が読む）
+verify = "pnpm check"        # レビューの判定に使う。打つものが無ければ "なし"
+# verify_before_ship = ""    # 送る前に tw ship が打つ重い検証
+# format = "pnpm format"     # あれば tw verify が検証の前に打つ
+# branch = "既定"            # 既定 / 作業ブランチを切る / 切らない
+backup = "/Users/sinnlos/.local/share/task-workflow/Git-Bulk-Maestro" # Beads の写しの保存先
