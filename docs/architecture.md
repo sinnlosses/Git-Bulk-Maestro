@@ -27,7 +27,7 @@
 | Lint / Format  | biome(推奨プリセットのみ。独自ルールは追加しない)             |
 | CLI            | commander、`bin` は `gbm`                                     |
 | Web            | Next.js App Router + Static Export(`output: "export"`)        |
-| Web のスタイル | CSS Modules + `data-theme` 切り替えの CSS 変数(ダーク/ライト) |
+| Web のスタイル | shadcn/ui(Radix UI + Tailwind CSS v4)。配色は `app/globals.css` の CSS 変数で持ち、`html[data-theme]` でダーク/ライトを切り替える |
 | テスト         | vitest。root にだけ置き、`pnpm test` で全パッケージ分を走らせる |
 | トークン       | CLI は環境変数、Web は `localStorage`(サーバーを持たないため)  |
 | チーム共有     | 静的サイトを社内で配信し、各自のトークンで使う([ADR-0004](adr/0004-team-sharing-with-personal-tokens.md)) |
@@ -42,7 +42,6 @@
 components/layouts/AppHeader/
 ├── AppHeader.tsx                 # Container(hooks を呼び、Presentational に渡す)
 ├── PresentationalAppHeader.tsx   # 見た目のみ。props で受けたものだけを描く
-├── AppHeader.module.css
 ├── hooks/useAppHeader.ts         # 状態・導出ロジック
 ├── components/…                  # このコンポーネント専用の子
 └── index.ts                      # 公開するものだけ re-export
@@ -50,6 +49,11 @@ components/layouts/AppHeader/
 
 - 画面単位のコンポーネントは `components/pages/<Name>/` に置き、`app/*/page.tsx` は
   それを1行で描くだけにする(ルーティングと画面実装を分ける)
+- 見た目は Tailwind のクラスで書き、部品は `components/ui/` の shadcn/ui を使う。
+  `components/ui/` は shadcn/ui の配布物をそのまま置く場所で、上の「1ディレクトリ1コンポーネント」の
+  例外とする(足すときは `components.json` の設定で shadcn の CLI から生成する)
+- 複数の画面が同じ形で使う見た目の部品(見出し・前提条件の案内・前回の実行)は
+  `components/layouts/` に置く
 - 横断的な関心事は `features/<name>/`(例: `features/theme`)、純粋なユーティリティと
   定数は `lib/`、共有型は `types/`
 

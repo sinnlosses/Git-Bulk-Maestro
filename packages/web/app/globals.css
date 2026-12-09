@@ -1,73 +1,106 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
 /*
- * 面は「地」と「窪み」の2つだけ。浮くもの(コマンドパレット・実行の進捗)は地のまま強い罫で縁を取り、
- * 沈むもの(注記・表・フォーム・一覧)に窪みを使う。カード(角丸 + 影)は持たない。
- * 彩度があるのは操作できるもの(--accent)と実行の成否(--ok / --err)だけで、飾りには色を使わない。
+ * テーマの切り替えは `html[data-theme]`(features/theme)で行う。shadcn/ui のコンポーネントが
+ * 書く `dark:` をこの属性に結びつける。
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * shadcn/ui のトークンに帳票のパレットを当てる。彩度があるのは操作できるもの(--primary)と
+ * 実行の成否(--success / --destructive)だけで、飾りには色を使わない。
+ * 既定(属性なし)はダーク。保存値が無いときの THEME_INIT_SCRIPT の既定と揃える。
  */
 :root {
-  --bg: #191b1d;
-  --bar: #191b1d;
-  --sunken: #212426;
-  --field: #212426;
-  --line: #4a4e51;
-  --line-strong: #a8acaf;
-  --hover: #323538;
-  --text: #e6e8e6;
-  --text-2: #a8acaf;
-  --text-muted: #a8acaf;
-  --text-dim: #a8acaf;
-  --accent: #d1704f;
-  --accent-strong: #e59374;
-  --accent-soft: color-mix(in srgb, var(--accent) 8%, transparent);
-  --on-accent: #191b1d;
-  --ok: #7fbd96;
-  --err: #d68fc8;
-  --kbd-bg: #212426;
-  --kbd-line: #797d80;
+  --radius: 0.375rem;
+  --background: #191b1d;
+  --foreground: #e6e8e6;
+  --card: #212426;
+  --card-foreground: #e6e8e6;
+  --popover: #191b1d;
+  --popover-foreground: #e6e8e6;
+  --primary: #d1704f;
+  --primary-foreground: #191b1d;
+  --secondary: #323538;
+  --secondary-foreground: #e6e8e6;
+  --muted: #212426;
+  --muted-foreground: #a8acaf;
+  --accent: #323538;
+  --accent-foreground: #e6e8e6;
+  --destructive: #d68fc8;
+  --success: #7fbd96;
+  --border: #4a4e51;
+  --input: #4a4e51;
+  --ring: #d1704f;
 
   color-scheme: dark;
 }
 
 html[data-theme="light"] {
-  --bg: #f3f4f2;
-  --bar: #f3f4f2;
-  --sunken: #e9eae7;
-  --field: #e9eae7;
-  --line: #b0b3ae;
-  --line-strong: #565a5d;
-  --hover: #d3d5d1;
-  --text: #222528;
-  --text-2: #565a5d;
-  --text-muted: #565a5d;
-  --text-dim: #565a5d;
-  --accent: #a34531;
-  --accent-strong: #823525;
-  --on-accent: #f3f4f2;
-  --ok: #2f6b4a;
-  --err: #8a2f7a;
-  --kbd-bg: #e9eae7;
-  --kbd-line: #83878a;
+  --background: #f3f4f2;
+  --foreground: #222528;
+  --card: #e9eae7;
+  --card-foreground: #222528;
+  --popover: #f3f4f2;
+  --popover-foreground: #222528;
+  --primary: #a34531;
+  --primary-foreground: #f3f4f2;
+  --secondary: #d3d5d1;
+  --secondary-foreground: #222528;
+  --muted: #e9eae7;
+  --muted-foreground: #565a5d;
+  --accent: #d3d5d1;
+  --accent-foreground: #222528;
+  --destructive: #8a2f7a;
+  --success: #2f6b4a;
+  --border: #b0b3ae;
+  --input: #b0b3ae;
+  --ring: #a34531;
 
   color-scheme: light;
 }
 
-html,
-body {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  background: var(--bg);
-  color: var(--text);
+@theme inline {
+  --font-sans:
+    var(--font-noto-sans-jp), "Hiragino Kaku Gothic ProN", "Yu Gothic",
+    system-ui, -apple-system, sans-serif;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
-body {
-  font-family:
-    var(--font-sans), "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui,
-    -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+  html,
+  body {
+    @apply h-full;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
 }

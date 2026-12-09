@@ -1,5 +1,7 @@
+import { SearchIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { ThemeToggleButton } from "../../../features/theme"
-import styles from "./AppHeader.module.css"
 import { NamespaceSelect } from "./components/NamespaceSelect/NamespaceSelect"
 import type { useAppHeader } from "./hooks/useAppHeader"
 
@@ -16,33 +18,45 @@ export function PresentationalAppHeader({
   onOpenPalette,
 }: PresentationalAppHeaderProps) {
   return (
-    <header className={styles.topbar}>
-      <div className={styles.brand}>
-        <span className={styles.logoMark} aria-hidden="true">
+    <header className="flex h-12 flex-none items-center gap-3 border-b bg-background px-3.5">
+      <div className="flex min-w-0 items-center gap-2">
+        <span
+          className="inline-flex size-[22px] flex-none items-center justify-center rounded-md bg-primary font-mono text-[13px] leading-none font-bold text-primary-foreground"
+          aria-hidden="true"
+        >
           {logoMark}
         </span>
-        <span className={styles.logoText}>{brandName}</span>
+        <span className="hidden text-sm font-semibold whitespace-nowrap sm:inline">
+          {brandName}
+        </span>
       </div>
 
-      <div className={styles.namespace}>
+      <div className="flex min-w-0 flex-1 items-center md:pl-4">
         <NamespaceSelect />
       </div>
 
-      <div className={styles.right}>
-        <button
-          type="button"
-          className={styles.searchTrigger}
+      <div className="flex flex-none items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="text-muted-foreground"
           onClick={onOpenPalette}
         >
-          <span aria-hidden="true">⌕</span>
-          <span className={styles.searchTriggerLabel}>画面・操作を検索</span>
-          <span className={styles.searchTriggerKbd}>⌘K</span>
-        </button>
+          <SearchIcon aria-hidden="true" />
+          <span className="hidden md:inline">画面・操作を検索</span>
+          <kbd className="hidden rounded border bg-muted px-1.5 font-mono text-[10px] md:inline">
+            ⌘K
+          </kbd>
+        </Button>
 
-        <div className={styles.connection}>
+        <div className="hidden items-center gap-1.5 text-xs text-muted-foreground md:flex">
           <span
-            className={styles.connectionDot}
-            data-state={connection.status}
+            className={cn(
+              "size-2 rounded-full",
+              connection.status === "connected"
+                ? "bg-success"
+                : "bg-muted-foreground",
+            )}
             aria-hidden="true"
           />
           {connectionText}

@@ -10,7 +10,7 @@ import "./globals.css"
 const notoSansJp = Noto_Sans_JP({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-sans",
+  variable: "--font-noto-sans-jp",
 })
 
 export const metadata = {
