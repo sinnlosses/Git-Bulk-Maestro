@@ -1,3 +1,9 @@
+import {
+  GitBranchIcon,
+  LayoutDashboardIcon,
+  PlugIcon,
+  TagIcon,
+} from "lucide-react"
 import type { NavGroup } from "../types/navigation"
 
 /**
@@ -10,7 +16,12 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: "WORKSPACE",
     items: [
-      { key: "dashboard", label: "ダッシュボード", href: "/", icon: "◫" },
+      {
+        key: "dashboard",
+        label: "ダッシュボード",
+        href: "/",
+        icon: LayoutDashboardIcon,
+      },
     ],
   },
   {
@@ -20,9 +31,9 @@ export const NAV_GROUPS: NavGroup[] = [
         key: "branch-create",
         label: "ブランチ作成",
         href: "/branch",
-        icon: "⑂",
+        icon: GitBranchIcon,
       },
-      { key: "tag-create", label: "タグ作成", href: "/tag", icon: "🏷" },
+      { key: "tag-create", label: "タグ作成", href: "/tag", icon: TagIcon },
     ],
   },
   {
@@ -32,7 +43,7 @@ export const NAV_GROUPS: NavGroup[] = [
         key: "connection",
         label: "接続設定",
         href: "/connection",
-        icon: "⚿",
+        icon: PlugIcon,
       },
     ],
   },

@@ -5,7 +5,20 @@ import {
   platformLabel,
   requiredScopes,
 } from "@git-bulk-maestro/core"
-import styles from "./ConnectionPage.module.css"
+import {
+  CheckCircle2Icon,
+  CheckIcon,
+  Loader2Icon,
+  LockIcon,
+  XCircleIcon,
+} from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { PageHeader } from "../../layouts/PageHeader"
 import {
   PLATFORM_OPTIONS,
   type useConnectionPage,
@@ -35,6 +48,10 @@ function failureGuidance(kind: ConnectionFailureKind): string | undefined {
   }
 }
 
+function isPlatformKind(value: string): value is PlatformKind {
+  return (PLATFORM_OPTIONS as readonly string[]).includes(value)
+}
+
 export function PresentationalConnectionPage({
   kind,
   setKind,
@@ -51,138 +68,158 @@ export function PresentationalConnectionPage({
   const scopeNotes = requiredScopeNotes(kind)
 
   return (
-    <div className={styles.page}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>接続設定</h1>
-        <p className={styles.lead}>
-          一括操作の対象にする GitHub / GitLab
-          への接続を1つだけ設定する。切り替えは、ここで上書き保存すると反映される。
-        </p>
-      </div>
+    <div className="flex max-w-2xl flex-col gap-5">
+      <PageHeader
+        title="接続設定"
+        lead="一括操作の対象にする GitHub / GitLab への接続を1つだけ設定する。切り替えは、ここで上書き保存すると反映される。"
+      />
 
-      <p className={styles.note}>
-        トークンはこの端末のブラウザにのみ保存され、サーバーには送信されません。
-      </p>
+      <Alert>
+        <LockIcon aria-hidden="true" />
+        <AlertDescription>
+          トークンはこの端末のブラウザにのみ保存され、サーバーには送信されません。
+        </AlertDescription>
+      </Alert>
 
-      <form
-        className={styles.form}
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <fieldset className={styles.field}>
-          <legend className={styles.label}>プラットフォーム種別</legend>
-          <div className={styles.radioRow}>
-            {PLATFORM_OPTIONS.map((option) => (
-              <label key={option} className={styles.radioOption}>
-                <input
-                  type="radio"
-                  name="platform-kind"
-                  value={option}
-                  checked={kind === option}
-                  onChange={() => setKind(option)}
-                />
-                {platformLabel(option)}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <label className={styles.field} htmlFor="connection-host">
-          <span className={styles.label}>ホスト URL</span>
-          <input
-            id="connection-host"
-            className={styles.input}
-            type="text"
-            value={host}
-            onChange={(event) => setHost(event.target.value)}
-            placeholder={hostPlaceholder(kind)}
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </label>
-
-        <label className={styles.field} htmlFor="connection-token">
-          <span className={styles.label}>アクセストークン</span>
-          <input
-            id="connection-token"
-            className={styles.input}
-            type="password"
-            value={token}
-            onChange={(event) => setToken(event.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </label>
-
-        {scopeNotes.length > 0 && (
-          <div className={styles.scopeNote}>
-            <span className={styles.scopeNoteLabel}>必要なスコープの目安</span>
-            <ul className={styles.scopeList}>
-              {scopeNotes.map((scope) => (
-                <li key={scope}>{scope}</li>
-              ))}
-            </ul>
-            <p className={styles.scopeCaveat}>
-              スコープが足りない場合でも保存はできる。実際に操作を行う際に権限不足として
-              失敗する。
-            </p>
-          </div>
-        )}
-
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            onClick={runTest}
-            disabled={!canSubmit || test.status === "testing"}
+      <Card className="gap-0 py-0 shadow-none">
+        <CardContent className="p-5">
+          <form
+            className="flex flex-col gap-5"
+            onSubmit={(event) => event.preventDefault()}
           >
-            {test.status === "testing" ? "確認中…" : "接続テストを実行"}
-          </button>
-          <button
-            type="button"
-            className={styles.primaryButton}
-            onClick={save}
-            disabled={!canSubmit}
-          >
-            保存する
-          </button>
-          {saved && <span className={styles.savedHint}>保存しました</span>}
-        </div>
-      </form>
+            <fieldset className="flex flex-col gap-2.5">
+              <legend className="mb-2.5 text-sm font-medium">
+                プラットフォーム種別
+              </legend>
+              <RadioGroup
+                className="flex gap-6"
+                value={kind ?? ""}
+                onValueChange={(value) => {
+                  if (isPlatformKind(value)) setKind(value)
+                }}
+              >
+                {PLATFORM_OPTIONS.map((option) => (
+                  <div key={option} className="flex items-center gap-2">
+                    <RadioGroupItem
+                      value={option}
+                      id={`platform-kind-${option}`}
+                    />
+                    <Label htmlFor={`platform-kind-${option}`}>
+                      {platformLabel(option)}
+                    </Label>
+                  </div>
+                ))}
+              </RadioGroup>
+            </fieldset>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="connection-host">ホスト URL</Label>
+              <Input
+                id="connection-host"
+                type="text"
+                className="bg-background"
+                value={host}
+                onChange={(event) => setHost(event.target.value)}
+                placeholder={hostPlaceholder(kind)}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="connection-token">アクセストークン</Label>
+              <Input
+                id="connection-token"
+                type="password"
+                className="bg-background"
+                value={token}
+                onChange={(event) => setToken(event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+
+            {scopeNotes.length > 0 && (
+              <div className="flex flex-col gap-1.5 rounded-md border bg-background p-3.5 text-sm">
+                <span className="font-medium">必要なスコープの目安</span>
+                <ul className="list-disc pl-5 font-mono text-xs text-muted-foreground">
+                  {scopeNotes.map((scope) => (
+                    <li key={scope}>{scope}</li>
+                  ))}
+                </ul>
+                <p className="text-xs text-muted-foreground">
+                  スコープが足りない場合でも保存はできる。実際に操作を行う際に権限不足として
+                  失敗する。
+                </p>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={runTest}
+                disabled={!canSubmit || test.status === "testing"}
+              >
+                {test.status === "testing" && (
+                  <Loader2Icon className="animate-spin" aria-hidden="true" />
+                )}
+                {test.status === "testing" ? "確認中…" : "接続テストを実行"}
+              </Button>
+              <Button type="button" onClick={save} disabled={!canSubmit}>
+                保存する
+              </Button>
+              {saved && (
+                <span className="flex items-center gap-1 text-sm text-success">
+                  <CheckIcon className="size-4" aria-hidden="true" />
+                  保存しました
+                </span>
+              )}
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
       {test.status === "success" && (
-        <div className={styles.resultPanel} data-variant="success">
-          <span className={styles.resultTitle}>接続に成功しました</span>
-          <dl className={styles.resultList}>
-            <div className={styles.resultRow}>
-              <dt>ユーザー</dt>
-              <dd>{test.result.username}</dd>
-            </div>
-            {test.result.scopes !== undefined && (
-              <div className={styles.resultRow}>
-                <dt>スコープ</dt>
-                <dd>{test.result.scopes.join(", ")}</dd>
-              </div>
-            )}
-            {test.result.expiresAt !== undefined && (
-              <div className={styles.resultRow}>
-                <dt>有効期限</dt>
-                <dd>{test.result.expiresAt}</dd>
-              </div>
-            )}
-          </dl>
-        </div>
+        <Alert className="border-success/50">
+          <CheckCircle2Icon className="text-success" aria-hidden="true" />
+          <AlertTitle className="text-success">接続に成功しました</AlertTitle>
+          <AlertDescription>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+              <dt className="text-muted-foreground">ユーザー</dt>
+              <dd className="text-foreground">{test.result.username}</dd>
+              {test.result.scopes !== undefined && (
+                <>
+                  <dt className="text-muted-foreground">スコープ</dt>
+                  <dd className="font-mono text-foreground">
+                    {test.result.scopes.join(", ")}
+                  </dd>
+                </>
+              )}
+              {test.result.expiresAt !== undefined && (
+                <>
+                  <dt className="text-muted-foreground">有効期限</dt>
+                  <dd className="text-foreground">{test.result.expiresAt}</dd>
+                </>
+              )}
+            </dl>
+          </AlertDescription>
+        </Alert>
       )}
 
       {test.status === "failure" && (
-        <div className={styles.resultPanel} data-variant="failure">
-          <span className={styles.resultTitle}>接続に失敗しました</span>
-          <p className={styles.resultMessage}>{test.error.message}</p>
-          {failureGuidance(test.error.kind) !== undefined && (
-            <p className={styles.resultGuidance}>
-              {failureGuidance(test.error.kind)}
-            </p>
-          )}
-        </div>
+        <Alert variant="destructive">
+          <XCircleIcon aria-hidden="true" />
+          <AlertTitle>接続に失敗しました</AlertTitle>
+          <AlertDescription>
+            <p>{test.error.message}</p>
+            {failureGuidance(test.error.kind) !== undefined && (
+              <p className="text-muted-foreground">
+                {failureGuidance(test.error.kind)}
+              </p>
+            )}
+          </AlertDescription>
+        </Alert>
       )}
     </div>
   )

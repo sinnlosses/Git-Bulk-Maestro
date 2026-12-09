@@ -4,8 +4,44 @@ import {
   isBranchCreationTarget,
   repositoryPath,
 } from "@git-bulk-maestro/core"
-import Link from "next/link"
-import styles from "./BranchCreatePage.module.css"
+import {
+  GitBranchIcon,
+  InfoIcon,
+  Loader2Icon,
+  RotateCwIcon,
+  XCircleIcon,
+} from "lucide-react"
+import type { ReactNode } from "react"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { PageHeader } from "../../layouts/PageHeader"
+import { PreconditionNotice } from "../../layouts/PreconditionNotice"
+import { PreviousRunPanel } from "../../layouts/PreviousRunPanel"
 import {
   BRANCH_CREATE_OPERATION_LABEL,
   BRANCH_NAME_MODE_OPTIONS,
@@ -15,8 +51,6 @@ import {
   DATETIME_FORMAT_OPTIONS,
   isDateFormat,
   isDateTimeFormat,
-  type PreviousRunResultRow,
-  type PreviousRunState,
 } from "./hooks/useBranchCreatePage"
 
 export interface PresentationalBranchCreatePageProps {
@@ -37,14 +71,17 @@ const MODE_LABEL: Readonly<Record<BranchNameMode, string>> = {
   individual: "個別入力",
 }
 
+function isBranchNameMode(value: string): value is BranchNameMode {
+  return (BRANCH_NAME_MODE_OPTIONS as readonly string[]).includes(value)
+}
+
 function TargetBadge({ target }: { target: boolean }) {
-  return (
-    <span
-      className={styles.targetBadge}
-      data-variant={target ? "target" : "excluded"}
-    >
-      {target ? "対象" : "対象外"}
-    </span>
+  return target ? (
+    <Badge>対象</Badge>
+  ) : (
+    <Badge variant="outline" className="text-muted-foreground">
+      対象外
+    </Badge>
   )
 }
 
@@ -63,44 +100,52 @@ function PreviewRow({
 
   if (outcome.status === "rejected") {
     return (
-      <tr className={styles.rowFailed}>
-        <td className={styles.cellRepository}>{path}</td>
-        <td>-</td>
-        <td className={styles.cellFailure} title={outcome.reason}>
+      <TableRow>
+        <TableCell className="font-mono">{path}</TableCell>
+        <TableCell className="text-muted-foreground">-</TableCell>
+        <TableCell
+          className="max-w-xs truncate text-destructive"
+          title={outcome.reason}
+        >
           取得失敗: {outcome.reason}
-        </td>
-      </tr>
+        </TableCell>
+      </TableRow>
     )
   }
 
   const row = outcome.value
   return (
-    <tr>
-      <td className={styles.cellRepository}>{path}</td>
-      <td>
+    <TableRow>
+      <TableCell className="font-mono">{path}</TableCell>
+      <TableCell className="font-mono">
         {mode === "individual" ? (
-          <input
-            className={styles.individualInput}
+          <Input
+            className="h-8 min-w-48 bg-background font-mono"
             type="text"
             value={individualValue}
             onChange={(event) => onChangeIndividualValue(event.target.value)}
             placeholder="ブランチ名を入力"
+            aria-label="ブランチ名"
             autoComplete="off"
             spellCheck={false}
           />
-        ) : (
-          <span className={styles.cellNewName}>
-            {row.newBranchResolution.status === "resolved"
-              ? row.newBranchResolution.value
-              : "-"}
+        ) : row.newBranchResolution.status === "resolved" ? (
+          <span className="font-medium text-primary">
+            {row.newBranchResolution.value}
           </span>
+        ) : (
+          <span className="text-muted-foreground">-</span>
         )}
-      </td>
-      <td className={styles.cellStatus}>
-        {describeBranchPrecheck(row.precheck)}
-        <TargetBadge target={isBranchCreationTarget(row.precheck)} />
-      </td>
-    </tr>
+      </TableCell>
+      <TableCell>
+        <span className="inline-flex items-center gap-2">
+          <span className="text-muted-foreground">
+            {describeBranchPrecheck(row.precheck)}
+          </span>
+          <TargetBadge target={isBranchCreationTarget(row.precheck)} />
+        </span>
+      </TableCell>
+    </TableRow>
   )
 }
 
@@ -119,7 +164,7 @@ function PreviewSummary({
   }
 
   return (
-    <span className={styles.summary}>
+    <span className="text-xs text-muted-foreground">
       対象: {targetCount} 件 / 除外: {excludedCount} 件 / 取得失敗:{" "}
       {failedCount} 件
     </span>
@@ -133,43 +178,55 @@ function PreviewSection({ state }: { state: ReadyState }) {
   switch (preview.status) {
     case "idle":
       return (
-        <p className={styles.notice}>
+        <p className="text-sm text-muted-foreground">
           「プレビューを作成」を押すと、対象リポジトリと作られるブランチ名の一覧を表示します。
         </p>
       )
     case "loading":
-      return <p className={styles.notice}>取得中…</p>
+      return (
+        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          <Loader2Icon className="size-4 animate-spin" aria-hidden="true" />
+          取得中…
+        </p>
+      )
     case "error":
       return (
-        <div className={styles.panel} data-variant="failure">
-          <span className={styles.panelTitle}>
-            プレビューの取得に失敗しました
-          </span>
-          <p className={styles.panelMessage}>{preview.message}</p>
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            onClick={state.buildPreview}
-          >
-            ↻ 再試行
-          </button>
-        </div>
+        <Alert variant="destructive">
+          <XCircleIcon aria-hidden="true" />
+          <AlertTitle>プレビューの取得に失敗しました</AlertTitle>
+          <AlertDescription>
+            <p>{preview.message}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-2"
+              onClick={state.buildPreview}
+            >
+              <RotateCwIcon aria-hidden="true" />
+              再試行
+            </Button>
+          </AlertDescription>
+        </Alert>
       )
     case "empty":
-      return <p className={styles.notice}>リポジトリがありません。</p>
+      return (
+        <p className="text-sm text-muted-foreground">
+          リポジトリがありません。
+        </p>
+      )
     case "ready":
       return (
-        <>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>リポジトリ</th>
-                  <th>作成されるブランチ</th>
-                  <th>事前チェック</th>
-                </tr>
-              </thead>
-              <tbody>
+        <div className="flex flex-col gap-3">
+          <div className="rounded-md border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>リポジトリ</TableHead>
+                  <TableHead>作成されるブランチ</TableHead>
+                  <TableHead>事前チェック</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {preview.report.outcomes.map((outcome) => (
                   <PreviewRow
                     key={repositoryPath(outcome.repository)}
@@ -185,274 +242,248 @@ function PreviewSection({ state }: { state: ReadyState }) {
                     }
                   />
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-          <div className={styles.toolbar}>
+          <div className="flex flex-wrap items-center gap-2.5">
             <PreviewSummary outcomes={preview.report.outcomes} />
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              onClick={state.buildPreview}
-            >
-              ↻ プレビューを作り直す
-            </button>
-            <button
-              type="button"
-              className={styles.primaryButton}
-              onClick={state.execute}
-              disabled={!state.canExecute}
-            >
-              ブランチを作成({state.targetCount} 件)
-            </button>
+            <div className="ml-auto flex flex-wrap gap-2.5">
+              <Button variant="outline" onClick={state.buildPreview}>
+                <RotateCwIcon aria-hidden="true" />
+                プレビューを作り直す
+              </Button>
+              <Button onClick={state.execute} disabled={!state.canExecute}>
+                <GitBranchIcon aria-hidden="true" />
+                ブランチを作成({state.targetCount} 件)
+              </Button>
+            </div>
           </div>
           {state.executeNotice !== undefined && (
-            <p className={styles.notice}>{state.executeNotice}</p>
+            <p className="text-right text-sm text-muted-foreground">
+              {state.executeNotice}
+            </p>
           )}
-        </>
+        </div>
       )
   }
 }
 
+function FieldLabel({
+  htmlFor,
+  children,
+  hint,
+}: {
+  htmlFor?: string
+  children: ReactNode
+  hint?: string
+}) {
+  return (
+    <Label htmlFor={htmlFor} className="gap-1.5">
+      {children}
+      {hint !== undefined && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <InfoIcon
+              className="size-3.5 text-muted-foreground"
+              aria-label={hint}
+            />
+          </TooltipTrigger>
+          <TooltipContent className="max-w-xs">{hint}</TooltipContent>
+        </Tooltip>
+      )}
+    </Label>
+  )
+}
+
 function BranchCreateForm({ state }: { state: ReadyState }) {
   return (
-    <form className={styles.form} onSubmit={(event) => event.preventDefault()}>
-      <label className={styles.field} htmlFor="branch-create-source">
-        <span
-          className={styles.label}
-          title="このブランチの最新コミットから新しいブランチを作ります。元ブランチがないリポジトリでは作成されません"
+    <Card className="gap-0 py-0 shadow-none">
+      <CardContent className="p-5">
+        <form
+          className="flex flex-col gap-5"
+          onSubmit={(event) => event.preventDefault()}
         >
-          元ブランチ
-        </span>
-        <input
-          id="branch-create-source"
-          className={styles.input}
-          type="text"
-          value={state.source}
-          onChange={(event) => state.setSource(event.target.value)}
-          placeholder="例: main"
-          autoComplete="off"
-          spellCheck={false}
-        />
-      </label>
-
-      <fieldset className={styles.field}>
-        <legend className={styles.label}>ブランチ名の決め方</legend>
-        <div className={styles.radioRow}>
-          {BRANCH_NAME_MODE_OPTIONS.map((option) => (
-            <label key={option} className={styles.radioOption}>
-              <input
-                type="radio"
-                name="branch-name-mode"
-                value={option}
-                checked={state.mode === option}
-                onChange={() => state.setMode(option)}
-              />
-              {MODE_LABEL[option]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      {state.mode === "pattern" ? (
-        <>
-          <label className={styles.field} htmlFor="branch-create-pattern">
-            <span className={styles.label}>ブランチ名パターン</span>
-            <input
-              id="branch-create-pattern"
-              className={styles.input}
+          <div className="flex max-w-md flex-col gap-2">
+            <FieldLabel
+              htmlFor="branch-create-source"
+              hint="このブランチの最新コミットから新しいブランチを作ります。元ブランチがないリポジトリでは作成されません"
+            >
+              元ブランチ
+            </FieldLabel>
+            <Input
+              id="branch-create-source"
               type="text"
-              value={state.pattern}
-              onChange={(event) => state.setPattern(event.target.value)}
-              placeholder="例: release/{date}"
+              className="bg-background font-mono"
+              value={state.source}
+              onChange={(event) => state.setSource(event.target.value)}
+              placeholder="例: main"
               autoComplete="off"
               spellCheck={false}
             />
-          </label>
-
-          <div className={styles.placeholderPanel}>
-            <span className={styles.placeholderPanelLabel}>
-              使えるプレースホルダ
-            </span>
-            <ul className={styles.placeholderList}>
-              {PLACEHOLDERS.map((placeholder) => (
-                <li key={placeholder.name}>
-                  <code>{placeholder.name}</code> — {placeholder.description}
-                </li>
-              ))}
-            </ul>
           </div>
 
-          <div className={styles.formatRow}>
-            <label className={styles.field} htmlFor="branch-create-date-format">
-              <span className={styles.label}>{"{date} の書式"}</span>
-              <select
-                id="branch-create-date-format"
-                className={styles.select}
-                value={state.dateFormat}
-                onChange={(event) => {
-                  const { value } = event.target
-                  if (isDateFormat(value)) state.setDateFormat(value)
-                }}
-              >
-                {DATE_FORMAT_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label
-              className={styles.field}
-              htmlFor="branch-create-datetime-format"
+          <fieldset className="flex flex-col">
+            <legend className="mb-2.5 text-sm font-medium">
+              ブランチ名の決め方
+            </legend>
+            <RadioGroup
+              className="flex gap-6"
+              value={state.mode}
+              onValueChange={(value) => {
+                if (isBranchNameMode(value)) state.setMode(value)
+              }}
             >
-              <span className={styles.label}>{"{datetime} の書式"}</span>
-              <select
-                id="branch-create-datetime-format"
-                className={styles.select}
-                value={state.datetimeFormat}
-                onChange={(event) => {
-                  const { value } = event.target
-                  if (isDateTimeFormat(value)) state.setDatetimeFormat(value)
-                }}
-              >
-                {DATETIME_FORMAT_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </>
-      ) : (
-        <p className={styles.notice}>
-          プレビューを作成すると、一覧の行ごとにブランチ名の入力欄が表示されます。
-        </p>
-      )}
+              {BRANCH_NAME_MODE_OPTIONS.map((option) => (
+                <div key={option} className="flex items-center gap-2">
+                  <RadioGroupItem
+                    value={option}
+                    id={`branch-name-mode-${option}`}
+                  />
+                  <Label htmlFor={`branch-name-mode-${option}`}>
+                    {MODE_LABEL[option]}
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </fieldset>
 
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.primaryButton}
-          onClick={state.buildPreview}
-          disabled={!state.canBuildPreview}
-        >
-          {state.preview.status === "loading" ? "取得中…" : "プレビューを作成"}
-        </button>
-      </div>
-    </form>
-  )
-}
+          {state.mode === "pattern" ? (
+            <>
+              <div className="flex max-w-md flex-col gap-2">
+                <FieldLabel htmlFor="branch-create-pattern">
+                  ブランチ名パターン
+                </FieldLabel>
+                <Input
+                  id="branch-create-pattern"
+                  type="text"
+                  className="bg-background font-mono"
+                  value={state.pattern}
+                  onChange={(event) => state.setPattern(event.target.value)}
+                  placeholder="例: release/{date}"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              </div>
 
-function PreviousRunResultItem({ row }: { row: PreviousRunResultRow }) {
-  return (
-    <li
-      className={styles.previousRunRow}
-      data-variant={row.succeeded ? "ok" : "failed"}
-    >
-      <span className={styles.previousRunRowPath}>{row.repository}</span>
-      {row.succeeded ? (
-        <span className={styles.previousRunRowDetail}>
-          {row.artifactUrl === undefined ? (
-            row.artifactName
+              <div className="flex flex-col gap-1.5 rounded-md border bg-background p-3.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  使えるプレースホルダ
+                </span>
+                <ul className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
+                  {PLACEHOLDERS.map((placeholder) => (
+                    <li key={placeholder.name}>
+                      <code className="rounded bg-muted px-1 py-0.5 font-mono text-primary">
+                        {placeholder.name}
+                      </code>{" "}
+                      <span className="text-muted-foreground">
+                        {placeholder.description}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex flex-wrap gap-5">
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="branch-create-date-format">
+                    {"{date} の書式"}
+                  </Label>
+                  <Select
+                    value={state.dateFormat}
+                    onValueChange={(value) => {
+                      if (isDateFormat(value)) state.setDateFormat(value)
+                    }}
+                  >
+                    <SelectTrigger
+                      id="branch-create-date-format"
+                      className="w-48 bg-background font-mono"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DATE_FORMAT_OPTIONS.map((option) => (
+                        <SelectItem
+                          key={option}
+                          value={option}
+                          className="font-mono"
+                        >
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="branch-create-datetime-format">
+                    {"{datetime} の書式"}
+                  </Label>
+                  <Select
+                    value={state.datetimeFormat}
+                    onValueChange={(value) => {
+                      if (isDateTimeFormat(value))
+                        state.setDatetimeFormat(value)
+                    }}
+                  >
+                    <SelectTrigger
+                      id="branch-create-datetime-format"
+                      className="w-48 bg-background font-mono"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DATETIME_FORMAT_OPTIONS.map((option) => (
+                        <SelectItem
+                          key={option}
+                          value={option}
+                          className="font-mono"
+                        >
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </>
           ) : (
-            <a
-              className={styles.externalLink}
-              href={row.artifactUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {row.artifactName}
-            </a>
+            <p className="text-sm text-muted-foreground">
+              プレビューを作成すると、一覧の行ごとにブランチ名の入力欄が表示されます。
+            </p>
           )}
-        </span>
-      ) : (
-        <span className={styles.previousRunRowDetail} title={row.reason}>
-          {row.reason}
-        </span>
-      )}
-    </li>
-  )
-}
 
-function PreviousRunPanel({
-  previousRun,
-  exportHistory,
-}: {
-  previousRun: PreviousRunState
-  exportHistory: () => void
-}) {
-  return (
-    <div className={styles.previousRunPanel}>
-      {previousRun.status === "available" ? (
-        <>
-          <div className={styles.previousRunHead}>
-            <span className={styles.previousRunTitle}>前回の実行</span>
-            <span className={styles.previousRunWhen}>
-              {previousRun.startedAt.toLocaleString()}
-            </span>
+          <div>
+            <Button
+              type="button"
+              onClick={state.buildPreview}
+              disabled={!state.canBuildPreview}
+            >
+              {state.preview.status === "loading" && (
+                <Loader2Icon className="animate-spin" aria-hidden="true" />
+              )}
+              {state.preview.status === "loading"
+                ? "取得中…"
+                : "プレビューを作成"}
+            </Button>
           </div>
-          <p className={styles.summary}>
-            対象 {previousRun.targetCount} 件 / 成功{" "}
-            {previousRun.succeededCount} 件 / 失敗 {previousRun.failedCount} 件
-          </p>
-          <details>
-            <summary className={styles.previousRunToggle}>
-              リポジトリごとの結果を見る
-            </summary>
-            <ul className={styles.previousRunRows}>
-              {previousRun.rows.map((row) => (
-                <PreviousRunResultItem key={row.repository} row={row} />
-              ))}
-            </ul>
-          </details>
-        </>
-      ) : (
-        <p className={styles.notice}>
-          直近30日以内にこの画面で実行した記録はありません。
-        </p>
-      )}
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.secondaryButton}
-          onClick={exportHistory}
-        >
-          実行履歴を JSON で書き出す
-        </button>
-      </div>
-    </div>
+        </form>
+      </CardContent>
+    </Card>
   )
 }
 
 function BranchCreateBody({ state }: { state: BranchCreatePageState }) {
   switch (state.status) {
     case "connection-required":
-      return (
-        <p className={styles.notice}>
-          接続設定がありません。
-          <Link href="/connection" className={styles.noticeLink}>
-            接続設定
-          </Link>
-          から設定してください。
-        </p>
-      )
     case "namespace-required":
-      return (
-        <p className={styles.notice}>
-          対象の Namespace
-          が未選択です。画面上部のヘッダーから選択してください。
-        </p>
-      )
+      return <PreconditionNotice status={state.status} />
     case "ready":
       return (
         <>
-          <div className={styles.toolbar}>
-            <span className={styles.namespaceLabel}>
+          <div>
+            <Badge variant="outline" className="font-mono">
               {state.namespace.label}
-            </span>
+            </Badge>
           </div>
           <BranchCreateForm state={state} />
           <PreviewSection state={state} />
@@ -469,15 +500,11 @@ export function PresentationalBranchCreatePage({
   state,
 }: PresentationalBranchCreatePageProps) {
   return (
-    <div className={styles.page}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>{BRANCH_CREATE_OPERATION_LABEL}</h1>
-        <p className={styles.lead}>
-          元ブランチの最新コミットから、選択中の Namespace
-          のリポジトリにブランチを一括で作成する。プレビューで対象と名前を確かめてから
-          実行し、進行状況とリポジトリごとの結果は画面の隅に出る(実行中も他の画面へ移動できる)。
-        </p>
-      </div>
+    <div className="flex max-w-5xl flex-col gap-5">
+      <PageHeader
+        title={BRANCH_CREATE_OPERATION_LABEL}
+        lead="元ブランチの最新コミットから、選択中の Namespace のリポジトリにブランチを一括で作成する。プレビューで対象と名前を確かめてから実行し、進行状況とリポジトリごとの結果は画面の隅に出る(実行中も他の画面へ移動できる)。"
+      />
 
       <BranchCreateBody state={state} />
     </div>

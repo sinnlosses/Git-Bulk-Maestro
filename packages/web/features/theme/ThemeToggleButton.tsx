@@ -1,7 +1,8 @@
 "use client"
 
+import { MoonIcon, SunIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { useTheme } from "./ThemeProvider"
-import styles from "./ThemeToggleButton.module.css"
 
 export function ThemeToggleButton() {
   const { theme, toggleTheme } = useTheme()
@@ -9,14 +10,18 @@ export function ThemeToggleButton() {
     theme === "dark" ? "ライトテーマに切り替え" : "ダークテーマに切り替え"
 
   return (
-    <button
-      type="button"
-      className={styles.button}
+    <Button
+      variant="ghost"
+      size="icon-sm"
       onClick={toggleTheme}
       title={nextLabel}
       aria-label={nextLabel}
     >
-      <span aria-hidden="true">{theme === "dark" ? "☾" : "☀"}</span>
-    </button>
+      {theme === "dark" ? (
+        <MoonIcon aria-hidden="true" />
+      ) : (
+        <SunIcon aria-hidden="true" />
+      )}
+    </Button>
   )
 }

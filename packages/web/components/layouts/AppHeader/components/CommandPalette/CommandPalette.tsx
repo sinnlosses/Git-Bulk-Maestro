@@ -1,121 +1,61 @@
 "use client"
 
-import { useEffect, useRef } from "react"
-import styles from "./CommandPalette.module.css"
+import { CornerDownLeftIcon } from "lucide-react"
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
 import type { UseCommandPaletteResult } from "./hooks/useCommandPalette"
 
 export interface CommandPaletteProps {
   palette: UseCommandPaletteResult
 }
 
+/**
+ * 候補の絞り込みと ↑↓ / ↵ の操作は cmdk に任せる。ここは `groups` を描くだけ。
+ */
 export function CommandPalette({ palette }: CommandPaletteProps) {
-  const {
-    open,
-    closePalette,
-    query,
-    setQuery,
-    groups,
-    activeIndex,
-    setActiveIndex,
-    totalCount,
-    onKeyDown,
-  } = palette
-
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    if (open) inputRef.current?.focus()
-  }, [open])
-
-  if (!open) return null
-
-  let flatIndex = -1
+  const { open, setOpen, groups } = palette
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: 背景クリックで閉じるための領域。キーボードからは Escape(onKeyDown)が同じ役割を果たす
-    // biome-ignore lint/a11y/useKeyWithClickEvents: 同上
-    <div className={styles.overlay} onClick={closePalette}>
-      <div
-        className={styles.panel}
-        role="dialog"
-        aria-modal="true"
-        aria-label="コマンドパレット"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={onKeyDown}
-      >
-        <div className={styles.inputRow}>
-          <span className={styles.inputIcon} aria-hidden="true">
-            ⌕
-          </span>
-          <input
-            ref={inputRef}
-            className={styles.input}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="画面・操作を検索…"
-          />
-          <button
-            type="button"
-            className={styles.escKey}
-            onClick={closePalette}
-          >
-            esc
-          </button>
-        </div>
-
-        <div className={styles.list}>
-          {groups.map((group) => (
-            <div key={group.label}>
-              <div className={styles.groupLabel}>{group.label}</div>
-              {group.items.map((item) => {
-                flatIndex += 1
-                const index = flatIndex
-                const active = index === activeIndex
-                return (
-                  <button
-                    type="button"
-                    key={item.key}
-                    className={
-                      active
-                        ? `${styles.item} ${styles.itemActive}`
-                        : styles.item
-                    }
-                    onClick={item.run}
-                    onMouseMove={() => setActiveIndex(index)}
-                  >
-                    <span className={styles.itemIcon} aria-hidden="true">
-                      {item.icon}
-                    </span>
-                    <span className={styles.itemTitle}>{item.title}</span>
-                    <span className={styles.itemMeta}>{item.meta}</span>
-                    <span className={styles.itemEnter} aria-hidden="true">
-                      ↵
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          ))}
-          {totalCount === 0 && (
-            <div className={styles.empty}>
-              「{query}」に一致する項目はありません
-            </div>
-          )}
-        </div>
-
-        <div className={styles.footer}>
-          <span className={styles.footerHint}>
-            <span className={styles.kbd}>↑↓</span>移動
-          </span>
-          <span className={styles.footerHint}>
-            <span className={styles.kbd}>↵</span>実行
-          </span>
-          <span className={styles.footerHint}>
-            <span className={styles.kbd}>esc</span>閉じる
-          </span>
-          <span className={styles.footerCount}>{totalCount} 件</span>
-        </div>
-      </div>
-    </div>
+    <CommandDialog
+      open={open}
+      onOpenChange={setOpen}
+      title="コマンドパレット"
+      description="画面・操作を検索して開く"
+    >
+      <CommandInput placeholder="画面・操作を検索…" />
+      <CommandList>
+        <CommandEmpty>一致する項目はありません</CommandEmpty>
+        {groups.map((group) => (
+          <CommandGroup key={group.label} heading={group.label}>
+            {group.items.map((item) => {
+              const Icon = item.icon
+              return (
+                <CommandItem
+                  key={item.key}
+                  value={`${item.title} ${item.meta}`}
+                  onSelect={item.run}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>{item.title}</span>
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {item.meta}
+                  </span>
+                  <CornerDownLeftIcon
+                    className="text-muted-foreground opacity-0 in-data-[selected=true]:opacity-100"
+                    aria-hidden="true"
+                  />
+                </CommandItem>
+              )
+            })}
+          </CommandGroup>
+        ))}
+      </CommandList>
+    </CommandDialog>
   )
 }

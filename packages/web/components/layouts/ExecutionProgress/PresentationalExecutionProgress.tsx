@@ -1,4 +1,11 @@
-import styles from "./ExecutionProgress.module.css"
+import {
+  CheckCircle2Icon,
+  RotateCwIcon,
+  XCircleIcon,
+  XIcon,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import type {
   ExecutionProgressState,
   ExecutionResultRow,
@@ -10,15 +17,26 @@ export interface PresentationalExecutionProgressProps {
 
 function ResultRow({ row }: { row: ExecutionResultRow }) {
   return (
-    <li className={styles.row} data-variant={row.succeeded ? "ok" : "failed"}>
-      <span className={styles.rowPath}>{row.path}</span>
+    <li className="flex items-start gap-2 py-1 text-xs">
       {row.succeeded ? (
-        <span className={styles.rowDetail}>
+        <CheckCircle2Icon
+          className="mt-px size-3.5 flex-none text-success"
+          aria-label="成功"
+        />
+      ) : (
+        <XCircleIcon
+          className="mt-px size-3.5 flex-none text-destructive"
+          aria-label="失敗"
+        />
+      )}
+      <span className="min-w-0 flex-1 truncate font-mono">{row.path}</span>
+      {row.succeeded ? (
+        <span className="max-w-[45%] truncate text-muted-foreground">
           {row.artifactUrl === undefined ? (
             row.artifactName
           ) : (
             <a
-              className={styles.rowLink}
+              className="text-primary underline-offset-4 hover:underline"
               href={row.artifactUrl}
               target="_blank"
               rel="noreferrer"
@@ -28,7 +46,10 @@ function ResultRow({ row }: { row: ExecutionResultRow }) {
           )}
         </span>
       ) : (
-        <span className={styles.rowDetail} title={row.reason}>
+        <span
+          className="max-w-[45%] truncate text-destructive"
+          title={row.reason}
+        >
           {row.reason}
         </span>
       )}
@@ -46,19 +67,21 @@ function RunningPanel({
 
   return (
     <>
-      <div className={styles.head}>
-        <span className={styles.title}>{state.operationLabel} を実行中</span>
-        <span className={styles.count}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold">
+          {state.operationLabel} を実行中
+        </span>
+        <span className="font-mono text-xs text-muted-foreground">
           {state.completed} / {state.total} 件
         </span>
       </div>
-      <div className={styles.bar}>
-        <div className={styles.barFill} style={{ width: `${percent}%` }} />
-      </div>
+      <Progress value={percent} aria-label="進捗" />
       {state.failed > 0 && (
-        <p className={styles.message}>失敗 {state.failed} 件(実行は続行中)</p>
+        <p className="text-xs text-destructive">
+          失敗 {state.failed} 件(実行は続行中)
+        </p>
       )}
-      <p className={styles.message}>
+      <p className="text-xs text-muted-foreground">
         他の画面へ移動しても実行は続きます。タブを閉じる・再読み込みすると実行は中断され、
         途中経過は復元できません。
       </p>
@@ -73,37 +96,40 @@ function FinishedPanel({
 }) {
   return (
     <>
-      <div className={styles.head}>
-        <span className={styles.title}>{state.operationLabel} が完了</span>
-        <button
-          type="button"
-          className={styles.closeButton}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold">
+          {state.operationLabel} が完了
+        </span>
+        <Button
+          variant="ghost"
+          size="icon-xs"
           onClick={state.dismiss}
           aria-label="実行結果を閉じる"
         >
-          ✕
-        </button>
+          <XIcon aria-hidden="true" />
+        </Button>
       </div>
-      <p className={styles.summary}>
-        成功 {state.succeeded} 件 / 失敗 {state.failed} 件
+      <p className="text-xs">
+        <span className="text-success">成功 {state.succeeded} 件</span>
+        <span className="text-muted-foreground"> / </span>
+        <span className={state.failed > 0 ? "text-destructive" : undefined}>
+          失敗 {state.failed} 件
+        </span>
       </p>
-      <ul className={styles.rows}>
+      <ul className="max-h-56 divide-y overflow-y-auto rounded-md border bg-muted px-2.5">
         {state.rows.map((row) => (
           <ResultRow key={row.path} row={row} />
         ))}
       </ul>
       {state.notice !== undefined && (
-        <p className={styles.message}>{state.notice}</p>
+        <p className="text-xs text-muted-foreground">{state.notice}</p>
       )}
       {state.canRetryFailed && (
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.retryButton}
-            onClick={state.retryFailed}
-          >
-            ↻ 失敗分のみ再実行({state.failed} 件)
-          </button>
+        <div className="flex justify-end">
+          <Button variant="outline" size="sm" onClick={state.retryFailed}>
+            <RotateCwIcon aria-hidden="true" />
+            失敗分のみ再実行({state.failed} 件)
+          </Button>
         </div>
       )}
     </>
@@ -117,7 +143,7 @@ export function PresentationalExecutionProgress({
 
   return (
     <section
-      className={styles.panel}
+      className="fixed inset-x-3 bottom-3 z-40 flex flex-col gap-2.5 rounded-lg border border-muted-foreground/60 bg-popover p-3.5 text-popover-foreground shadow-lg sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-96"
       aria-label="実行の進行状況"
       aria-live="polite"
     >
