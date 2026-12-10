@@ -214,8 +214,8 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 
 ## タスク番号を書かない
 
-コード・ドキュメントにタスク番号(`develop/tasks.json` の `id`。`T-` + 3桁の連番)を書かない。
-変更の経緯は `develop/tasks.json` と `docs/history/` 側に持たせ、コードやドキュメントには
+コード・ドキュメントにタスク番号(Beads に登録したタスクの ID と、旧運用の `T-` + 3桁の連番)を書かない。
+変更の経緯は Beads のタスクと `docs/history/` 側に持たせ、コードやドキュメントには
 「現在どうなっているか」と「なぜそうなっているか」だけを書く。
 
 タスク番号はアーカイブされると意味を失う一方、コード側の記述は残り続けるため、参照先が消えた

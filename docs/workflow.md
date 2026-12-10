@@ -1,9 +1,8 @@
 # 進捗管理の詳細(このプロジェクト固有の部分)
 
-`develop/tasks.json` / `develop/progress.md` / `develop/direction.md` でタスクを管理する運用の
-**ルール本体(フィールド定義、`summary`・`difficulty`・`loopable` の基準、evidence の書き方、
-アーカイブのトリガーと手順)は、ユーザー単位スキル `task-workflow` の `WORKFLOW.md` が正典**
-(`~/.claude/skills/task-workflow/WORKFLOW.md`)。このファイルには、その運用のうち
+タスクは Beads(`.beads`)に置き、`tw` コマンドで扱う。設定は `.tw/config.toml`。
+**ルール本体(本文の枠、`difficulty`・`loopable` の基準、結果の書き方、マージ)は
+`task-model` スキルの `WORKFLOW.md` が正典**。このファイルには、その運用のうち
 **このプロジェクトでしか成り立たないこと**だけを書く。
 
 ## コミットメッセージ
@@ -18,7 +17,7 @@
 現在の `main` にある「プロジェクトのガワを作成」と、要件定義の2コミットがこれに当たる。
 
 **このファイル自身もタスクIDを書かない**(`docs/coding-standards.md`「タスク番号を書かない」)。
-どのタスクが何件あるかは `develop/tasks.json` と `develop/progress.md`「次にやること」を見る。
+どのタスクが何件あるかは `tw status`(または `/list-tasks`)で見る。
 
 ## ブランチ運用
 
@@ -33,13 +32,8 @@
 
 ## 現在の状態
 
-- `develop/tasks.json`: 縦1本(接続設定 → Namespace の選択 → ダッシュボード → タグ作成 →
-  実行基盤 → 履歴)のタスクを登録済み。すべて `todo` で、`done` は0件
-- `docs/history/`: `direction.md` のみ。`tasks-archive.md` と `progress-archive.md` は
-  アーカイブのトリガーを引いたときに作る(`done` が0件なので、まだ作らない)
-- **依存の起点になる2件(`PlatformAdapter` の型定義と API クライアントの選定)が `loopable: "N"`**。
-  `/loop` から回した `/next-task` はこれを選ばないので、ユーザーがいるセッションで
-  `/next-task` を直接呼ぶか、会話の中で進める。この2件が終わるまで `/loop` は空回りする
+- タスクの保存先は Beads。`develop/`(`tasks.json`・`progress.md`・`direction.md`)による旧運用は廃止した
+- 旧運用で完了したタスクと指示メモは `docs/history/`(`tasks.md`・`progress.md`・`direction.md`)に残る
 
 ## 要件定義の記録の行き先
 

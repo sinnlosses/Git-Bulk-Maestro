@@ -60,8 +60,7 @@ pnpm は依存のビルドスクリプトを既定で実行せず、**未解決�
 - 整形コマンド: `pnpm format`
 - ブランチ: 作業ブランチを切る
 
-`develop/tasks.json`・`develop/progress.md`・`develop/direction.md` で管理する。
-ルールの正典は `task-workflow` スキル、プロジェクト固有の値は [docs/workflow.md](docs/workflow.md)。
-ユーザーからの指示は `develop/direction.md` に溜め、`/plan-tasks` でタスク化してから
-`/next-task` で進める。**コードとドキュメントにタスクIDを書かない**(理由は
+タスクは Beads(`.beads`。git の管理外)に置き、`tw` コマンドで扱う。設定は `.tw/config.toml`。
+ルールの正典は `task-model` スキル、プロジェクト固有の値は [docs/workflow.md](docs/workflow.md)。
+ユーザーからの指示は `/plan-tasks` でタスク化してから `/next-task` で進める。**コードとドキュメントにタスクIDを書かない**(理由は
 [docs/coding-standards.md](docs/coding-standards.md)「タスク番号を書かない」)。
