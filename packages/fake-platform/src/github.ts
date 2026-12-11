@@ -233,11 +233,15 @@ const DEFAULT_PER_PAGE = 30
 const MAX_PER_PAGE = 100
 
 /** `page`・`per_page` で切り出し、GitHub と同じ形の `Link` ヘッダを付ける。 */
-function paginate(request: FakeRequest, items: readonly unknown[]) {
-  const perPage = Math.min(
+function perPageOf(request: FakeRequest): number {
+  return Math.min(
     positiveInteger(request.query.get("per_page"), DEFAULT_PER_PAGE),
     MAX_PER_PAGE,
   )
+}
+
+function paginate(request: FakeRequest, items: readonly unknown[]) {
+  const perPage = perPageOf(request)
   const page = positiveInteger(request.query.get("page"), 1)
   const lastPage = Math.max(1, Math.ceil(items.length / perPage))
 
@@ -434,7 +438,10 @@ function compare(
       ahead_by: ahead.length,
       behind_by: behind.length,
       total_commits: ahead.length,
-      commits: ahead.map((commit) => commitJson(urls, commit)),
+      // 実 API は `per_page` で1ページ目だけを返し、`total_commits` は全件の数。
+      commits: ahead
+        .slice(0, perPageOf(request))
+        .map((commit) => commitJson(urls, commit)),
       files: [],
     },
   }

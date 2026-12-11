@@ -9,6 +9,7 @@ import {
   findLatestGithubCiRun,
   startGithubCiRun,
 } from "../github/ciRuns"
+import { compareGithubRefs } from "../github/compare"
 import { verifyGithubConnection } from "../github/connection"
 import { listGithubNamespaces } from "../github/namespaces"
 import { listGithubRepositories } from "../github/repositories"
@@ -29,6 +30,7 @@ import {
   findLatestGitlabCiRun,
   startGitlabCiRun,
 } from "../gitlab/ciRuns"
+import { compareGitlabRefs } from "../gitlab/compare"
 import { verifyGitlabConnection } from "../gitlab/connection"
 import { listGitlabNamespaces } from "../gitlab/namespaces"
 import { listGitlabRepositories } from "../gitlab/repositories"
@@ -62,6 +64,7 @@ export function createPlatformAdapter(
   | "createChangeRequest"
   | "findOpenChangeRequest"
   | "hasCommitsAhead"
+  | "compareRefs"
   | "setDefaultBranch"
   | "startCiRun"
   | "findLatestCiRun"
@@ -91,6 +94,8 @@ export function createPlatformAdapter(
           findOpenGithubChangeRequest(connection, repository, source, target),
         hasCommitsAhead: (repository, source, target) =>
           hasGithubCommitsAhead(connection, repository, source, target),
+        compareRefs: (repository, base, head) =>
+          compareGithubRefs(connection, repository, base, head),
         setDefaultBranch: (repository, name) =>
           setGithubDefaultBranch(connection, repository, name),
         startCiRun: (repository, request) =>
@@ -121,6 +126,8 @@ export function createPlatformAdapter(
           findOpenGitlabChangeRequest(connection, repository, source, target),
         hasCommitsAhead: (repository, source, target) =>
           hasGitlabCommitsAhead(connection, repository, source, target),
+        compareRefs: (repository, base, head) =>
+          compareGitlabRefs(connection, repository, base, head),
         setDefaultBranch: (repository, name) =>
           setGitlabDefaultBranch(connection, repository, name),
         startCiRun: (repository, request) =>

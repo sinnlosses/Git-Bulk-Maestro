@@ -4,6 +4,7 @@ import type {
   CiInput,
   CiRun,
   CiRunStart,
+  Comparison,
   Namespace,
   RepositoryRef,
   RepositorySummary,
@@ -145,6 +146,16 @@ export interface PlatformAdapter {
     source: string,
     target: string,
   ) => Promise<boolean>
+  /**
+   * `base` から `head` までのコミット(`head` にあって `base` に無いもの)を、数・一覧・比較の
+   * ページのリンクで返す。ref の有無は確かめない(無ければ失敗として返る)。一覧は比較の API が
+   * 1回で返す範囲に限り、超えた分は `Comparison.total` にだけ数える。
+   */
+  compareRefs: (
+    repository: RepositoryRef,
+    base: string,
+    head: string,
+  ) => Promise<Comparison>
   /**
    * CI を `ref` で開始する。ブランチとワークフローの存在は確かめない(事前チェックの役目で、
    * 無ければ開始の失敗として返る)。

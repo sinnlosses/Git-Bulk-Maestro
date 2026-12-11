@@ -54,6 +54,27 @@ export {
   isDefaultBranchTarget,
 } from "./domain/defaultBranch"
 export type {
+  DiffRow,
+  RefResolution,
+  RefSpec,
+  RefSpecParseResult,
+  ResolveRefContext,
+} from "./domain/diff"
+export {
+  computeDiffRow,
+  describeDiffStatus,
+  describeRefSpec,
+  isDiffChanged,
+  parseRefSpec,
+  resolveRef,
+} from "./domain/diff"
+export type { DiffMarkdownOptions } from "./domain/diffReport"
+export {
+  buildDiffCsv,
+  buildDiffMarkdown,
+  shortSha,
+} from "./domain/diffReport"
+export type {
   DateFormat,
   DateTimeFormat,
   PatternFormats,
@@ -65,6 +86,7 @@ export {
   KNOWN_PLACEHOLDER_NAMES,
   latestReleaseTag,
   parsePattern,
+  previousReleaseTag,
   resolvePattern,
 } from "./domain/pattern"
 export type {
@@ -85,6 +107,8 @@ export type {
   CiRun,
   CiRunStart,
   CiRunStatus,
+  CommitSummary,
+  Comparison,
   CreateTagRequest,
   DefaultBranchChange,
   Namespace,
@@ -126,6 +150,7 @@ export {
   startGithubCiRun,
   toGithubCiRunStatus,
 } from "./github/ciRuns"
+export { compareGithubRefs } from "./github/compare"
 export { verifyGithubConnection } from "./github/connection"
 export { listGithubNamespaces } from "./github/namespaces"
 export { listGithubRepositories } from "./github/repositories"
@@ -148,6 +173,7 @@ export {
   startGitlabCiRun,
   toGitlabCiRunStatus,
 } from "./gitlab/ciRuns"
+export { compareGitlabRefs } from "./gitlab/compare"
 export { verifyGitlabConnection } from "./gitlab/connection"
 export { listGitlabNamespaces } from "./gitlab/namespaces"
 export { listGitlabRepositories } from "./gitlab/repositories"

@@ -78,18 +78,27 @@ function compareSemver(a: Semver, b: Semver): number {
  * 該当するタグが1つも無ければ `undefined`(呼び出し元が「自動採番できません」に変換する)。
  */
 export function latestReleaseTag(tags: readonly Tag[]): Tag | undefined {
-  let latest: { tag: Tag; version: Semver } | undefined
+  return releaseTagsDescending(tags)[0]
+}
+
+/**
+ * `latestReleaseTag()` と同じ基準で2番目に大きいタグ。対象のタグが1つ以下なら `undefined`。
+ * 「前回のリリース」を指す `@previous-tag` の解決に使う。
+ */
+export function previousReleaseTag(tags: readonly Tag[]): Tag | undefined {
+  return releaseTagsDescending(tags)[1]
+}
+
+// semver として解釈でき、プレリリースでないタグを、大きい順に並べる。同じ版は入力の順を保つ。
+function releaseTagsDescending(tags: readonly Tag[]): Tag[] {
+  const releases: { tag: Tag; version: Semver }[] = []
   for (const tag of tags) {
     const parsed = parseSemver(tag.name)
     if (parsed === undefined || parsed.isPrerelease) continue
-    if (
-      latest === undefined ||
-      compareSemver(parsed.version, latest.version) > 0
-    ) {
-      latest = { tag, version: parsed.version }
-    }
+    releases.push({ tag, version: parsed.version })
   }
-  return latest?.tag
+  releases.sort((a, b) => compareSemver(b.version, a.version))
+  return releases.map((release) => release.tag)
 }
 
 function latestReleaseVersion(tags: readonly Tag[]): Semver | undefined {

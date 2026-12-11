@@ -147,3 +147,54 @@ export async function previewChangeRequests(
     page.getByRole("button", { name: `${targets} 件に変更リクエストを作成` }),
   ).toBeVisible()
 }
+
+export type DiffRefChoice =
+  | "@default"
+  | "@latest-tag"
+  | "@previous-tag"
+  | { name: string }
+
+export function diffReportRegion(page: Page): Locator {
+  return page.getByRole("region", { name: "差分レポート" })
+}
+
+export async function chooseDiffRef(
+  page: Page,
+  side: "比較元" | "比較先",
+  choice: DiffRefChoice,
+): Promise<void> {
+  const group = page.getByRole("radiogroup", { name: `${side}の種類` })
+  if (typeof choice === "string") {
+    await group.getByRole("radio", { name: new RegExp(choice) }).check()
+    return
+  }
+  await group.getByRole("radio", { name: /名前を指定/ }).check()
+  await page.getByLabel(`${side}のブランチ名またはタグ名`).fill(choice.name)
+}
+
+/**
+ * 比較元と比較先を選んでレポートを作り、表が出るのを待つ。指定しない側は既定
+ * (比較元 `@latest-tag`・比較先 `@default`)のまま。結果が出ている状態で呼ばない
+ * (入力を変えると結果が消えるので、変えた直後なら表が消えてから出るのを待てる)。
+ */
+export async function buildDiffReport(
+  page: Page,
+  options: { base?: DiffRefChoice; head?: DiffRefChoice } = {},
+): Promise<void> {
+  if (options.base !== undefined) {
+    await chooseDiffRef(page, "比較元", options.base)
+  }
+  if (options.head !== undefined) {
+    await chooseDiffRef(page, "比較先", options.head)
+  }
+  await page.getByRole("button", { name: "レポートを作成" }).click()
+  await expect(
+    diffReportRegion(page).getByRole("columnheader", { name: "リポジトリ" }),
+  ).toBeVisible()
+}
+
+/**
+ * 既定の指定(`@latest-tag` → `@default`)で作ったときの、`acme-platform` の12リポジトリの内訳。
+ * 種データから数えた値で、差分あり・差分なし・比較できない(タグが無い、または semver のタグが無い)。
+ */
+export const DIFF_DEFAULT_COUNTS = ["9", "1", "2"] as const

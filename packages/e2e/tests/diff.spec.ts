@@ -1,0 +1,265 @@
+import { readFile } from "node:fs/promises"
+import { shortSha } from "@git-bulk-maestro/core"
+import { expect, test } from "../src/fixtures"
+import {
+  buildDiffReport,
+  chooseNamespace,
+  closeSelectionPanel,
+  DIFF_DEFAULT_COUNTS,
+  diffReportRegion,
+  openSelectionPanel,
+  repositoryRow,
+} from "../src/steps"
+import { adapterFor, TARGETS } from "../src/targets"
+
+test.use({ connected: true })
+
+const ref = (name: string) => ({ namespace: "acme-platform", name })
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/diff")
+})
+
+test("見出しとナビの項目が出て、作る前は案内を出す", async ({ page }) => {
+  await expect(
+    page.getByRole("heading", { level: 1, name: "差分レポート" }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "差分レポート", exact: true }),
+  ).toHaveAttribute("href", "/diff")
+  await expect(diffReportRegion(page)).toContainText("まだレポートがありません")
+})
+
+test("既定の指定で、未リリースの変更・差分なし・比較できないリポジトリを出す", async ({
+  page,
+  target,
+}) => {
+  await buildDiffReport(page)
+
+  const region = diffReportRegion(page)
+  await expect(region.getByRole("definition")).toHaveText([
+    ...DIFF_DEFAULT_COUNTS,
+  ])
+
+  const changed = repositoryRow(page, "billing-api")
+  await expect(changed).toContainText("v1.1.0 → main")
+  await expect(changed).toContainText("3")
+  await expect(changed).toContainText("差分あり")
+  await expect(changed.getByRole("link")).toHaveAttribute(
+    "href",
+    new RegExp(TARGETS[target].compareLinkPath),
+  )
+
+  await expect(repositoryRow(page, "auth-service")).toContainText("差分なし")
+  await expect(repositoryRow(page, "inventory-api")).toContainText(
+    "比較できない(タグがありません)",
+  )
+  await expect(repositoryRow(page, "mobile-bff")).toContainText(
+    "v0.8.0 → develop",
+  )
+})
+
+test("行を開くと、コミットの短い SHA・1行目・作者が出る", async ({
+  page,
+  target,
+}) => {
+  const comparison = await adapterFor(target).compareRefs(
+    ref("billing-api"),
+    "v1.1.0",
+    "main",
+  )
+  await buildDiffReport(page)
+
+  const region = diffReportRegion(page)
+  await expect(region).not.toContainText("Change 6")
+  await region
+    .getByRole("button", { name: "acme-platform/billing-api のコミットを開く" })
+    .click()
+
+  for (const commit of comparison.commits) {
+    await expect(region).toContainText(shortSha(commit.sha))
+    await expect(region).toContainText(commit.title)
+  }
+  await expect(region).toContainText("Demo User")
+
+  await region
+    .getByRole("button", {
+      name: "acme-platform/billing-api のコミットを閉じる",
+    })
+    .click()
+  await expect(region).not.toContainText("Change 6")
+})
+
+test("「差分ありだけを表示」で、差分なしと比較できない行が消える", async ({
+  page,
+}) => {
+  await buildDiffReport(page)
+  const region = diffReportRegion(page)
+
+  await region.getByRole("checkbox", { name: "差分ありだけを表示" }).check()
+  await expect(repositoryRow(page, "billing-api")).toBeVisible()
+  await expect(repositoryRow(page, "auth-service")).toHaveCount(0)
+  await expect(repositoryRow(page, "inventory-api")).toHaveCount(0)
+
+  await region.getByRole("checkbox", { name: "差分ありだけを表示" }).uncheck()
+  await expect(repositoryRow(page, "auth-service")).toBeVisible()
+})
+
+test("比較元を @previous-tag、比較先を @latest-tag にして作り直せる", async ({
+  page,
+}) => {
+  await buildDiffReport(page, { base: "@previous-tag", head: "@latest-tag" })
+
+  const region = diffReportRegion(page)
+  await expect(region.getByRole("definition")).toHaveText(["3", "0", "9"])
+  const released = repositoryRow(page, "billing-api")
+  await expect(released).toContainText("v1.0.0 → v1.1.0")
+  await expect(released).toContainText("2")
+  await expect(repositoryRow(page, "feature-flags")).toContainText(
+    "比較できない(タグが1つしかありません)",
+  )
+})
+
+test("名前の指定は、ブランチ名もタグ名も使え、無い名前は比較できない結果になる", async ({
+  page,
+}) => {
+  const build = page.getByRole("button", { name: "レポートを作成" })
+
+  await page
+    .getByRole("radiogroup", { name: "比較先の種類" })
+    .getByRole("radio", { name: /名前を指定/ })
+    .check()
+  await expect(page.getByText("名前を入力してください")).toBeVisible()
+  await expect(build).toBeDisabled()
+
+  await buildDiffReport(page, {
+    base: "@default",
+    head: { name: "release/2026-08" },
+  })
+  const region = diffReportRegion(page)
+  await expect(repositoryRow(page, "web-console")).toContainText(
+    "main → release/2026-08",
+  )
+  await expect(repositoryRow(page, "admin-portal")).toContainText("2")
+  await expect(repositoryRow(page, "inventory-api")).toContainText(
+    "比較できない(ref がありません: release/2026-08)",
+  )
+  await expect(region.getByRole("definition")).toHaveText(["3", "0", "9"])
+
+  await buildDiffReport(page, { base: { name: "v1.0.0" }, head: "@default" })
+  await expect(repositoryRow(page, "billing-api")).toContainText(
+    "v1.0.0 → main",
+  )
+  await expect(repositoryRow(page, "billing-api")).toContainText("5")
+})
+
+test("Markdown をクリップボードへコピーできる", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await buildDiffReport(page)
+
+  await page.getByRole("button", { name: "Markdown をコピー" }).click()
+  await expect(
+    page.getByRole("status").filter({ hasText: "コピーしました" }),
+  ).toBeVisible()
+
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).toContain("# 差分レポート")
+  expect(copied).toContain("比較: `@latest-tag` → `@default`")
+  expect(copied).toContain("## acme-platform/billing-api")
+  expect(copied).toContain("- acme-platform/inventory-api: 比較できない")
+})
+
+test("Markdown と CSV をダウンロードできる", async ({ page, target }) => {
+  const comparison = await adapterFor(target).compareRefs(
+    ref("billing-api"),
+    "v1.1.0",
+    "main",
+  )
+  await buildDiffReport(page)
+
+  const [markdownDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Markdown をダウンロード" }).click(),
+  ])
+  expect(markdownDownload.suggestedFilename()).toBe("gbm-diff.md")
+  const markdown = await readFile(await markdownDownload.path(), "utf8")
+  expect(markdown).toContain("## acme-platform/billing-api")
+  for (const commit of comparison.commits) {
+    expect(markdown).toContain(shortSha(commit.sha))
+  }
+
+  const [csvDownload] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "CSV をダウンロード" }).click(),
+  ])
+  expect(csvDownload.suggestedFilename()).toBe("gbm-diff.csv")
+  const csv = await readFile(await csvDownload.path(), "utf8")
+  expect(csv.startsWith("リポジトリ,比較元,比較先,SHA,作者,日時,1行目")).toBe(
+    true,
+  )
+  for (const commit of comparison.commits) {
+    expect(csv).toContain(
+      `acme-platform/billing-api,v1.1.0,main,${commit.sha},Demo User,`,
+    )
+  }
+})
+
+test("入力・選択・Namespace を変えると、結果が消える", async ({
+  page,
+  target,
+}) => {
+  const region = diffReportRegion(page)
+  const empty = region.getByText("まだレポートがありません")
+
+  await buildDiffReport(page)
+  await page
+    .getByRole("radiogroup", { name: "比較元の種類" })
+    .getByRole("radio", { name: /@previous-tag/ })
+    .check()
+  await expect(empty).toBeVisible()
+
+  await buildDiffReport(page)
+  const panel = await openSelectionPanel(page)
+  await panel.getByRole("checkbox", { name: /^billing-api / }).uncheck()
+  await closeSelectionPanel(page)
+  await expect(empty).toBeVisible()
+
+  await buildDiffReport(page)
+  await expect(
+    region.getByRole("button", { name: "選択外 1 件" }),
+  ).toBeVisible()
+  await expect(repositoryRow(page, "billing-api")).not.toContainText("差分あり")
+  await chooseNamespace(page, target, "acme-labs")
+  await expect(empty).toBeVisible()
+})
+
+test.describe("狭い画面", () => {
+  test.use({ viewport: { width: 390, height: 844 } })
+
+  test("結果と開いた行が、横にはみ出さない", async ({ page }) => {
+    await buildDiffReport(page)
+    await diffReportRegion(page)
+      .getByRole("button", {
+        name: "acme-platform/billing-api のコミットを開く",
+      })
+      .click()
+    await expect(page.getByText("Change 8")).toBeVisible()
+    await page.evaluate(() =>
+      Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((a) =>
+            Number.isFinite(a.effect?.getComputedTiming().endTime ?? 0),
+          )
+          .map((a) => a.finished),
+      ),
+    )
+
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
+})

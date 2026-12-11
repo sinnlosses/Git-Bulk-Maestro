@@ -1,5 +1,6 @@
 import {
   type Branch,
+  type Comparison,
   ConnectionError,
   createPlatformAdapter,
   latestReleaseTag,
@@ -598,6 +599,61 @@ describe("契約: 変更リクエスト", () => {
     )
 
     expect(ahead).toEqual({ ahead: true, reverse: false, behind: false })
+  })
+
+  it("compareRefs が、2点間のコミットの数・一覧・比較のページを返す", async () => {
+    const compared = sameOnAll(
+      await runOnEach(async (adapter) => {
+        const billing = ref("billing-api")
+        const toMain = await adapter.compareRefs(billing, "v1.1.0", "main")
+        const between = await adapter.compareRefs(billing, "v1.0.0", "v1.1.0")
+        const same = await adapter.compareRefs(billing, "main", "main")
+        const neutral = (comparison: Comparison) => ({
+          total: comparison.total,
+          commits: comparison.commits.map(({ webUrl: _, ...commit }) => commit),
+          hasWebUrl: comparison.webUrl !== undefined,
+        })
+        return {
+          toMain: neutral(toMain),
+          between: neutral(between),
+          same: neutral(same),
+          // webUrl はプラットフォームごとに形が違うので、比較のページを指すかだけを比べる。
+          linksToComparePage: [toMain.webUrl, between.webUrl].every((url) =>
+            /\/compare\//.test(url ?? ""),
+          ),
+          commitsHaveWebUrl: toMain.commits.every(
+            (commit) => commit.webUrl !== undefined,
+          ),
+        }
+      }),
+    )
+
+    expect(compared.toMain.total).toBe(3)
+    expect(compared.toMain.commits.map((commit) => commit.title)).toEqual([
+      "Change 6",
+      "Change 7",
+      "Change 8",
+    ])
+    expect(compared.toMain.commits[0]).toMatchObject({
+      author: "Demo User",
+      committedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+    })
+    expect(compared.between.total).toBe(2)
+    expect(compared.same).toEqual({ total: 0, commits: [], hasWebUrl: true })
+    expect(compared.linksToComparePage).toBe(true)
+    expect(compared.commitsHaveWebUrl).toBe(true)
+  })
+
+  it("compareRefs は ref が無いと ConnectionError で失敗する", async () => {
+    const failure = sameOnAll(
+      await runOnEach((adapter) =>
+        failureOf(() =>
+          adapter.compareRefs(ref("billing-api"), "v9.9.9", "main"),
+        ),
+      ),
+    )
+
+    expect(failure).toMatch(/^ConnectionError:/)
   })
 
   it("ソースかターゲットが無いリポジトリでは、ブランチを引けず比較も失敗する", async () => {

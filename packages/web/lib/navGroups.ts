@@ -1,6 +1,7 @@
 import { changeRequestLabel, type PlatformKind } from "@git-bulk-maestro/core"
 import {
   GitBranchIcon,
+  GitCompareIcon,
   GitPullRequestIcon,
   LayoutDashboardIcon,
   PlayIcon,
@@ -52,6 +53,17 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: ReplaceIcon,
       },
       { key: "ci-run", label: "CI 実行", href: "/ci", icon: PlayIcon },
+    ],
+  },
+  {
+    label: "確認",
+    items: [
+      {
+        key: "diff",
+        label: "差分レポート",
+        href: "/diff",
+        icon: GitCompareIcon,
+      },
     ],
   },
   {

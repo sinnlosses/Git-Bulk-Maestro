@@ -102,3 +102,27 @@ export interface CiRunStart {
    */
   webUrl: string | undefined
 }
+
+/** 比較の結果に含まれるコミット1件。 */
+export interface CommitSummary {
+  sha: string
+  /** コミットメッセージの1行目。 */
+  title: string
+  author: string
+  /** ISO 8601 の日時。 */
+  committedAt: string
+  /** プラットフォーム上のコミットのページ。取得できないことがある。 */
+  webUrl: string | undefined
+}
+
+/**
+ * 2点間の比較の結果。`commits` は比較の API が1回で返す範囲に限るため、超えた分は
+ * `commits.length < total` で表す。
+ */
+export interface Comparison {
+  /** 比較先にあって比較元に無いコミットの数。 */
+  total: number
+  commits: CommitSummary[]
+  /** プラットフォーム上の比較のページ。取得できないことがある。 */
+  webUrl: string | undefined
+}

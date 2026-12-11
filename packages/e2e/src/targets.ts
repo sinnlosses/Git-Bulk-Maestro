@@ -26,6 +26,8 @@ type Target = {
   ciTargets: number
   /** ブランチ `release/2026-08` で CI 実行のプレビューを作ったときの、対象の件数。 */
   ciReleaseTargets: number
+  /** 差分レポートの比較のページの URL に含まれる文字列。 */
+  compareLinkPath: string
 }
 
 export const TARGETS: Record<PlatformKind, Target> = {
@@ -43,6 +45,7 @@ export const TARGETS: Record<PlatformKind, Target> = {
     ciStartLinkPath: "/actions/workflows/ci.yml",
     ciTargets: 6,
     ciReleaseTargets: 1,
+    compareLinkPath: "/compare/",
   },
   gitlab: {
     platformRadio: /^GitLab/,
@@ -58,6 +61,7 @@ export const TARGETS: Record<PlatformKind, Target> = {
     ciStartLinkPath: "/-/pipelines/",
     ciTargets: 12,
     ciReleaseTargets: 3,
+    compareLinkPath: "/-/compare/",
   },
 }
 

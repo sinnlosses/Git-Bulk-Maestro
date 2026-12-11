@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { parsePattern, resolvePattern } from "./pattern"
+import {
+  latestReleaseTag,
+  parsePattern,
+  previousReleaseTag,
+  resolvePattern,
+} from "./pattern"
 import type { RepositoryRef, Tag } from "./types"
 
 const repo: RepositoryRef = { namespace: "acme", name: "widget" }
@@ -222,5 +227,31 @@ describe("parsePattern", () => {
       ok: false,
       reason: 'パターンの "{" が閉じていません(1文字目)',
     })
+  })
+})
+
+describe("previousReleaseTag", () => {
+  it("タグが3つあれば、並び順によらず2番目に大きいタグを返す", () => {
+    const tags = [tag("v1.2.0"), tag("v1.10.0"), tag("v1.9.0")]
+    expect(previousReleaseTag(tags)?.name).toBe("v1.9.0")
+    expect(previousReleaseTag([...tags].reverse())?.name).toBe("v1.9.0")
+    expect(latestReleaseTag(tags)?.name).toBe("v1.10.0")
+  })
+
+  it("タグが2つなら小さいほうを返す", () => {
+    expect(previousReleaseTag([tag("v1.0.0"), tag("v2.0.0")])?.name).toBe(
+      "v1.0.0",
+    )
+  })
+
+  it("タグが1つ・0個なら undefined", () => {
+    expect(previousReleaseTag([tag("v1.0.0")])).toBeUndefined()
+    expect(previousReleaseTag([])).toBeUndefined()
+  })
+
+  it("プレリリースと semver でないタグは数えない", () => {
+    const tags = [tag("v2.0.0-rc.1"), tag("nightly"), tag("v1.0.0")]
+    expect(previousReleaseTag(tags)).toBeUndefined()
+    expect(previousReleaseTag([...tags, tag("v0.9.0")])?.name).toBe("v0.9.0")
   })
 })

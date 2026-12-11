@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test"
 import { expect, test } from "../src/fixtures"
 import { FAKE_PLATFORM_ORIGIN } from "../src/origins"
 import {
+  buildDiffReport,
   closeSelectionPanel,
   confirmationDialog,
   openSelectionPanel,
@@ -213,6 +214,24 @@ const SCREENS: readonly Screen[] = [
     path: "/ci",
     target: "gitlab",
     prepare: (page) => executeCiScreen(page, "gitlab"),
+  },
+  {
+    name: "diff",
+    path: "/diff",
+    prepare: (page) => buildDiffReport(page),
+  },
+  {
+    name: "diff-expanded",
+    path: "/diff",
+    prepare: async (page) => {
+      await buildDiffReport(page)
+      await page
+        .getByRole("button", {
+          name: "acme-platform/billing-api のコミットを開く",
+        })
+        .click()
+      await expect(page.getByText("Change 8")).toBeVisible()
+    },
   },
   {
     name: "connection",
