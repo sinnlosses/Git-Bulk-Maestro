@@ -140,7 +140,8 @@ GitLab の重複の 400(`Branch already exists`・`Tag <名前> already exists`)
    `dist/index.mjs`)。GitHub 互換は `src/github.ts` の `handle()`、GitLab 互換は `src/gitlab.ts`
    の `handle()` に経路を足し、応答の欄を上の根拠の型から拾う
 3. `src/contract.test.ts` に、アダプタのメソッドを呼ぶシナリオを `runOnEach()` と `sameOnAll()`
-   で足す。失敗の経路も同じ形で分類を比べる
+   で足す。失敗の経路も同じ形で分類を比べる。`adapterFor()` は呼ばれたメソッドを記録するので、
+   足したメソッドをどのシナリオも呼ばないと、ファイルの最後の網羅の検査が失敗する
 4. ブラウザから送るヘッダや読ませる応答ヘッダが増えたら、`src/http.ts` の `ALLOWED_HEADERS`・
    `EXPOSED_HEADERS` に足す
 
@@ -184,6 +185,8 @@ project は `github` と `gitlab` で、同じシナリオを接続先を替え�
 - 接続先ごとに違う値(表示名・スコープ・失敗の理由)は `src/targets.ts` の `TARGETS` に足す。
   「GitHub のときだけ」の分岐をシナリオに書かない
 - 複数のシナリオが使う画面操作は `src/steps.ts` に置く
+- ナビのすべての項目の画面は、シナリオか `src/steps.ts` に `goto("<href>")` を持つ。
+  足し忘れは `packages/web/lib/navGroups.test.ts` が `href` を挙げて失敗する
 - 要素は役割と表示名(`getByRole`・`getByLabel`)で特定する。待機は固定の秒数ではなく、
   `expect` の再試行で表示の変化を待つ
 - 偽プラットフォームの状態は `adapterFor(target)` のアダプタで照会する
@@ -203,7 +206,8 @@ CI 実行のプレビューと実行後(GitHub・GitLab)・差分レポートの
 `packages/e2e/screenshots/<画面>-<配色>-<幅>x<高さ>.png`。ビューポートの高さを内容の高さまで
 広げてから撮るので、固定表示の実行バーが行に重ならない。
 
-画面を足すときは `SCREENS` に名前・パス・撮影前の準備を足す。撮影は目視用で、画素の比較はしない。
+画面を足すときは `SCREENS` に名前・パス・撮影前の準備を足す。ナビのすべての項目の `href` が
+`path` に載っていることは `packages/web/lib/navGroups.test.ts` が確かめる。撮影は目視用で、画素の比較はしない。
 
 ## 一括操作の追加手順
 
@@ -211,8 +215,10 @@ CI 実行のプレビューと実行後(GitHub・GitLab)・差分レポートの
 CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッド)を使うので、`core` を先に足す。
 書き込み操作は手順1で操作名を足した時点から手順7でナビの項目を足すまで `lib/navGroups.test.ts` が
 失敗するので、`pnpm check` は最後まで足してから通す。
-各手順の「漏れたとき」は、その手順を飛ばしたときに失敗する箇所。機械で検出しない手順は
-「検出なし」と書く。
+各手順の「漏れたとき」は、その手順を飛ばしたときに失敗する箇所。機械で検出せず
+レビューで見るものは、すべて「検出なし(書き方の規則。…)」と書く。書き方の規則は、判定を `core` に置く・
+ページのフックで `useBulkRead()` を使う・用語集に載せる・登録関数で `--yes` を渡す、など
+機械に載せていない決まりごと。
 
 ### 書き込み操作
 
@@ -233,7 +239,7 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
    事前チェックの結果の型・判定・対象にするか・短い文(`describeBranchPrecheck()` と同じ形。
    `switch` に `default` を置かない)を `packages/core/src/domain/` に置き、`src/index.ts` から
    export する
-   - 漏れたとき: 検出なし(CLI と Web が同じ判定を別々に書けてしまう。レビューで見る)
+   - 漏れたとき: 検出なし(書き方の規則。CLI と Web が同じ判定を別々に書けてしまう。レビューで見る)
 3. **アダプタのメソッド**: `packages/core/src/platform/adapter.ts` の `PlatformAdapter` にメソッドを
    足し、1件の実行が使うメソッドを `WriteAdapter` の `Pick` に足す。失敗の理由は、
    `packages/core/src/github/errors.ts`・`gitlab/errors.ts` の `toGithubCreateError()`・
@@ -257,7 +263,8 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
      足すと、GitHub と GitLab の実装の片方でも欠けた側が型エラー(TS2741)
 4. **偽プラットフォームと契約テスト**: 「偽プラットフォーム」の「エンドポイントを足す手順」に従う
    - 漏れたとき: 契約テストのシナリオを足していれば `src/contract.test.ts` が失敗する。シナリオ
-     自体の足し忘れは検出なし
+     自体の足し忘れは、ファイルの最後の「アダプタのメソッドの網羅」が、どのシナリオからも呼ばれて
+     いないメソッドの名前を挙げて失敗する(メソッドの一覧は `createPlatformAdapter()` の戻り値から取る)
 5. **CLI のコマンド**: `packages/cli/src/commands/<コマンド名>.ts` を足し、オプションの解釈と
    `BulkWriteDefinition`(プレビューの1行・対象の判定・1件の実行・表の列・`--json` の形)だけを書いて
    `runBulkWrite()` に渡す。action は `commandAction()` で包む。`commands/index.ts` の
@@ -281,10 +288,13 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
      操作名が「一括操作」の項目名に無い・操作名が重なる)
 8. **E2E と撮影**: 「シナリオの足し方」に従って `packages/e2e/tests/<画面>.spec.ts` を足し、
    「撮影の入口」に従って `SCREENS` に画面を足す
-   - 漏れたとき: 検出なし
+   - 漏れたとき: `lib/navGroups.test.ts` が、シナリオの移動(`goto("<href>")`)か `SCREENS` の場面
+     (`path: "<href>"`)が無いナビの項目の `href` を挙げて失敗する
 9. **文書**: `docs/requirements.md`「画面と CLI の対応」の状態の欄を更新し、新しい語と識別子を
    `docs/glossary.md` に載せる
-   - 漏れたとき: 検出なし
+   - 漏れたとき: 対応表は `lib/navGroups.test.ts` が、Web の欄がその `href` だけの行が無い・
+     状態が「実装済み」でないナビの項目の `href` を挙げて失敗する。用語集の足し忘れは
+     検出なし(書き方の規則。レビューで見る)
 
 #### 危険操作を足すとき
 
@@ -296,13 +306,13 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
   伝える1文(`caution`)を書く。ダイアログに出す変更の内容(`現在 → 新しい値`)は、同じファイルの
   `describeWriteChange()` の `switch` に `case` を足して返す
   - 漏れたとき: 種別の足し忘れは `WRITE_OPERATION_CONFIRMATIONS`・`describeWriteChange()` が型
-    エラー。確認を `undefined` にしたままにすると、確認なしで実行できる(検出なし。レビューで見る)
+    エラー。確認を `undefined` にしたままにすると、確認なしで実行できる(検出なし(書き方の規則。レビューで見る))
 - **CLI(手順5)**: `BulkWriteDefinition` の `kind` に種別を渡す。`runBulkWrite()` が、定義のある
   種別で `--yes` が無ければプレビューだけを出して実行せず、標準エラーに `--yes` が要ることを
   伝えて終了コード 1 で返る。`--dry-run` は確認の前に返るので `--yes` なしで使える。コマンドに
   `--yes` のオプションを足し、`BulkWriteParams.yes` に渡す
   - 漏れたとき: `kind` の欠けは型エラー(TS2741)。登録関数で `--yes` を `yes` に渡し忘れると、
-    常に実行されない(検出なし。`pnpm fake` に対して `--yes` 付きで打って確かめる)
+    常に実行されない(検出なし(書き方の規則。`pnpm fake` に対して `--yes` 付きで打って確かめる))
 - **Web(手順6)**: 確認は `features/execution` の `ExecutionProvider` の `beginRun()` が1か所で
   挟む。実行の開始(`startWriteRun()`)と失敗分のみの再実行(`retryFailed()`)は同じ `beginRun()` を
   通るので、どちらも同じ確認になる。確認の待ちに入ると `confirmation-required` が返り、
@@ -318,7 +328,7 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
 
 1. **判定の規則と表示語**: 1リポジトリぶんの読み取りの結果の型と計算、状態の短い文を
    `packages/core/src/domain/` に置き、`src/index.ts` から export する
-   - 漏れたとき: 検出なし
+   - 漏れたとき: 検出なし(書き方の規則。レビューで見る)
 2. **アダプタのメソッド**: 書き込み操作の手順3と同じ。`create-adapter.ts` の `Pick` に足す
    - 漏れたとき: GitHub と GitLab の実装の片方でも欠けた側が型エラー(TS2741)
 3. **偽プラットフォームと契約テスト**: 書き込み操作の手順4と同じ。アダプタが呼ぶ SDK の経路を
@@ -342,11 +352,11 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
    全画面で共有するので、ページのフックで取得しない。状態の表示は、「状態 → 色の種類」の表を持つ
    部品を `components/layouts/` に置いて `StatusPill` で描く(色と形を部品に写さない)。
    プラットフォーム上のページへのリンクは `ExternalLink` で描く(`target="_blank"` を手書きしない)
-   - 漏れたとき: 検出なし
+   - 漏れたとき: 検出なし(書き方の規則。レビューで見る)
 6. **ルートとナビ**: 「ナビゲーションの追加手順」に従う
    - 漏れたとき: `lib/navGroups.test.ts` が失敗する(リンク先の画面が無い・画面がナビに無い)
 7. **E2E と撮影**・**文書**: 書き込み操作の手順8・9と同じ
-   - 漏れたとき: 検出なし
+   - 漏れたとき: 書き込み操作の手順8・9と同じ
 
 ## 決まった要件
 

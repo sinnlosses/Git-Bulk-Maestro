@@ -36,11 +36,33 @@ afterAll(async () => {
   await platform.close()
 })
 
+const calledMethods = new Map<PlatformKind, Set<string>>(
+  PLATFORMS.map((kind) => [kind, new Set<string>()]),
+)
+
+function methodNamesOf(adapter: Adapter): string[] {
+  return Object.entries(adapter)
+    .filter(([, value]) => typeof value === "function")
+    .map(([name]) => name)
+}
+
+/** 呼ばれたメソッドの名前をプラットフォームごとに記録するアダプタを返す。 */
 function adapterFor(kind: PlatformKind, token = platform.token): Adapter {
-  return createPlatformAdapter({
+  const adapter = createPlatformAdapter({
     endpoint: { kind, baseUrl: platform.baseUrlOf(kind) },
     token,
   })
+  const recorded: Record<string, unknown> = { ...adapter }
+  for (const name of methodNamesOf(adapter)) {
+    const method = (adapter as unknown as Record<string, unknown>)[name] as (
+      ...args: unknown[]
+    ) => unknown
+    recorded[name] = (...args: unknown[]) => {
+      calledMethods.get(kind)?.add(name)
+      return method(...args)
+    }
+  }
+  return recorded as Adapter
 }
 
 interface PlatformResult<T> {
@@ -1046,5 +1068,26 @@ describe("契約: 想定内の「無い」の確認", () => {
 
     expect(consoleSpies.error.mock.calls).toEqual([])
     expect(consoleSpies.warn.mock.calls).toEqual([])
+  })
+})
+
+// ファイルの最後(すべてのシナリオのあと)に置く。
+describe("契約: アダプタのメソッドの網羅", () => {
+  it("アダプタのすべてのメソッドを、どれかのシナリオが両プラットフォームで呼んでいる", () => {
+    const methods = methodNamesOf(
+      createPlatformAdapter({
+        endpoint: { kind: "github", baseUrl: platform.baseUrlOf("github") },
+        token: platform.token,
+      }),
+    )
+    expect(methods.length).toBeGreaterThan(0)
+    for (const kind of PLATFORMS) {
+      const called = calledMethods.get(kind) ?? new Set<string>()
+      const notCalled = methods.filter((name) => !called.has(name))
+      expect(
+        notCalled,
+        `${kind} で、どのシナリオからも呼ばれていないメソッド`,
+      ).toEqual([])
+    }
   })
 })

@@ -5,6 +5,7 @@ import { displayNavLabel, NAV_GROUPS, navItemOf } from "./navGroups"
 interface FileSystem {
   existsSync: (path: URL) => boolean
   readdirSync: (path: URL) => string[]
+  readFileSync: (path: URL, encoding: "utf8") => string
 }
 
 // Web の型の環境は Node の型を持たない(`tsconfig.json` の `lib` と `@types`)。テストの中だけ
@@ -21,6 +22,26 @@ function pageFileOf(href: string): URL {
 }
 
 const navItems = NAV_GROUPS.flatMap((group) => group.items)
+
+const REPOSITORY_ROOT = new URL("../../../", import.meta.url)
+
+function readRepositoryFile(fs: FileSystem, path: string): string {
+  return fs.readFileSync(new URL(path, REPOSITORY_ROOT), "utf8")
+}
+
+/** 「画面と CLI の対応」の表のうち、Web の欄がその href だけの行の Web の状態。 */
+function webStatesOf(requirements: string, href: string): string[] {
+  const section = requirements
+    .split(/^## /m)
+    .find((part) => part.startsWith("画面と CLI の対応"))
+  const cellsOfRows = (section ?? "")
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .map((line) => line.split("|").map((cell) => cell.trim()))
+  return cellsOfRows
+    .filter((cells) => cells[3] === `\`${href}\``)
+    .map((cells) => cells[4] ?? "")
+}
 
 describe("NAV_GROUPS", () => {
   it("項目のリンク先には、すべて app の下に画面がある", async () => {
@@ -46,6 +67,48 @@ describe("NAV_GROUPS", () => {
     ]
 
     expect(routes.filter((route) => !hrefs.has(route))).toEqual([])
+  })
+
+  it("項目のリンク先には、すべて E2E のシナリオの移動がある", async () => {
+    const fs = await loadFileSystem()
+    const testsDirectory = new URL("packages/e2e/tests/", REPOSITORY_ROOT)
+    const sources = [
+      ...fs
+        .readdirSync(testsDirectory)
+        .map((name) => fs.readFileSync(new URL(name, testsDirectory), "utf8")),
+      readRepositoryFile(fs, "packages/e2e/src/steps.ts"),
+    ].join("\n")
+
+    const missing = navItems
+      .map((item) => item.href)
+      .filter((href) => !sources.includes(`goto("${href}")`))
+
+    expect(missing).toEqual([])
+  })
+
+  it("項目のリンク先には、すべて撮影の場面がある", async () => {
+    const fs = await loadFileSystem()
+    const screens = readRepositoryFile(fs, "packages/e2e/shots/screens.spec.ts")
+
+    const missing = navItems
+      .map((item) => item.href)
+      .filter((href) => !screens.includes(`path: "${href}"`))
+
+    expect(missing).toEqual([])
+  })
+
+  it("項目のリンク先は、すべて要件の対応表に実装済みとして載っている", async () => {
+    const fs = await loadFileSystem()
+    const requirements = readRepositoryFile(fs, "docs/requirements.md")
+
+    const notImplemented = navItems
+      .map((item) => item.href)
+      .filter((href) => {
+        const states = webStatesOf(requirements, href)
+        return states.length === 0 || states.some((s) => s !== "実装済み")
+      })
+
+    expect(notImplemented).toEqual([])
   })
 
   it("書き込み操作の名前は、すべて「一括操作」の項目名と一致する", () => {
