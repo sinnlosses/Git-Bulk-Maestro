@@ -1,7 +1,7 @@
-import { Gitlab } from "@gitbeaker/rest"
 import type { Comparison, RepositoryRef } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
+import { gitlabClient } from "./client"
 import { toGitlabConnectionError } from "./errors"
 
 /**
@@ -14,14 +14,11 @@ export async function compareGitlabRefs(
   base: string,
   head: string,
 ): Promise<Comparison> {
-  const comparison = await new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  }).Repositories.compare(repositoryPath(repository), base, head).catch(
-    (error) => {
+  const comparison = await gitlabClient(connection)
+    .Repositories.compare(repositoryPath(repository), base, head)
+    .catch((error) => {
       throw toGitlabConnectionError(error)
-    },
-  )
+    })
 
   // 応答の型は Record<string, unknown> を継承していて、欄の型が絞られない場合がある。
   const commits = (comparison.commits ?? []).map((commit) => ({

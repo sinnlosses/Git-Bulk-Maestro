@@ -1,8 +1,9 @@
-import { Octokit } from "@octokit/rest"
+import type { Octokit } from "@octokit/rest"
 import type { CreateTagRequest, RepositoryRef, Tag } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import type { BulkReport } from "../utils/bulk"
 import { runBulk } from "../utils/bulk"
+import { githubClient } from "./client"
 import { toGithubConnectionError, toGithubCreateError } from "./errors"
 import { repositoryUrl, treeUrl } from "./links"
 
@@ -15,10 +16,7 @@ export async function listGithubTags(
   connection: Connection,
   repository: RepositoryRef,
 ): Promise<Tag[]> {
-  const client = new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
+  const client = githubClient(connection)
 
   const [tags, url] = await Promise.all([
     client.rest.repos.listTags({
@@ -51,10 +49,7 @@ export async function hasGithubCommitsSince(
   tag: Tag,
   ref: string,
 ): Promise<boolean> {
-  const client = new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
+  const client = githubClient(connection)
 
   const comparison = await client.rest.repos
     .compareCommits({
@@ -140,10 +135,7 @@ export async function createGithubTag(
   name: string,
   ref: string,
 ): Promise<Tag> {
-  const client = new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
+  const client = githubClient(connection)
 
   return performCreateGithubTag(client, repository, name, ref)
 }
@@ -157,10 +149,7 @@ export async function createGithubTags(
   ref: string,
   requests: readonly CreateTagRequest[],
 ): Promise<BulkReport<Tag>> {
-  const client = new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
+  const client = githubClient(connection)
 
   // runBulk() の operation は RepositoryRef しか受け取らないため、依頼ごとのタグ名を
   // ここで名前引きできるようにしておく。

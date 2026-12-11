@@ -1,4 +1,3 @@
-import { Octokit } from "@octokit/rest"
 import type {
   CiRun,
   CiRunStart,
@@ -6,14 +5,8 @@ import type {
   RepositoryRef,
 } from "../domain/types"
 import type { Connection, StartCiRunInput } from "../platform/adapter"
+import { githubClient } from "./client"
 import { toGithubCiStartError, toGithubConnectionError } from "./errors"
-
-function client(connection: Connection): Octokit {
-  return new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
-}
 
 const COMPLETED_CONCLUSIONS: ReadonlyMap<string, CiRunStatus> = new Map([
   ["success", "succeeded"],
@@ -62,7 +55,7 @@ export async function startGithubCiRun(
   if (workflow === undefined) {
     throw new Error("ワークフローを指定してください")
   }
-  const octokit = client(connection)
+  const octokit = githubClient(connection)
   await octokit.rest.actions
     .createWorkflowDispatch({
       owner: repository.namespace,
@@ -94,7 +87,7 @@ export async function findLatestGithubCiRun(
   repository: RepositoryRef,
   ref: string,
 ): Promise<CiRun | undefined> {
-  const runs = await client(connection)
+  const runs = await githubClient(connection)
     .rest.actions.listWorkflowRunsForRepo({
       owner: repository.namespace,
       repo: repository.name,
@@ -119,7 +112,7 @@ export async function findGithubWorkflow(
   repository: RepositoryRef,
   workflow: string,
 ): Promise<boolean> {
-  return client(connection)
+  return githubClient(connection)
     .rest.actions.getWorkflow({
       owner: repository.namespace,
       repo: repository.name,

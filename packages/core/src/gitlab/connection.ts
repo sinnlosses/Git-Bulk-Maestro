@@ -1,5 +1,6 @@
-import { Gitlab } from "@gitbeaker/rest"
+import type { Gitlab } from "@gitbeaker/rest"
 import type { Connection, ConnectionIdentity } from "../platform/adapter"
+import { gitlabClient } from "./client"
 import { toGitlabConnectionError } from "./errors"
 
 /**
@@ -9,10 +10,7 @@ import { toGitlabConnectionError } from "./errors"
 export async function verifyGitlabConnection(
   connection: Connection,
 ): Promise<ConnectionIdentity> {
-  const client = new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
+  const client = gitlabClient(connection)
 
   const user = await client.Users.showCurrentUser().catch((error) => {
     throw toGitlabConnectionError(error)

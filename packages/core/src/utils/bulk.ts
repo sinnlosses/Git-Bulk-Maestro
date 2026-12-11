@@ -1,6 +1,7 @@
 import type { RepositoryRef } from "../domain/types"
+import { forEachConcurrently } from "./concurrency"
 
-const DEFAULT_CONCURRENCY = 8
+export const DEFAULT_CONCURRENCY = 8
 
 /** リポジトリ1件に対する操作の結果。失敗しても例外にせず、結果として持ち回る。 */
 export type BulkOutcome<T> =
@@ -40,15 +41,11 @@ export async function runBulk<T>(
   const slots: (BulkOutcome<T> | undefined)[] = repositories.map(
     () => undefined,
   )
-  let nextIndex = 0
 
-  async function worker(): Promise<void> {
-    for (;;) {
-      const index = nextIndex
-      nextIndex += 1
-      const repository = repositories[index]
-      if (repository === undefined) return
-
+  await forEachConcurrently(
+    repositories,
+    concurrency,
+    async (repository, index) => {
       let outcome: BulkOutcome<T>
       try {
         outcome = {
@@ -62,11 +59,8 @@ export async function runBulk<T>(
 
       slots[index] = outcome
       options.onOutcome?.(outcome)
-    }
-  }
-
-  const workerCount = Math.min(concurrency, repositories.length)
-  await Promise.all(Array.from({ length: workerCount }, () => worker()))
+    },
+  )
 
   const outcomes = slots.filter(
     (outcome): outcome is BulkOutcome<T> => outcome !== undefined,

@@ -1,6 +1,6 @@
-import { Gitlab } from "@gitbeaker/rest"
 import type { Namespace } from "../domain/types"
 import type { Connection } from "../platform/adapter"
+import { gitlabClient } from "./client"
 import { toGitlabConnectionError } from "./errors"
 
 /**
@@ -10,10 +10,7 @@ import { toGitlabConnectionError } from "./errors"
 export async function listGitlabNamespaces(
   connection: Connection,
 ): Promise<Namespace[]> {
-  const client = new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
+  const client = gitlabClient(connection)
 
   // GET /namespaces は所属グループと自分の個人 namespace を1回で返す。サブグループも
   // full_path に親を連結した形で平坦に含まれるので、`Groups.allSubgroups()` のような

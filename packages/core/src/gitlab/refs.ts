@@ -1,20 +1,13 @@
-import { Gitlab } from "@gitbeaker/rest"
 import type { Branch, RefList, RepositoryRef, Tag } from "../domain/types"
 import { REF_LIST_LIMIT, repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
+import { gitlabClient } from "./client"
 import { toGitlabConnectionError } from "./errors"
 import { treeUrl, webUrlOf } from "./links"
 
 const PER_PAGE = 100
 // 上限を1件超えるかを見分けるのに要るページ数(1,001 件目まで届く最小のページ数)。
 const MAX_PAGES = Math.ceil((REF_LIST_LIMIT + 1) / PER_PAGE)
-
-function client(connection: Connection): InstanceType<typeof Gitlab> {
-  return new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
-}
 
 function limit<T extends Branch | Tag>(items: T[]): RefList<T> {
   return {
@@ -28,7 +21,7 @@ export async function listGitlabBranches(
   connection: Connection,
   repository: RepositoryRef,
 ): Promise<RefList<Branch>> {
-  const gitlab = client(connection)
+  const gitlab = gitlabClient(connection)
   const projectId = repositoryPath(repository)
   try {
     const [project, branches] = await Promise.all([
@@ -59,7 +52,7 @@ export async function listAllGitlabTags(
   connection: Connection,
   repository: RepositoryRef,
 ): Promise<RefList<Tag>> {
-  const gitlab = client(connection)
+  const gitlab = gitlabClient(connection)
   const projectId = repositoryPath(repository)
   try {
     const [project, tags] = await Promise.all([

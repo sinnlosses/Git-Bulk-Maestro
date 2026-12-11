@@ -1,7 +1,8 @@
-import { GitbeakerRequestError, Gitlab } from "@gitbeaker/rest"
+import { GitbeakerRequestError } from "@gitbeaker/rest"
 import type { Branch, RepositoryRef } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
+import { gitlabClient } from "./client"
 import { toGitlabConnectionError, toGitlabCreateError } from "./errors"
 
 function statusOf(error: unknown): number | undefined {
@@ -16,13 +17,6 @@ function webUrlOf(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined
 }
 
-function client(connection: Connection): InstanceType<typeof Gitlab> {
-  return new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
-}
-
 /**
  * 名前を指定してブランチを1件引く。存在しなければ `undefined`。それ以外の失敗は
  * `ConnectionError` を投げる。
@@ -33,7 +27,7 @@ export async function findGitlabBranch(
   name: string,
 ): Promise<Branch | undefined> {
   try {
-    const branch = await client(connection).Branches.show(
+    const branch = await gitlabClient(connection).Branches.show(
       repositoryPath(repository),
       name,
     )
@@ -60,7 +54,7 @@ export async function createGitlabBranch(
   name: string,
   source: string,
 ): Promise<Branch> {
-  const gitlab = client(connection)
+  const gitlab = gitlabClient(connection)
   const projectId = repositoryPath(repository)
 
   // Branches.create() は ref にコミット SHA やタグも受け付けるため、元が「ブランチ」で

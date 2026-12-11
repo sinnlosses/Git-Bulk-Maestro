@@ -1,6 +1,6 @@
-import { Octokit } from "@octokit/rest"
 import type { RepositoryRef } from "../domain/types"
 import type { Connection } from "../platform/adapter"
+import { githubClient } from "./client"
 import { toGithubCreateError } from "./errors"
 
 /**
@@ -14,10 +14,7 @@ export async function setGithubDefaultBranch(
   repository: RepositoryRef,
   name: string,
 ): Promise<string> {
-  const client = new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
+  const client = githubClient(connection)
   const updated = await client.rest.repos
     .update({
       owner: repository.namespace,

@@ -1,7 +1,7 @@
-import { Gitlab } from "@gitbeaker/rest"
 import type { RepositoryRef } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
+import { gitlabClient } from "./client"
 import { toGitlabCreateError } from "./errors"
 
 /**
@@ -15,10 +15,7 @@ export async function setGitlabDefaultBranch(
   repository: RepositoryRef,
   name: string,
 ): Promise<string> {
-  const gitlab = new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
+  const gitlab = gitlabClient(connection)
   const updated = await gitlab.Projects.edit(repositoryPath(repository), {
     defaultBranch: name,
   }).catch((error) => {

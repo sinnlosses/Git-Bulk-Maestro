@@ -1,6 +1,6 @@
-import { Octokit } from "@octokit/rest"
 import type { Namespace } from "../domain/types"
 import type { Connection } from "../platform/adapter"
+import { githubClient } from "./client"
 import { toGithubConnectionError } from "./errors"
 
 /**
@@ -10,10 +10,7 @@ import { toGithubConnectionError } from "./errors"
 export async function listGithubNamespaces(
   connection: Connection,
 ): Promise<Namespace[]> {
-  const client = new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
+  const client = githubClient(connection)
 
   const [user, organizations] = await Promise.all([
     client.rest.users.getAuthenticated(),

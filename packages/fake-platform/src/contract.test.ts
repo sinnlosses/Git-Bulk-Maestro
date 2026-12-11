@@ -9,8 +9,15 @@ import {
   type RepositoryRef,
   type Tag,
 } from "@git-bulk-maestro/core"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { type FakePlatform, startFakePlatform } from "./server"
+
+// SDK(Octokit)は console.error / console.warn を読み込み時に束ねる。出力を数えるため、
+// import の前(巻き上げ)に spy を張る。
+const consoleSpies = vi.hoisted(() => ({
+  error: vi.spyOn(console, "error").mockImplementation(() => {}),
+  warn: vi.spyOn(console, "warn").mockImplementation(() => {}),
+}))
 
 // 実際のアダプタを偽プラットフォームに HTTP で接続し、同じシナリオを各プラットフォームで走らせて、
 // 中立の型の結果が一致することを確かめる。
@@ -1024,5 +1031,20 @@ describe("契約: デフォルトブランチ変更", () => {
         "デフォルトブランチを変更する権限がありません(トークンの権限を確認してください)",
       after: "main",
     })
+  })
+})
+
+describe("契約: 想定内の「無い」の確認", () => {
+  it("無いブランチと無いワークフローを引いても、コンソールに何も出力しない", async () => {
+    consoleSpies.error.mockClear()
+    consoleSpies.warn.mockClear()
+
+    await runOnEach(async (adapter) => {
+      await adapter.findBranch(ref("legacy-importer"), "main")
+      await adapter.findWorkflow(ref("billing-api"), "nothing.yml")
+    })
+
+    expect(consoleSpies.error.mock.calls).toEqual([])
+    expect(consoleSpies.warn.mock.calls).toEqual([])
   })
 })

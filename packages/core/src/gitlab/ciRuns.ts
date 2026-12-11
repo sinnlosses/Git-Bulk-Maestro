@@ -1,4 +1,3 @@
-import { Gitlab } from "@gitbeaker/rest"
 import type {
   CiRun,
   CiRunStart,
@@ -7,14 +6,8 @@ import type {
 } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection, StartCiRunInput } from "../platform/adapter"
+import { gitlabClient } from "./client"
 import { toGitlabCiStartError, toGitlabConnectionError } from "./errors"
-
-function client(connection: Connection): InstanceType<typeof Gitlab> {
-  return new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
-}
 
 const PIPELINE_STATUSES: ReadonlyMap<string, CiRunStatus> = new Map([
   ["created", "waiting"],
@@ -52,7 +45,7 @@ export async function startGitlabCiRun(
   repository: RepositoryRef,
   request: StartCiRunInput,
 ): Promise<CiRunStart> {
-  const created = await client(connection)
+  const created = await gitlabClient(connection)
     .Pipelines.create(repositoryPath(repository), request.ref, {
       variables: request.inputs.map(({ key, value }) => ({ key, value })),
     })
@@ -68,7 +61,7 @@ export async function findLatestGitlabCiRun(
   repository: RepositoryRef,
   ref: string,
 ): Promise<CiRun | undefined> {
-  const pipelines = await client(connection)
+  const pipelines = await gitlabClient(connection)
     .Pipelines.all(repositoryPath(repository), {
       ref,
       orderBy: "id",

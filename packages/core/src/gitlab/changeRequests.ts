@@ -1,7 +1,7 @@
-import { Gitlab } from "@gitbeaker/rest"
 import type { ChangeRequest, RepositoryRef } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection, CreateChangeRequestInput } from "../platform/adapter"
+import { gitlabClient } from "./client"
 import { toGitlabConnectionError, toGitlabCreateError } from "./errors"
 
 // 想定規模(10〜20リポジトリ、ADR-0002)であれば、同じ組のオープンな変更リクエストは1ページに収まる。
@@ -9,13 +9,6 @@ const PER_PAGE = 100
 
 // 下書きは、タイトルの接頭辞(`Draft: `)で表す。
 const DRAFT_PREFIX = "Draft: "
-
-function client(connection: Connection): InstanceType<typeof Gitlab> {
-  return new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
-}
 
 // MergeRequestSchema は Record<string, unknown> を継承しているため、web_url の型が string に
 // 絞られない。実行時に確かめてから使う。
@@ -55,7 +48,7 @@ export async function createGitlabChangeRequest(
   repository: RepositoryRef,
   request: CreateChangeRequestInput,
 ): Promise<ChangeRequest> {
-  const created = await client(connection)
+  const created = await gitlabClient(connection)
     .MergeRequests.create(
       repositoryPath(repository),
       request.source,
@@ -80,7 +73,7 @@ export async function findOpenGitlabChangeRequest(
   source: string,
   target: string,
 ): Promise<ChangeRequest | undefined> {
-  const mergeRequests = await client(connection)
+  const mergeRequests = await gitlabClient(connection)
     .MergeRequests.all({
       projectId: repositoryPath(repository),
       state: "opened",
@@ -102,7 +95,7 @@ export async function hasGitlabCommitsAhead(
   source: string,
   target: string,
 ): Promise<boolean> {
-  const comparison = await client(connection)
+  const comparison = await gitlabClient(connection)
     .Repositories.compare(repositoryPath(repository), target, source)
     .catch((error) => {
       throw toGitlabConnectionError(error)

@@ -1,4 +1,3 @@
-import { Gitlab } from "@gitbeaker/rest"
 import type {
   Namespace,
   RepositoryRef,
@@ -8,6 +7,7 @@ import { repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import type { BulkReport } from "../utils/bulk"
 import { runBulk } from "../utils/bulk"
+import { gitlabClient } from "./client"
 import { toGitlabConnectionError } from "./errors"
 import { webUrlOf } from "./links"
 
@@ -27,10 +27,7 @@ export async function listGitlabRepositories(
   connection: Connection,
   namespace: Namespace,
 ): Promise<BulkReport<RepositorySummary>> {
-  const client = new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
+  const client = gitlabClient(connection)
 
   // サブグループの再帰的な展開はしない(includeSubgroups を渡さない)。
   const projects = await (namespace.kind === "user"

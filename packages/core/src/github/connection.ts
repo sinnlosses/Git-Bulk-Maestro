@@ -1,5 +1,5 @@
-import { Octokit } from "@octokit/rest"
 import type { Connection, ConnectionIdentity } from "../platform/adapter"
+import { githubClient } from "./client"
 import { toGithubConnectionError } from "./errors"
 
 /**
@@ -9,10 +9,7 @@ import { toGithubConnectionError } from "./errors"
 export async function verifyGithubConnection(
   connection: Connection,
 ): Promise<ConnectionIdentity> {
-  const client = new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
+  const client = githubClient(connection)
 
   const response = await client.rest.users.getAuthenticated().catch((error) => {
     throw toGithubConnectionError(error)

@@ -235,4 +235,5 @@ export {
   requiredScopes,
 } from "./platform/labels"
 export type { BulkOutcome, BulkReport, RunBulkOptions } from "./utils/bulk"
-export { runBulk } from "./utils/bulk"
+export { DEFAULT_CONCURRENCY, runBulk } from "./utils/bulk"
+export { forEachConcurrently } from "./utils/concurrency"

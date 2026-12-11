@@ -1,6 +1,6 @@
-import { Octokit } from "@octokit/rest"
 import type { Branch, RepositoryRef } from "../domain/types"
 import type { Connection } from "../platform/adapter"
+import { githubClient } from "./client"
 import { toGithubConnectionError, toGithubCreateError } from "./errors"
 
 function statusOf(error: unknown): number | undefined {
@@ -12,13 +12,6 @@ function statusOf(error: unknown): number | undefined {
     return error.status
   }
   return undefined
-}
-
-function client(connection: Connection): Octokit {
-  return new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
 }
 
 // get-branch の `_links.html` は `https://github.com/<owner>/<repo>/tree/<branch>` の形。
@@ -44,7 +37,7 @@ export async function findGithubBranch(
   name: string,
 ): Promise<Branch | undefined> {
   try {
-    const response = await client(connection).rest.repos.getBranch({
+    const response = await githubClient(connection).rest.repos.getBranch({
       owner: repository.namespace,
       repo: repository.name,
       branch: name,
@@ -72,7 +65,7 @@ export async function createGithubBranch(
   name: string,
   source: string,
 ): Promise<Branch> {
-  const octokit = client(connection)
+  const octokit = githubClient(connection)
 
   const sourceBranch = await octokit.rest.repos
     .getBranch({

@@ -1,9 +1,10 @@
-import { GitbeakerRequestError, Gitlab } from "@gitbeaker/rest"
+import { GitbeakerRequestError, type Gitlab } from "@gitbeaker/rest"
 import type { CreateTagRequest, RepositoryRef, Tag } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import type { BulkReport } from "../utils/bulk"
 import { runBulk } from "../utils/bulk"
+import { gitlabClient } from "./client"
 import { toGitlabConnectionError, toGitlabCreateError } from "./errors"
 import { treeUrl, webUrlOf } from "./links"
 
@@ -16,10 +17,7 @@ export async function listGitlabTags(
   connection: Connection,
   repository: RepositoryRef,
 ): Promise<Tag[]> {
-  const client = new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
+  const client = gitlabClient(connection)
 
   const projectId = repositoryPath(repository)
   const [tags, project] = await Promise.all([
@@ -48,10 +46,7 @@ export async function hasGitlabCommitsSince(
   tag: Tag,
   ref: string,
 ): Promise<boolean> {
-  const client = new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
+  const client = gitlabClient(connection)
 
   const comparison = await client.Repositories.compare(
     repositoryPath(repository),
@@ -120,10 +115,7 @@ export async function createGitlabTag(
   name: string,
   ref: string,
 ): Promise<Tag> {
-  const client = new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
+  const client = gitlabClient(connection)
 
   return performCreateGitlabTag(client, repository, name, ref)
 }
@@ -137,10 +129,7 @@ export async function createGitlabTags(
   ref: string,
   requests: readonly CreateTagRequest[],
 ): Promise<BulkReport<Tag>> {
-  const client = new Gitlab({
-    host: connection.endpoint.baseUrl,
-    token: connection.token,
-  })
+  const client = gitlabClient(connection)
 
   // runBulk() の operation は RepositoryRef しか受け取らないため、依頼ごとのタグ名を
   // ここで名前引きできるようにしておく。

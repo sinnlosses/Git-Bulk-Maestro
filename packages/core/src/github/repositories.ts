@@ -1,4 +1,3 @@
-import { Octokit } from "@octokit/rest"
 import type {
   Namespace,
   RepositoryRef,
@@ -7,6 +6,7 @@ import type {
 import type { Connection } from "../platform/adapter"
 import type { BulkReport } from "../utils/bulk"
 import { runBulk } from "../utils/bulk"
+import { githubClient } from "./client"
 import { toGithubConnectionError } from "./errors"
 
 // 想定規模(10〜20リポジトリ、ADR-0002)であれば、1リポジトリのオープンな Pull Request が
@@ -22,10 +22,7 @@ export async function listGithubRepositories(
   connection: Connection,
   namespace: Namespace,
 ): Promise<BulkReport<RepositorySummary>> {
-  const client = new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
+  const client = githubClient(connection)
 
   // "自分のユーザー" Namespace は常に認証済みユーザー自身を指す(listGithubNamespaces
   // 参照)。/users/{username}/repos は公開リポジトリしか返さないため使わず、

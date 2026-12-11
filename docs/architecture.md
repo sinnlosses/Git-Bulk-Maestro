@@ -247,7 +247,11 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
    当たらない拒否は原文を括弧に入れる。プラットフォームで入力の要否が違う操作は、
    `platform/labels.ts` に種別から答える関数(`ciWorkflowRequirement()` など)を足して `core` が
    差を公開し、CLI と Web はその値で入力欄と検証を切り替える(種別の分岐を書かない)。CLI は
-   `loadConnection().endpoint.kind`、Web は `connection.kind` をその関数へ渡す
+   `loadConnection().endpoint.kind`、Web は `connection.kind` をその関数へ渡す。
+   SDK のクライアントは `github/client.ts` の `githubClient()`・`gitlab/client.ts` の
+   `gitlabClient()` で作り、`new Octokit()`・`new Gitlab()` を直接書かない(GitHub 側は SDK の
+   リクエストのログを利用者へ出さないため、ここで止めている)。リポジトリごとに回す処理は
+   `runBulk()` か `forEachConcurrently()`(`utils/concurrency.ts`)を使い、並行実行を手書きしない
    - 漏れたとき: `WriteAdapter` に足すと `packages/web/features/execution/ExecutionProvider.tsx` が
      型エラー(`createPlatformAdapter()` の戻り値が満たさない)。`create-adapter.ts` の `Pick` に
      足すと、GitHub と GitLab の実装の片方でも欠けた側が型エラー(TS2741)

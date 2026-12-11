@@ -1,5 +1,6 @@
 import type { PlatformAdapter } from "../platform/adapter"
-import { reasonOf } from "../utils/bulk"
+import { DEFAULT_CONCURRENCY, reasonOf } from "../utils/bulk"
+import { forEachConcurrently } from "../utils/concurrency"
 import { latestReleaseTag } from "./pattern"
 import type { CiRun, RepositorySummary, Tag } from "./types"
 
@@ -44,8 +45,6 @@ export async function loadRepositoryExtras(
   }
 }
 
-const EXTRAS_CONCURRENCY = 8
-
 /**
  * 一覧の各行について `loadRepositoryExtras` を並行に回し、1行終わるたびに
  * `onExtras` を完了順で呼ぶ。`loadRepositoryExtras` は例外を投げないので、全行が結果を持つ。
@@ -55,15 +54,7 @@ export async function loadAllRepositoryExtras(
   summaries: readonly RepositorySummary[],
   onExtras?: (summary: RepositorySummary, extras: RepositoryExtras) => void,
 ): Promise<void> {
-  let nextIndex = 0
-  async function worker(): Promise<void> {
-    for (;;) {
-      const summary = summaries[nextIndex]
-      nextIndex += 1
-      if (summary === undefined) return
-      onExtras?.(summary, await loadRepositoryExtras(adapter, summary))
-    }
-  }
-  const workerCount = Math.min(EXTRAS_CONCURRENCY, summaries.length)
-  await Promise.all(Array.from({ length: workerCount }, () => worker()))
+  await forEachConcurrently(summaries, DEFAULT_CONCURRENCY, async (summary) => {
+    onExtras?.(summary, await loadRepositoryExtras(adapter, summary))
+  })
 }

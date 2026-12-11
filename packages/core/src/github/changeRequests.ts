@@ -1,14 +1,7 @@
-import { Octokit } from "@octokit/rest"
 import type { ChangeRequest, RepositoryRef } from "../domain/types"
 import type { Connection, CreateChangeRequestInput } from "../platform/adapter"
+import { githubClient } from "./client"
 import { toGithubConnectionError, toGithubCreateError } from "./errors"
-
-function client(connection: Connection): Octokit {
-  return new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
-}
 
 // pull-request-simple の draft は省略されることがあり、その場合は下書きではない。
 function toChangeRequest(pull: {
@@ -37,7 +30,7 @@ export async function createGithubChangeRequest(
   repository: RepositoryRef,
   request: CreateChangeRequestInput,
 ): Promise<ChangeRequest> {
-  const created = await client(connection)
+  const created = await githubClient(connection)
     .rest.pulls.create({
       owner: repository.namespace,
       repo: repository.name,
@@ -67,7 +60,7 @@ export async function findOpenGithubChangeRequest(
   source: string,
   target: string,
 ): Promise<ChangeRequest | undefined> {
-  const pulls = await client(connection)
+  const pulls = await githubClient(connection)
     .rest.pulls.list({
       owner: repository.namespace,
       repo: repository.name,
@@ -90,7 +83,7 @@ export async function hasGithubCommitsAhead(
   source: string,
   target: string,
 ): Promise<boolean> {
-  const comparison = await client(connection)
+  const comparison = await githubClient(connection)
     .rest.repos.compareCommits({
       owner: repository.namespace,
       repo: repository.name,

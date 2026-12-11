@@ -1,6 +1,7 @@
 import {
   type BulkOutcome,
   type BulkReport,
+  DEFAULT_CONCURRENCY,
   type Namespace,
   type PlatformAdapter,
   type RepositoryRef,
@@ -21,8 +22,6 @@ export interface BulkGlobalOptions {
   dryRun: boolean
   concurrency: number
 }
-
-const DEFAULT_CONCURRENCY = 8
 
 /** commander が解釈したグローバルオプションを、型のついた値に直す。 */
 export function bulkGlobalOptionsOf(program: Command): BulkGlobalOptions {

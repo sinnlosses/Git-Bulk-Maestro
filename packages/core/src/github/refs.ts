@@ -1,7 +1,7 @@
-import { Octokit } from "@octokit/rest"
 import type { Branch, RefList, RepositoryRef, Tag } from "../domain/types"
 import { REF_LIST_LIMIT } from "../domain/types"
 import type { Connection } from "../platform/adapter"
+import { githubClient } from "./client"
 import { toGithubConnectionError } from "./errors"
 import { repositoryUrl, treeUrl } from "./links"
 
@@ -10,13 +10,6 @@ const PER_PAGE = 100
 interface RawRef {
   name: string
   commit: { sha: string }
-}
-
-function client(connection: Connection): Octokit {
-  return new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  })
 }
 
 async function collect(
@@ -38,7 +31,7 @@ export async function listGithubBranches(
   connection: Connection,
   repository: RepositoryRef,
 ): Promise<RefList<Branch>> {
-  const octokit = client(connection)
+  const octokit = githubClient(connection)
   try {
     const [url, list] = await Promise.all([
       repositoryUrl(octokit, repository),
@@ -68,7 +61,7 @@ export async function listAllGithubTags(
   connection: Connection,
   repository: RepositoryRef,
 ): Promise<RefList<Tag>> {
-  const octokit = client(connection)
+  const octokit = githubClient(connection)
   try {
     const [url, list] = await Promise.all([
       repositoryUrl(octokit, repository),

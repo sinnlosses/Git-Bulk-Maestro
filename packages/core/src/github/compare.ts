@@ -1,6 +1,6 @@
-import { Octokit } from "@octokit/rest"
 import type { Comparison, RepositoryRef } from "../domain/types"
 import type { Connection } from "../platform/adapter"
+import { githubClient } from "./client"
 import { toGithubConnectionError } from "./errors"
 
 // 比較の API が1回で返すコミットの上限(GitHub の最大値)。超えた分は件数だけを持つ。
@@ -16,11 +16,8 @@ export async function compareGithubRefs(
   base: string,
   head: string,
 ): Promise<Comparison> {
-  const comparison = await new Octokit({
-    auth: connection.token,
-    baseUrl: connection.endpoint.baseUrl,
-  }).rest.repos
-    .compareCommits({
+  const comparison = await githubClient(connection)
+    .rest.repos.compareCommits({
       owner: repository.namespace,
       repo: repository.name,
       base,
