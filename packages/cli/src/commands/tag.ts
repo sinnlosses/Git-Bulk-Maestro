@@ -141,6 +141,10 @@ export default function registerTagCommands(program: Command): void {
       "最新タグ以降にコミットが無いリポジトリも対象に含める",
       false,
     )
+    .addHelpText(
+      "after",
+      "\n例:\n  gbm tag create --ref release/2026-07-02 --pattern 'v{next-patch}' --dry-run",
+    )
     .action(
       commandAction(async (options: TagCreateOptions) =>
         runTagCreate(createPlatformAdapter(loadConnection()), {

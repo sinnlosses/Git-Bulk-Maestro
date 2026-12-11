@@ -164,6 +164,10 @@ export default function registerRepoCommands(program: Command): void {
         "(デフォルトブランチ・最新タグ・未対応の変更リクエスト件数・直近の CI。ダッシュボード相当)",
     )
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
+    .addHelpText(
+      "after",
+      "\n例:\n  gbm repo list --namespace acme-platform [--repos a,b] [--json]",
+    )
     .action(
       commandAction(async (options: { json: boolean }) => {
         const connection = loadConnection()

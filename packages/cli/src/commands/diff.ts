@@ -206,6 +206,10 @@ export default function registerDiffCommands(program: Command): void {
       `出力の形式(${FORMATS.join("・")}。既定: table。--json とは同時に指定できない)`,
     )
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
+    .addHelpText(
+      "after",
+      "\n例:\n  gbm diff --base @latest-tag --head @default --format markdown",
+    )
     .action(
       commandAction(async (options: DiffOptions) => {
         const global = bulkGlobalOptionsOf(program)

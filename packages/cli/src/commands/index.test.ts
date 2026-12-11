@@ -21,4 +21,22 @@ describe("registerCommands", () => {
       commandFileNames().sort(),
     )
   })
+
+  it("子を持たないすべてのサブコマンドの --help に、例を載せる", () => {
+    const program = new Command()
+    registerCommands(program)
+
+    const leaves = (command: Command): Command[] =>
+      command.commands.length === 0
+        ? [command]
+        : command.commands.flatMap(leaves)
+    const withoutExample = leaves(program).filter((command) => {
+      let help = ""
+      command.configureOutput({ writeOut: (text) => (help += text) })
+      command.outputHelp()
+      return !help.includes("\n例:\n")
+    })
+
+    expect(withoutExample.map((command) => command.name())).toEqual([])
+  })
 })

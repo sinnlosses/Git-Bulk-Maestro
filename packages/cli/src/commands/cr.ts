@@ -167,6 +167,10 @@ export default function registerChangeRequestCommands(program: Command): void {
     )
     .option("--draft", "下書きとして作成する", false)
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
+    .addHelpText(
+      "after",
+      "\n例:\n  gbm cr create --source release/2026-07-02 --target main --title 'Release {date}' --dry-run",
+    )
     .action(
       commandAction(async (options: ChangeRequestCreateOptions) =>
         runChangeRequestCreate(createPlatformAdapter(loadConnection()), {

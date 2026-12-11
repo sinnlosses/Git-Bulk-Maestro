@@ -7,15 +7,28 @@ CLI(`gbm`)と、ブラウザだけで動く静的な Web UI の両方を提供�
 何を作るかは [docs/requirements.md](docs/requirements.md)、用語は [docs/glossary.md](docs/glossary.md)、
 構造と未決事項は [docs/architecture.md](docs/architecture.md) を参照。
 
+## 何ができるか
+
+Namespace を1つ選び、その中のリポジトリを対象に、次の操作を CLI と Web の両方で行える。
+仕様と CLI・Web の対応は [docs/requirements.md](docs/requirements.md)「画面と CLI の対応」にある。
+
+- 接続設定・接続テスト・Namespace の一覧と選択・対象リポジトリの選択
+- ダッシュボード(デフォルトブランチ・最新タグ・未対応の変更リクエスト・直近の CI)
+- 書き込み: タグ作成・ブランチ作成・変更リクエスト作成・CI 実行・デフォルトブランチ変更
+- 読み取り: CI の状態の確認・差分レポート・ブランチ・タグ検索
+- 実行履歴(Web)
+
 ## 構成
 
 pnpm workspaces のモノレポ(`pnpm-workspace.yaml`)。
 
 ```
 packages/
-  core/   # プラットフォーム非依存のドメイン + GitHub/GitLab アダプタ・一括実行エンジン
-  cli/    # commander ベースの CLI(core に依存)
-  web/    # Next.js Static Export の Web UI(core に依存)
+  core/           # プラットフォーム非依存のドメイン + GitHub/GitLab アダプタ・一括実行エンジン
+  cli/            # commander ベースの CLI(core に依存)
+  web/            # Next.js Static Export の Web UI(core に依存)
+  fake-platform/  # GitHub / GitLab の REST API を模したローカルのサーバー(デモとテスト用)
+  e2e/            # 偽プラットフォームに接続した実ブラウザの E2E と画面の撮影
 ```
 
 ## セットアップ
@@ -27,26 +40,128 @@ pnpm 11 系を使う(`package.json` の `packageManager` で固定)。入って�
 pnpm install
 ```
 
+接続は、種別・ホスト URL・アクセストークンの3つで決まる。CLI は `~/.config/gbm/config.json`
+(`{ "platform": "github" | "gitlab", "host": "https://...", "token": "..." }`)か、環境変数
+`GBM_PLATFORM`・`GBM_HOST`・`GBM_TOKEN`(設定ファイルより優先)で渡す。Web は接続設定の画面で入れ、
+アクセストークンはブラウザの `localStorage` に保存する。CLI と Web は設定を共有しない。
+
+## デモ(偽プラットフォーム)
+
+実プラットフォームも実トークンも使わずに、全操作を試せる。偽プラットフォームの接続先・
+アクセストークン・種データ・制御用の口は
+[packages/fake-platform/README.md](packages/fake-platform/README.md) にある。
+
+1. 偽プラットフォームを起動する(別のターミナルで動かしたままにする。既定のポートは 4010)。
+
+   ```sh
+   pnpm fake
+   ```
+
+2. CLI で操作する。接続先は `http://127.0.0.1:4010/github`(GitLab は `/gitlab`)、アクセストークンは
+   `gbm-fake-token`。
+
+   ```sh
+   export GBM_PLATFORM=github GBM_HOST=http://127.0.0.1:4010/github GBM_TOKEN=gbm-fake-token
+   pnpm gbm connection test
+   pnpm gbm namespace list
+   pnpm gbm repo list --namespace acme-platform
+   pnpm gbm tag create --namespace acme-platform --ref main --pattern 'v{next-patch}' --dry-run
+   ```
+
+3. Web で操作する。開発サーバーを起動し、`http://localhost:3000` の接続設定の画面に、種別
+   (GitHub)・ホスト(`http://127.0.0.1:4010/github`)・アクセストークン(`gbm-fake-token`)を入れる。
+   そのあと Namespace(`acme-platform`)を選ぶと、ダッシュボードと各操作の画面を試せる。
+
+   ```sh
+   pnpm dev
+   ```
+
+偽プラットフォームの状態を種データへ戻すには `curl -X POST http://127.0.0.1:4010/_control/reset`。
+
 ## CLI
 
+リポジトリの中では、ビルドなしで `pnpm gbm <引数>` として実行できる(`tsx` でソースを直接実行する)。
+
 ```sh
-pnpm --filter @git-bulk-maestro/cli dev --help
+pnpm gbm --help
 ```
 
-サブコマンドは未登録(`packages/cli/src/commands/index.ts` が登録口)。提供する操作と
-仕様は [docs/requirements.md](docs/requirements.md) にある(用語は [docs/glossary.md](docs/glossary.md))。
+リポジトリの外へ持ち出すときは、Node だけで動く1ファイルを作り、`node` で実行する
+(`core` と SDK を含めて束ねるので、`node_modules` は要らない)。
+
+```sh
+pnpm --filter @git-bulk-maestro/cli build   # packages/cli/dist/gbm.mjs ができる
+node packages/cli/dist/gbm.mjs --help
+```
+
+`pnpm gbm` は実行前に `$ pnpm ...` の行を標準エラーへ出す。`--json` の出力をパイプするときは
+標準出力だけを使う。
+
+### コマンド
+
+各コマンドの例は `--help` と [docs/requirements.md](docs/requirements.md) の各節の「CLI」にある。
+
+| コマンド                 | 種別     | 内容                                                         |
+| ------------------------ | -------- | ------------------------------------------------------------ |
+| `gbm connection test`    | 読み取り | 現在の接続でユーザー名などを確かめる                         |
+| `gbm namespace list`     | 読み取り | 選べる Namespace の一覧(パスは `--namespace` に渡せる)       |
+| `gbm repo list`          | 読み取り | ダッシュボードと同じ列のリポジトリ一覧                       |
+| `gbm tag create`         | 書き込み | 軽量タグを一括作成する                                       |
+| `gbm branch create`      | 書き込み | ブランチを一括作成する                                       |
+| `gbm cr create`          | 書き込み | プルリクエスト・マージリクエストを一括作成する               |
+| `gbm ci run`             | 書き込み | CI を一括実行する                                            |
+| `gbm ci status`          | 読み取り | リポジトリごとの直近の CI の状態を出す                       |
+| `gbm default-branch set` | 書き込み | デフォルトブランチを一括変更する(危険操作)                   |
+| `gbm diff`               | 読み取り | 2つの ref の間のコミットをリポジトリごとに一覧する           |
+| `gbm ref search`         | 読み取り | ブランチとタグを横断して検索する                             |
+
+### 共通のオプション
+
+| オプション                  | 内容                                                                     |
+| --------------------------- | ------------------------------------------------------------------------ |
+| `--namespace <name>`        | 対象の Namespace(`gbm namespace list` のパス)。リポジトリを対象にするコマンドで要る |
+| `--repos <names>`           | 対象リポジトリをカンマ区切りで絞り込む。省略すると Namespace の全リポジトリ |
+| `--dry-run`                 | 書き込みをせず、実行内容(プレビュー)だけを表示する                     |
+| `--concurrency <count>`     | 同時実行数(1 以上の整数)                                               |
+| `--json`                    | 人間向けの表ではなく JSON で出力する(読み取りと書き込みのコマンドが持つ) |
+| `--yes`                     | 確認を省く。`default-branch set` で、`--dry-run` でない実行に要る        |
+
+`--namespace`・`--repos`・`--dry-run`・`--concurrency` は、サブコマンドの前に書く
+(例: `gbm --namespace acme-platform repo list`)か、後ろに書いても同じに働く。
+
+### 終了コード
+
+| 終了コード | 意味                                                         |
+| ---------- | ------------------------------------------------------------ |
+| 0          | 成功(対象が0件の場合を含む)                                |
+| 1          | 実行できなかった(入力の誤り・接続の失敗・`--yes` の不足)   |
+| 2          | 実行したが、1件以上のリポジトリで失敗した                    |
+
+境界の扱いは [docs/requirements.md](docs/requirements.md)「CLI の終了コード」にある。
 
 ## Web UI
 
 ```sh
-pnpm dev                                      # 開発サーバー
+pnpm dev                                      # 開発サーバー(http://localhost:3000)
 pnpm --filter @git-bulk-maestro/web build     # out/ に静的エクスポート
 pnpm --filter @git-bulk-maestro/web start     # out/ を静的配信
 ```
 
 サーバーを持たない静的サイト(Next.js Static Export)なので、`out/` を任意の静的ファイル
-サーバーで配信すれば動く。ブラウザから GitHub / GitLab API を直接呼び出し、アクセストークンは
-ブラウザの `localStorage` に保存する前提。
+サーバーで配信すれば動く。ブラウザから GitHub / GitLab API を直接呼び出す。
+
+| 画面                   | ルート             |
+| ---------------------- | ------------------ |
+| ダッシュボード         | `/`                |
+| ブランチ作成           | `/branch`          |
+| タグ作成               | `/tag`             |
+| 変更リクエスト作成     | `/change-request`  |
+| デフォルトブランチ変更 | `/default-branch`  |
+| CI 実行(状態の確認を含む) | `/ci`           |
+| 差分レポート           | `/diff`            |
+| ブランチ・タグ検索     | `/search`          |
+| 実行履歴               | `/history`         |
+| 接続設定               | `/connection`      |
 
 ### チームで共有するとき
 
@@ -58,8 +173,10 @@ pnpm --filter @git-bulk-maestro/web start     # out/ を静的配信
 - トークンはそのメンバーのブラウザにだけ保存される。共用端末では使い終わったら接続設定を消す
 - 配信先は社内ネットワークか認証つきの場所にする(ページ自体は秘密を含まないが、用途を
   外部に晒さないため)
-- 書き込みに要るスコープ: GitHub は `repo`(fine-grained PAT なら Contents の Read and write)、
-  GitLab は `api`
+- 読み取りだけなら、リポジトリを読めるスコープで足りる。書き込み(タグ・ブランチ・変更リクエストの
+  作成、CI 実行、デフォルトブランチの変更)に要るスコープ: GitHub は `repo`(fine-grained PAT なら
+  Contents・Pull requests・Actions・Administration の Read and write)、GitLab は `api`。
+  必要スコープの厳密な検証はしないので、足りないときは実行時の失敗理由に出る
 
 ## 開発
 
@@ -71,7 +188,9 @@ pnpm test       # vitest run(リポジトリ全体のテストを root でまと
 pnpm typecheck  # 各ワークスペースの tsc --noEmit
 pnpm e2e        # Web をビルドし、偽プラットフォームに接続した実ブラウザの E2E を実行
 pnpm shots      # Web をビルドし、全画面を packages/e2e/screenshots に撮影
-pnpm build      # 各ワークスペースの build(実質 packages/web)
+pnpm fake       # 偽プラットフォームを起動する(既定のポートは 4010)
+pnpm gbm        # CLI をビルドなしで実行する(pnpm gbm <引数>)
+pnpm build      # 各ワークスペースの build(Web の out/ と CLI の packages/cli/dist/)
 ```
 
 開発の進め方(タスク運用・規約)は [CLAUDE.md](CLAUDE.md) を参照。規約の理由と例外は

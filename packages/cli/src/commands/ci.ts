@@ -283,6 +283,10 @@ export default function registerCiCommands(program: Command): void {
       [],
     )
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
+    .addHelpText(
+      "after",
+      "\n例:\n  gbm ci run --ref main --workflow ci.yml --input KEY=VALUE --dry-run",
+    )
     .action(
       commandAction(async (options: CiRunOptions) => {
         const connection = loadConnection()
@@ -308,6 +312,7 @@ export default function registerCiCommands(program: Command): void {
       "状態を見るブランチ(省略時は各リポジトリのデフォルトブランチ)",
     )
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
+    .addHelpText("after", "\n例:\n  gbm ci status --ref main --json")
     .action(
       commandAction(
         async (options: { ref: string | undefined; json: boolean }) => {

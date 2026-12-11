@@ -117,6 +117,10 @@ export default function registerBranchCommands(program: Command): void {
       "ブランチ名のパターン(例: 'release/{date}')",
     )
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
+    .addHelpText(
+      "after",
+      "\n例:\n  gbm branch create --from main --pattern 'release/{date}' --dry-run",
+    )
     .action(
       commandAction(async (options: BranchCreateOptions) =>
         runBranchCreate(createPlatformAdapter(loadConnection()), {

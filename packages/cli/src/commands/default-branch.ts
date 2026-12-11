@@ -106,6 +106,10 @@ export default function registerDefaultBranchCommands(program: Command): void {
     .requiredOption("--branch <name>", "新しいデフォルトブランチ")
     .option("--yes", "確認せずに実行する", false)
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
+    .addHelpText(
+      "after",
+      "\n例:\n  gbm default-branch set --branch develop --dry-run\n  gbm default-branch set --branch develop --yes",
+    )
     .action(
       commandAction(async (options: DefaultBranchSetOptions) =>
         runDefaultBranchSet(createPlatformAdapter(loadConnection()), {

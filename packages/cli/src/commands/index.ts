@@ -1,9 +1,11 @@
 import type { Command } from "commander"
 import registerBranchCommands from "./branch"
 import registerCiCommands from "./ci"
+import registerConnectionCommands from "./connection"
 import registerChangeRequestCommands from "./cr"
 import registerDefaultBranchCommands from "./default-branch"
 import registerDiffCommands from "./diff"
+import registerNamespaceCommands from "./namespace"
 import registerRefCommands from "./ref"
 import registerRepoCommands from "./repo"
 import registerTagCommands from "./tag"
@@ -27,6 +29,8 @@ const registrars: ((program: Command) => void)[] = [
   registerDefaultBranchCommands,
   registerDiffCommands,
   registerRefCommands,
+  registerConnectionCommands,
+  registerNamespaceCommands,
 ]
 
 export function registerCommands(program: Command): void {

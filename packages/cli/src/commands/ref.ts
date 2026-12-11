@@ -177,6 +177,10 @@ export default function registerRefCommands(program: Command): void {
       false,
     )
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
+    .addHelpText(
+      "after",
+      "\n例:\n  gbm ref search release/2026-07 --type branch\n  gbm ref search '^v1\\.' --regex",
+    )
     .action(
       commandAction(async (query: string, options: RefSearchOptions) => {
         const global = bulkGlobalOptionsOf(program)
