@@ -35,8 +35,8 @@
 | タグ作成                     | 書き込み           | `/tag`               | 実装済み   | `gbm tag create`         | 実装済み   |
 | ブランチ作成                 | 書き込み           | `/branch`            | 実装済み   | `gbm branch create`      | 実装済み   |
 | 変更リクエスト作成           | 書き込み           | `/change-request`    | 実装済み   | `gbm cr create`          | 実装済み   |
-| CI 実行                      | 書き込み           | `/ci`                | 未実装     | `gbm ci run`             | 未実装     |
-| CI の状態の確認              | 読み取り           | `/ci` の一覧         | 未実装     | `gbm ci status`          | 未実装     |
+| CI 実行                      | 書き込み           | `/ci`                | 実装済み   | `gbm ci run`             | 実装済み   |
+| CI の状態の確認              | 読み取り           | `/ci` の一覧         | 実装済み   | `gbm ci status`          | 実装済み   |
 | デフォルトブランチ変更       | 書き込み(危険操作) | `/default-branch`    | 実装済み   | `gbm default-branch set` | 実装済み   |
 | 差分レポート                 | 読み取り           | `/diff`              | 未実装     | `gbm diff`               | 未実装     |
 | ブランチ・タグ検索           | 読み取り           | `/search`            | 未実装     | `gbm ref search`         | 未実装     |

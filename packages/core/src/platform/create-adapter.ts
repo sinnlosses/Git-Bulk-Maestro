@@ -4,6 +4,11 @@ import {
   findOpenGithubChangeRequest,
   hasGithubCommitsAhead,
 } from "../github/changeRequests"
+import {
+  findGithubWorkflow,
+  findLatestGithubCiRun,
+  startGithubCiRun,
+} from "../github/ciRuns"
 import { verifyGithubConnection } from "../github/connection"
 import { listGithubNamespaces } from "../github/namespaces"
 import { listGithubRepositories } from "../github/repositories"
@@ -19,6 +24,11 @@ import {
   findOpenGitlabChangeRequest,
   hasGitlabCommitsAhead,
 } from "../gitlab/changeRequests"
+import {
+  findGitlabWorkflow,
+  findLatestGitlabCiRun,
+  startGitlabCiRun,
+} from "../gitlab/ciRuns"
 import { verifyGitlabConnection } from "../gitlab/connection"
 import { listGitlabNamespaces } from "../gitlab/namespaces"
 import { listGitlabRepositories } from "../gitlab/repositories"
@@ -53,6 +63,9 @@ export function createPlatformAdapter(
   | "findOpenChangeRequest"
   | "hasCommitsAhead"
   | "setDefaultBranch"
+  | "startCiRun"
+  | "findLatestCiRun"
+  | "findWorkflow"
 > {
   // `default` を置かないのは、プラットフォームを増やしたときに型エラーで気づけるように
   // するため(`platform/labels.ts` と同じ形)。
@@ -80,6 +93,12 @@ export function createPlatformAdapter(
           hasGithubCommitsAhead(connection, repository, source, target),
         setDefaultBranch: (repository, name) =>
           setGithubDefaultBranch(connection, repository, name),
+        startCiRun: (repository, request) =>
+          startGithubCiRun(connection, repository, request),
+        findLatestCiRun: (repository, ref) =>
+          findLatestGithubCiRun(connection, repository, ref),
+        findWorkflow: (repository, workflow) =>
+          findGithubWorkflow(connection, repository, workflow),
       }
     case "gitlab":
       return {
@@ -104,6 +123,11 @@ export function createPlatformAdapter(
           hasGitlabCommitsAhead(connection, repository, source, target),
         setDefaultBranch: (repository, name) =>
           setGitlabDefaultBranch(connection, repository, name),
+        startCiRun: (repository, request) =>
+          startGitlabCiRun(connection, repository, request),
+        findLatestCiRun: (repository, ref) =>
+          findLatestGitlabCiRun(connection, repository, ref),
+        findWorkflow: findGitlabWorkflow,
       }
   }
 }

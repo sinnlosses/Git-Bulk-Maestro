@@ -2,6 +2,8 @@ import type { PlatformAdapter } from "../platform/adapter"
 import type {
   Branch,
   ChangeRequest,
+  CiInput,
+  CiRunStart,
   DefaultBranchChange,
   RepositoryRef,
   Tag,
@@ -54,6 +56,16 @@ interface WriteOperationTypes {
     }
     artifact: DefaultBranchChange
   }
+  "run-ci": {
+    input: {
+      /** CI を開始するブランチ。省略時の既定ブランチも、プレビューで決めた値を使う。 */
+      ref: string
+      /** ワークフローの入力が要らないプラットフォームでは `undefined`。 */
+      workflow: string | undefined
+      inputs: readonly CiInput[]
+    }
+    artifact: CiRunStart
+  }
 }
 
 export type WriteOperationKind = keyof WriteOperationTypes
@@ -96,6 +108,7 @@ export const WRITE_OPERATION_LABELS: Readonly<
   "create-branch": "ブランチ作成",
   "create-change-request": "変更リクエスト作成",
   "change-default-branch": "デフォルトブランチ変更",
+  "run-ci": "CI 実行",
 }
 
 /**
@@ -110,6 +123,7 @@ export const WRITE_OPERATION_DONE_LABELS: Readonly<
   "create-branch": "作成済み",
   "create-change-request": "作成済み",
   "change-default-branch": "変更済み",
+  "run-ci": "開始済み",
 }
 
 /**
@@ -124,6 +138,7 @@ export const WRITE_OPERATION_CONFIRMATIONS: Readonly<
   "create-tag": undefined,
   "create-branch": undefined,
   "create-change-request": undefined,
+  "run-ci": undefined,
   "change-default-branch": {
     phrase: "change-default",
     caution:
@@ -137,6 +152,7 @@ export function describeWriteChange(input: WriteItemInput): string | undefined {
     case "create-tag":
     case "create-branch":
     case "create-change-request":
+    case "run-ci":
       return undefined
     case "change-default-branch":
       return `${input.current} → ${input.branch}`
@@ -188,10 +204,27 @@ export async function performChangeDefaultBranch(
   return { previous: input.current, current }
 }
 
+/** CI 実行の1件を実行する。 */
+export function performRunCi(
+  adapter: Pick<PlatformAdapter, "startCiRun">,
+  repository: RepositoryRef,
+  input: WriteOperationTypes["run-ci"]["input"],
+): Promise<CiRunStart> {
+  return adapter.startCiRun(repository, {
+    ref: input.ref,
+    workflow: input.workflow,
+    inputs: input.inputs,
+  })
+}
+
 /** すべての書き込み操作の1件を実行できるアダプタ。 */
 export type WriteAdapter = Pick<
   PlatformAdapter,
-  "createTag" | "createBranch" | "createChangeRequest" | "setDefaultBranch"
+  | "createTag"
+  | "createBranch"
+  | "createChangeRequest"
+  | "setDefaultBranch"
+  | "startCiRun"
 >
 
 /**
@@ -224,6 +257,11 @@ export async function performWriteItem(
         kind: "change-default-branch",
         value: await performChangeDefaultBranch(adapter, repository, input),
       }
+    case "run-ci":
+      return {
+        kind: "run-ci",
+        value: await performRunCi(adapter, repository, input),
+      }
   }
 }
 
@@ -243,5 +281,7 @@ export function describeWriteArtifact(
         name: `${artifact.value.previous} → ${artifact.value.current}`,
         url: undefined,
       }
+    case "run-ci":
+      return { name: artifact.value.ref, url: artifact.value.webUrl }
   }
 }

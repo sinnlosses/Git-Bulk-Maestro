@@ -1,5 +1,10 @@
 import { createHash } from "node:crypto"
-import type { ChangeRequestSeed, PlatformSeed, RepositorySeed } from "./seed"
+import type {
+  ChangeRequestSeed,
+  CiRunSeedStatus,
+  PlatformSeed,
+  RepositorySeed,
+} from "./seed"
 
 /**
  * 偽プラットフォームのメモリ上のモデル。GitHub 互換の面と GitLab 互換の面がこの1つを共有し、
@@ -26,6 +31,15 @@ export interface ChangeRequest {
   target: string
 }
 
+export interface CiRun {
+  /** リポジトリの中での連番。大きいほど新しい。 */
+  id: number
+  branch: string
+  status: CiRunSeedStatus
+  /** 開始時に渡された CiInput。種データの CiRun は空。 */
+  inputs: Readonly<Record<string, string>>
+}
+
 export interface Repository {
   /** 全 Namespace を通した連番(GitHub の id、GitLab の project id)。 */
   id: number
@@ -37,6 +51,10 @@ export interface Repository {
   branches: Map<string, string>
   tags: Map<string, string>
   changeRequests: ChangeRequest[]
+  workflows: readonly string[]
+  /** 古い順(`id` の昇順)。 */
+  ciRuns: CiRun[]
+  ciDispatchDisabled: boolean
 }
 
 export interface Namespace {
@@ -162,6 +180,18 @@ function buildRepository(
     tags.set(name, commitAt(history, position, `${label} の ${name}`).sha)
   }
 
+  const ciRuns: CiRun[] = []
+  for (const [branch, statuses] of Object.entries(seed.ciRuns ?? {})) {
+    if (!branches.has(branch)) {
+      throw new SeedError(
+        `${label} の CiRun が無いブランチ ${branch} を指しています`,
+      )
+    }
+    for (const status of [...statuses].reverse()) {
+      ciRuns.push({ id: ciRuns.length + 1, branch, status, inputs: {} })
+    }
+  }
+
   return {
     id,
     namespace,
@@ -174,6 +204,9 @@ function buildRepository(
     changeRequests: (seed.changeRequests ?? []).map((changeRequest, index) =>
       buildChangeRequest(changeRequest, index, seed.defaultBranch),
     ),
+    workflows: seed.workflows ?? [],
+    ciRuns,
+    ciDispatchDisabled: seed.ciDispatchDisabled ?? false,
   }
 }
 
@@ -402,6 +435,51 @@ export function findOpenChangeRequest(
       changeRequest.source === source &&
       changeRequest.target === target,
   )
+}
+
+export interface StartCiRunInput {
+  branch: string
+  /** GitHub の面だけが渡す。ワークフローのファイル名。 */
+  workflow: string | undefined
+  inputs: Readonly<Record<string, string>>
+}
+
+export type StartCiRunResult =
+  | { status: "started"; run: CiRun }
+  | { status: "read-only" }
+  | { status: "missing-workflow" }
+  | { status: "missing-branch" }
+  | { status: "dispatch-disabled" }
+
+/**
+ * CiRun を開始する。開始した CiRun は待機中で、直後の取得で直近として読める。権限の不足は
+ * ワークフローとブランチの存在の確認より先に判定する(書き込めないトークンには、リポジトリの
+ * 中身を明かさない)。
+ */
+export function startCiRun(
+  repository: Repository,
+  input: StartCiRunInput,
+): StartCiRunResult {
+  if (repository.readOnly) return { status: "read-only" }
+  if (
+    input.workflow !== undefined &&
+    !repository.workflows.includes(input.workflow)
+  ) {
+    return { status: "missing-workflow" }
+  }
+  if (!repository.branches.has(input.branch)) {
+    return { status: "missing-branch" }
+  }
+  if (repository.ciDispatchDisabled) return { status: "dispatch-disabled" }
+
+  const run: CiRun = {
+    id: repository.ciRuns.length + 1,
+    branch: input.branch,
+    status: "queued",
+    inputs: input.inputs,
+  }
+  repository.ciRuns.push(run)
+  return { status: "started", run }
 }
 
 export type RefKind = "branch" | "tag"

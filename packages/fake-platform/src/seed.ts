@@ -19,6 +19,17 @@ export interface ChangeRequestSeed {
   target?: string
 }
 
+/**
+ * CiRun の状態。プラットフォームごとの語(GitHub の `status` と `conclusion`、GitLab のパイプラインの
+ * 状態)は、それぞれの面が写す。
+ */
+export type CiRunSeedStatus =
+  | "queued"
+  | "running"
+  | "success"
+  | "failed"
+  | "canceled"
+
 export interface RepositorySeed {
   name: string
   defaultBranch: string
@@ -36,6 +47,12 @@ export interface RepositorySeed {
   changeRequests?: readonly ChangeRequestSeed[]
   /** `true` なら、このリポジトリへの書き込み(タグ・ブランチの作成)を権限の不足で拒む。 */
   readOnly?: boolean
+  /** GitHub のワークフローのファイル名(例 `ci.yml`)。GitLab の面は読まない。 */
+  workflows?: readonly string[]
+  /** ブランチごとの CiRun の状態。直近から古い順に並べる。 */
+  ciRuns?: Readonly<Record<string, readonly CiRunSeedStatus[]>>
+  /** `true` なら、CI の手動での開始を許さない(GitHub は `workflow_dispatch` が無い、GitLab は CI 設定が無い)。 */
+  ciDispatchDisabled?: boolean
 }
 
 /**
@@ -102,6 +119,8 @@ export const DEFAULT_SEED: PlatformSeed = {
           name: "billing-api",
           defaultBranch: "main",
           history: history(8),
+          workflows: ["ci.yml"],
+          ciRuns: { main: ["success", "failed"] },
           tags: { "v1.0.0": 3, "v1.1.0": 5 },
           changeRequests: [
             ...openChangeRequests(3),
@@ -114,6 +133,8 @@ export const DEFAULT_SEED: PlatformSeed = {
           name: "auth-service",
           defaultBranch: "main",
           history: history(5),
+          workflows: ["ci.yml"],
+          ciRuns: { main: ["failed", "success"] },
           tags: { "v2.2.0": 3, "v2.3.0": 5 },
           changeRequests: openChangeRequests(1),
         },
@@ -136,6 +157,8 @@ export const DEFAULT_SEED: PlatformSeed = {
           name: "notification-worker",
           defaultBranch: "main",
           history: history(5),
+          workflows: ["ci.yml"],
+          ciRuns: { main: ["running", "success"] },
           tags: { "v1.2.0": 4 },
           changeRequests: openChangeRequests(2),
         },
@@ -143,6 +166,7 @@ export const DEFAULT_SEED: PlatformSeed = {
           name: "search-indexer",
           defaultBranch: "main",
           history: history(4),
+          workflows: ["ci.yml"],
           tags: { "v0.3.1": 2 },
         },
         {
@@ -153,11 +177,15 @@ export const DEFAULT_SEED: PlatformSeed = {
           aheadBranches: { "release/2026-08": ["Prepare gateway release"] },
           changeRequests: openChangeRequests(5),
           readOnly: true,
+          workflows: ["ci.yml"],
+          ciRuns: { main: ["success"] },
         },
         {
           name: "inventory-api",
           defaultBranch: "main",
           history: history(3),
+          workflows: ["ci.yml"],
+          ciDispatchDisabled: true,
         },
         {
           name: "report-batch",

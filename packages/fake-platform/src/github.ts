@@ -6,8 +6,10 @@ import {
   positiveInteger,
   type Surface,
 } from "./http"
+import type { CiRunSeedStatus } from "./seed"
 import {
   type ChangeRequest,
+  type CiRun,
   type Commit,
   compareCommits,
   createChangeRequest,
@@ -18,6 +20,7 @@ import {
   type Repository,
   resolveRevision,
   setDefaultBranch,
+  startCiRun,
 } from "./state"
 import { FAKE_PLATFORM_TOKEN } from "./token"
 
@@ -538,6 +541,153 @@ function updateRepository(
   }
 }
 
+// GitHub は完了した実行の結果を `conclusion` に分けて持つ。
+const RUN_STATES: Readonly<
+  Record<CiRunSeedStatus, { status: string; conclusion: string | null }>
+> = {
+  queued: { status: "queued", conclusion: null },
+  running: { status: "in_progress", conclusion: null },
+  success: { status: "completed", conclusion: "success" },
+  failed: { status: "completed", conclusion: "failure" },
+  canceled: { status: "completed", conclusion: "cancelled" },
+}
+
+// workflow-run
+function workflowRunJson(
+  request: FakeRequest,
+  repository: Repository,
+  run: CiRun,
+) {
+  const urls = repositoryUrls(request, repository)
+  const sha = repository.branches.get(run.branch) ?? ""
+  return {
+    id: repository.id * 1000 + run.id,
+    node_id: nodeId("WorkflowRun", `${repository.id}-${run.id}`),
+    name: "CI",
+    head_branch: run.branch,
+    head_sha: sha,
+    path: ".github/workflows/ci.yml",
+    run_number: run.id,
+    event: "workflow_dispatch",
+    ...RUN_STATES[run.status],
+    workflow_id: 1,
+    url: `${urls.api}/actions/runs/${run.id}`,
+    html_url: `${urls.html}/actions/runs/${run.id}`,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  }
+}
+
+function listWorkflowRuns(
+  request: FakeRequest,
+  repository: Repository,
+): FakeResponse {
+  const branch = request.query.get("branch")
+  const runs = repository.ciRuns
+    .filter((run) => branch === null || run.branch === branch)
+    .reverse()
+  const page = paginate(
+    request,
+    runs.map((run) => workflowRunJson(request, repository, run)),
+  )
+  return {
+    ...page,
+    body: {
+      total_count: runs.length,
+      workflow_runs: page.body,
+    },
+  }
+}
+
+// workflow
+function getWorkflow(
+  request: FakeRequest,
+  repository: Repository,
+  file: string,
+): FakeResponse {
+  const index = repository.workflows.indexOf(file)
+  if (index < 0) return NOT_FOUND
+  const urls = repositoryUrls(request, repository)
+  return {
+    status: 200,
+    body: {
+      id: index + 1,
+      node_id: nodeId("Workflow", `${repository.id}-${index + 1}`),
+      name: file,
+      path: `.github/workflows/${file}`,
+      state: "active",
+      created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
+      url: `${urls.api}/actions/workflows/${index + 1}`,
+      html_url: `${urls.html}/blob/${repository.defaultBranch}/.github/workflows/${file}`,
+      badge_url: `${urls.html}/workflows/${file}/badge.svg`,
+    },
+  }
+}
+
+function dispatchWorkflow(
+  request: FakeRequest,
+  repository: Repository,
+  file: string,
+): FakeResponse {
+  const body = request.body
+  if (!isRecord(body) || typeof body.ref !== "string") {
+    return githubError(422, "Invalid request.")
+  }
+  const inputs: Record<string, string> = {}
+  if (isRecord(body.inputs)) {
+    for (const [key, value] of Object.entries(body.inputs)) {
+      inputs[key] = String(value)
+    }
+  }
+  const result = startCiRun(repository, {
+    branch: body.ref,
+    workflow: file,
+    inputs,
+  })
+  switch (result.status) {
+    case "read-only":
+      return githubError(
+        403,
+        "Resource not accessible by personal access token",
+      )
+    case "missing-workflow":
+      return NOT_FOUND
+    case "missing-branch":
+      return githubError(422, `No ref found for: ${body.ref}`)
+    case "dispatch-disabled":
+      return githubError(
+        422,
+        "Workflow does not have 'workflow_dispatch' trigger",
+      )
+    case "started":
+      return { status: 204 }
+  }
+}
+
+function handleActions(
+  request: FakeRequest,
+  repository: Repository,
+  tail: readonly string[],
+): FakeResponse | undefined {
+  const [resource, file, action] = tail
+  if (request.method === "GET" && resource === "runs" && file === undefined) {
+    return listWorkflowRuns(request, repository)
+  }
+  if (resource !== "workflows" || file === undefined) return undefined
+  if (request.method === "GET" && action === undefined) {
+    return getWorkflow(request, repository, file)
+  }
+  if (
+    request.method === "POST" &&
+    action === "dispatches" &&
+    tail.length === 3
+  ) {
+    return dispatchWorkflow(request, repository, file)
+  }
+  return undefined
+}
+
 function handleRepository(
   request: FakeRequest,
   state: PlatformState,
@@ -545,6 +695,9 @@ function handleRepository(
   rest: readonly string[],
 ): FakeResponse | undefined {
   const [resource, ...tail] = rest
+  if (request.method === "GET" && resource === undefined) {
+    return { status: 200, body: repositoryJson(request, state, repository) }
+  }
   if (request.method === "PATCH" && resource === undefined) {
     return updateRepository(request, state, repository)
   }
@@ -554,6 +707,7 @@ function handleRepository(
   if (request.method === "POST" && resource === "pulls" && tail.length === 0) {
     return createPull(request, state, repository)
   }
+  if (resource === "actions") return handleActions(request, repository, tail)
   if (request.method === "GET" && resource === "tags" && tail.length === 0) {
     return listTags(request, repository)
   }

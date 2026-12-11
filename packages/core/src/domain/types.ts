@@ -69,3 +69,36 @@ export interface Branch {
   /** プラットフォーム上のブランチのページ。取得できないことがある。 */
   webUrl: string | undefined
 }
+
+/** CiRun の状態。プラットフォームごとの状態をこの6つに写す(写しはアダプタの中に置く)。 */
+export type CiRunStatus =
+  | "waiting"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "canceled"
+  | "other"
+
+/** CI を1回走らせた単位。GitLab のパイプライン、GitHub のワークフロー実行に当たる。 */
+export interface CiRun {
+  status: CiRunStatus
+  /** プラットフォーム上の CiRun のページ。取得できないことがある。 */
+  webUrl: string | undefined
+}
+
+/** CI の開始時に渡すキーと値。 */
+export interface CiInput {
+  key: string
+  value: string
+}
+
+/** CI の開始の結果。 */
+export interface CiRunStart {
+  /** 開始したブランチ。 */
+  ref: string
+  /**
+   * 開始した CiRun のページ。開始の応答が CiRun を返さないプラットフォームでは、
+   * そのブランチの CiRun の一覧のページ。
+   */
+  webUrl: string | undefined
+}

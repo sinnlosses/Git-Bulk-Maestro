@@ -14,6 +14,18 @@ type Target = {
   changeRequestOperation: string
   /** 作成した変更リクエストのページの URL の末尾(番号を除く)。 */
   changeRequestPath: string
+  /** CiRun の表示語。一覧の列の見出し「直近の〜」に使う。 */
+  ciRunTerm: string
+  /** ワークフローの入力が要るプラットフォームで入れるファイル名。要らなければ `undefined`。 */
+  ciWorkflow: string | undefined
+  /** 直近の CiRun のページの URL に含まれる文字列。 */
+  ciRunLinkPath: string
+  /** CI の開始の結果のリンクの URL に含まれる文字列。 */
+  ciStartLinkPath: string
+  /** 既定のブランチで CI 実行のプレビューを作ったときの、対象の件数。 */
+  ciTargets: number
+  /** ブランチ `release/2026-08` で CI 実行のプレビューを作ったときの、対象の件数。 */
+  ciReleaseTargets: number
 }
 
 export const TARGETS: Record<PlatformKind, Target> = {
@@ -25,6 +37,12 @@ export const TARGETS: Record<PlatformKind, Target> = {
     changeRequestColumn: "未対応のプルリクエスト",
     changeRequestOperation: "プルリクエスト作成",
     changeRequestPath: "/pull/",
+    ciRunTerm: "ワークフロー実行",
+    ciWorkflow: "ci.yml",
+    ciRunLinkPath: "/actions/runs/",
+    ciStartLinkPath: "/actions/workflows/ci.yml",
+    ciTargets: 6,
+    ciReleaseTargets: 1,
   },
   gitlab: {
     platformRadio: /^GitLab/,
@@ -34,6 +52,12 @@ export const TARGETS: Record<PlatformKind, Target> = {
     changeRequestColumn: "未対応のMR",
     changeRequestOperation: "MR作成",
     changeRequestPath: "/-/merge_requests/",
+    ciRunTerm: "パイプライン",
+    ciWorkflow: undefined,
+    ciRunLinkPath: "/-/pipelines/",
+    ciStartLinkPath: "/-/pipelines/",
+    ciTargets: 12,
+    ciReleaseTargets: 3,
   },
 }
 

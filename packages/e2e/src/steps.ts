@@ -101,6 +101,26 @@ export async function previewDefaultBranch(
   ).toBeVisible()
 }
 
+/**
+ * ブランチとワークフローを入れてプレビューを作り、実行ボタンが出るのを待つ。`workflow` は
+ * ワークフローの入力欄がある(= 入力が要る)プラットフォームだけに渡す。`targets` は対象の件数。
+ */
+export async function previewCiRuns(
+  page: Page,
+  options: { branch?: string; workflow?: string | undefined; targets: number },
+): Promise<void> {
+  if (options.branch !== undefined) {
+    await page.getByLabel("ブランチ", { exact: true }).fill(options.branch)
+  }
+  if (options.workflow !== undefined) {
+    await page.getByLabel("ワークフロー(必須)").fill(options.workflow)
+  }
+  await page.getByRole("button", { name: "プレビューを作成" }).click()
+  await expect(
+    page.getByRole("button", { name: `${options.targets} 件で CI を実行` }),
+  ).toBeVisible()
+}
+
 export function confirmationDialog(page: Page): Locator {
   return page.getByRole("dialog", {
     name: "デフォルトブランチ変更を実行しますか",

@@ -28,6 +28,21 @@ export {
   resolveChangeRequestTitle,
 } from "./domain/changeRequest"
 export type {
+  CiPrecheckInput,
+  CiPrecheckResult,
+  CiPreviewOptions,
+  CiPreviewRow,
+  CiStatusRow,
+} from "./domain/ci"
+export {
+  computeCiPreviewRow,
+  computeCiStatusRow,
+  describeCiPrecheck,
+  describeCiRunStatus,
+  evaluateCiPrecheck,
+  isCiTarget,
+} from "./domain/ci"
+export type {
   DefaultBranchPrecheckInput,
   DefaultBranchPrecheckResult,
   DefaultBranchPreviewRow,
@@ -66,6 +81,10 @@ export {
 export type {
   Branch,
   ChangeRequest,
+  CiInput,
+  CiRun,
+  CiRunStart,
+  CiRunStatus,
   CreateTagRequest,
   DefaultBranchChange,
   Namespace,
@@ -88,6 +107,7 @@ export {
   performCreateBranch,
   performCreateChangeRequest,
   performCreateTag,
+  performRunCi,
   performWriteItem,
   WRITE_OPERATION_CONFIRMATIONS,
   WRITE_OPERATION_DONE_LABELS,
@@ -100,6 +120,12 @@ export {
   findOpenGithubChangeRequest,
   hasGithubCommitsAhead,
 } from "./github/changeRequests"
+export {
+  findGithubWorkflow,
+  findLatestGithubCiRun,
+  startGithubCiRun,
+  toGithubCiRunStatus,
+} from "./github/ciRuns"
 export { verifyGithubConnection } from "./github/connection"
 export { listGithubNamespaces } from "./github/namespaces"
 export { listGithubRepositories } from "./github/repositories"
@@ -116,6 +142,12 @@ export {
   findOpenGitlabChangeRequest,
   hasGitlabCommitsAhead,
 } from "./gitlab/changeRequests"
+export {
+  findGitlabWorkflow,
+  findLatestGitlabCiRun,
+  startGitlabCiRun,
+  toGitlabCiRunStatus,
+} from "./gitlab/ciRuns"
 export { verifyGitlabConnection } from "./gitlab/connection"
 export { listGitlabNamespaces } from "./gitlab/namespaces"
 export { listGitlabRepositories } from "./gitlab/repositories"
@@ -133,14 +165,17 @@ export type {
   PlatformAdapter,
   PlatformEndpoint,
   PlatformKind,
+  StartCiRunInput,
 } from "./platform/adapter"
 export { isPlatformKind } from "./platform/adapter"
 export { createPlatformAdapter } from "./platform/create-adapter"
 export type { ConnectionFailureKind } from "./platform/errors"
 export { ConnectionError } from "./platform/errors"
+export type { CiWorkflowRequirement } from "./platform/labels"
 export {
   changeRequestLabel,
   ciRunLabel,
+  ciWorkflowRequirement,
   hostExample,
   namespaceLabel,
   platformLabel,

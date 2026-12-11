@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url"
+import type { PlatformKind } from "@git-bulk-maestro/core"
 import { CONTROL_PREFIX } from "@git-bulk-maestro/fake-platform"
 import type { Page } from "@playwright/test"
 import { expect, test } from "../src/fixtures"
@@ -9,6 +10,7 @@ import {
   openSelectionPanel,
   previewBranches,
   previewChangeRequests,
+  previewCiRuns,
   previewDefaultBranch,
   previewTags,
 } from "../src/steps"
@@ -17,6 +19,8 @@ import { TARGETS } from "../src/targets"
 type Screen = {
   name: string
   path: string
+  /** 接続するプラットフォーム。省略時は GitHub 互換。 */
+  target?: PlatformKind
   prepare: (page: Page) => Promise<void>
 }
 
@@ -24,6 +28,27 @@ async function deselect(page: Page, name: string): Promise<void> {
   const panel = await openSelectionPanel(page)
   await panel.getByRole("checkbox", { name: new RegExp(`^${name} `) }).uncheck()
   await closeSelectionPanel(page)
+}
+
+// 入力の行を1つ入れた状態で、既定のブランチのプレビューを作る。
+async function previewCiScreen(page: Page, target: PlatformKind) {
+  const { ciWorkflow, ciTargets } = TARGETS[target]
+  await page.getByRole("button", { name: "入力を追加" }).click()
+  await page.getByLabel("入力 1 のキー").fill("ENV")
+  await page.getByLabel("入力 1 の値").fill("staging")
+  await previewCiRuns(page, { workflow: ciWorkflow, targets: ciTargets })
+}
+
+async function executeCiScreen(page: Page, target: PlatformKind) {
+  await previewCiScreen(page, target)
+  await page
+    .getByRole("button", {
+      name: `${TARGETS[target].ciTargets} 件で CI を実行`,
+    })
+    .click()
+  await expect(
+    page.getByRole("region", { name: "実行の進行状況" }),
+  ).toContainText("CI 実行が完了")
 }
 
 const SCREENS: readonly Screen[] = [
@@ -168,6 +193,28 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
+    name: "ci-preview",
+    path: "/ci",
+    prepare: (page) => previewCiScreen(page, "github"),
+  },
+  {
+    name: "ci-executed",
+    path: "/ci",
+    prepare: (page) => executeCiScreen(page, "github"),
+  },
+  {
+    name: "ci-preview-gitlab",
+    path: "/ci",
+    target: "gitlab",
+    prepare: (page) => previewCiScreen(page, "gitlab"),
+  },
+  {
+    name: "ci-executed-gitlab",
+    path: "/ci",
+    target: "gitlab",
+    prepare: (page) => executeCiScreen(page, "gitlab"),
+  },
+  {
     name: "connection",
     path: "/connection",
     prepare: (page) =>
@@ -189,25 +236,29 @@ for (const colorScheme of SCHEMES) {
       test.use({ colorScheme, viewport: size })
 
       for (const screen of SCREENS) {
-        test(screen.name, async ({ page }) => {
-          await page.goto(screen.path)
-          await screen.prepare(page)
-          await page.evaluate(() => document.fonts.ready)
-          const scrollHeight = await page.evaluate(
-            () => document.documentElement.scrollHeight,
-          )
-          await page.setViewportSize({
-            width: size.width,
-            height: Math.max(scrollHeight, size.height),
-          })
-          await page.screenshot({
-            path: fileURLToPath(
-              new URL(
-                `../screenshots/${screen.name}-${colorScheme}-${size.width}x${size.height}.png`,
-                import.meta.url,
+        test.describe(screen.name, () => {
+          test.use({ target: screen.target ?? "github" })
+
+          test("撮影", async ({ page }) => {
+            await page.goto(screen.path)
+            await screen.prepare(page)
+            await page.evaluate(() => document.fonts.ready)
+            const scrollHeight = await page.evaluate(
+              () => document.documentElement.scrollHeight,
+            )
+            await page.setViewportSize({
+              width: size.width,
+              height: Math.max(scrollHeight, size.height),
+            })
+            await page.screenshot({
+              path: fileURLToPath(
+                new URL(
+                  `../screenshots/${screen.name}-${colorScheme}-${size.width}x${size.height}.png`,
+                  import.meta.url,
+                ),
               ),
-            ),
-            animations: "disabled",
+              animations: "disabled",
+            })
           })
         })
       }

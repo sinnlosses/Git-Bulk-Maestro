@@ -50,7 +50,12 @@ function isRepositorySeed(value: unknown): value is RepositorySeed {
     (value.changeRequests === undefined ||
       (Array.isArray(value.changeRequests) &&
         value.changeRequests.every(isChangeRequestSeed))) &&
-    (value.readOnly === undefined || typeof value.readOnly === "boolean")
+    (value.readOnly === undefined || typeof value.readOnly === "boolean") &&
+    (value.workflows === undefined ||
+      (Array.isArray(value.workflows) &&
+        value.workflows.every((file) => typeof file === "string"))) &&
+    (value.ciDispatchDisabled === undefined ||
+      typeof value.ciDispatchDisabled === "boolean")
   )
 }
 
@@ -127,6 +132,17 @@ export function handleControl(
   }
   if (request.path === "/repositories" && request.method === "GET") {
     return listRepositories(holder.current, request.query.get("namespace"))
+  }
+  if (request.path === "/ci-runs" && request.method === "GET") {
+    const repository = findRepository(
+      holder.current,
+      request.query.get("namespace") ?? "",
+      request.query.get("repository") ?? "",
+    )
+    if (repository === undefined) {
+      return error(404, "namespace と repository で指すリポジトリがありません")
+    }
+    return { status: 200, body: repository.ciRuns }
   }
   if (request.path === "/repositories" && request.method === "POST") {
     return createRepository(holder.current, request.body)

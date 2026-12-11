@@ -6,8 +6,10 @@ import {
   positiveInteger,
   type Surface,
 } from "./http"
+import type { CiRunSeedStatus } from "./seed"
 import {
   type ChangeRequest,
+  type CiRun,
   type Commit,
   compareCommits,
   createChangeRequest,
@@ -18,6 +20,7 @@ import {
   type Repository,
   resolveRevision,
   setDefaultBranch,
+  startCiRun,
 } from "./state"
 import { FAKE_PLATFORM_TOKEN } from "./token"
 
@@ -529,6 +532,96 @@ function editProject(
   }
 }
 
+// GitLab のパイプラインの状態の語。
+const PIPELINE_STATUSES: Readonly<Record<CiRunSeedStatus, string>> = {
+  queued: "pending",
+  running: "running",
+  success: "success",
+  failed: "failed",
+  canceled: "canceled",
+}
+
+// PipelineSchema
+function pipelineJson(
+  request: FakeRequest,
+  repository: Repository,
+  run: CiRun,
+) {
+  const sha = repository.branches.get(run.branch) ?? ""
+  return {
+    id: repository.id * 1000 + run.id,
+    iid: run.id,
+    project_id: repository.id,
+    sha,
+    ref: run.branch,
+    status: PIPELINE_STATUSES[run.status],
+    source: "api",
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+    web_url: webUrl(
+      request,
+      `${repository.namespace}/${repository.name}/-/pipelines/${repository.id * 1000 + run.id}`,
+    ),
+  }
+}
+
+function listPipelines(
+  request: FakeRequest,
+  repository: Repository,
+): FakeResponse {
+  const ref = request.query.get("ref")
+  const runs = repository.ciRuns
+    .filter((run) => ref === null || run.branch === ref)
+    .reverse()
+  return paginate(
+    request,
+    runs.map((run) => pipelineJson(request, repository, run)),
+  )
+}
+
+// Gitbeaker はパイプラインの作成の引数を本文に載せる。`variables` は `{ key, value }` の配列。
+function createPipeline(
+  request: FakeRequest,
+  repository: Repository,
+): FakeResponse {
+  const ref = parameter(request, "ref")
+  if (ref === undefined) return gitlabError(400, "ref is missing")
+
+  const inputs: Record<string, string> = {}
+  const variables = isRecord(request.body) ? request.body.variables : undefined
+  if (Array.isArray(variables)) {
+    for (const variable of variables) {
+      if (isRecord(variable) && typeof variable.key === "string") {
+        inputs[variable.key] = String(variable.value)
+      }
+    }
+  }
+
+  const result = startCiRun(repository, {
+    branch: ref,
+    workflow: undefined,
+    inputs,
+  })
+  switch (result.status) {
+    case "read-only":
+      return FORBIDDEN
+    case "missing-branch":
+      return gitlabError(400, "Reference not found")
+    case "dispatch-disabled":
+      return gitlabError(
+        400,
+        "Pipeline cannot be created: No stages / jobs for this pipeline.",
+      )
+    case "missing-workflow":
+      return gitlabError(400, "Reference not found")
+    case "started":
+      return {
+        status: 201,
+        body: pipelineJson(request, repository, result.run),
+      }
+  }
+}
+
 function handleProject(
   request: FakeRequest,
   state: PlatformState,
@@ -546,6 +639,12 @@ function handleProject(
   }
   if (method === "POST" && first === "merge_requests" && second === undefined) {
     return createMergeRequest(request, state, repository)
+  }
+  if (method === "GET" && first === "pipelines" && second === undefined) {
+    return listPipelines(request, repository)
+  }
+  if (method === "POST" && first === "pipeline" && second === undefined) {
+    return createPipeline(request, repository)
   }
   if (first !== "repository") return undefined
 

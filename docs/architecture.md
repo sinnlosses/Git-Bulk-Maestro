@@ -233,7 +233,10 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
    `packages/core/src/github/errors.ts`・`gitlab/errors.ts` の `toGithubCreateError()`・
    `toGitlabCreateError()` と同じ形で、応答のステータスと本文から分類(権限・同名・拒否)だけを決め、
    文面は `platform/write-failure.ts` の `writeFailureError()` に対象の名前と動作を渡して作る。
-   プラットフォームごとのファイルに文面を直接書かない
+   プラットフォームごとのファイルに文面を直接書かない。プラットフォームで入力の要否が違う操作は、
+   `platform/labels.ts` に種別から答える関数(`ciWorkflowRequirement()` など)を足して `core` が
+   差を公開し、CLI と Web はその値で入力欄と検証を切り替える(種別の分岐を書かない)。CLI は
+   `loadConnection().endpoint.kind`、Web は `connection.kind` をその関数へ渡す
    - 漏れたとき: `WriteAdapter` に足すと `packages/web/features/execution/ExecutionProvider.tsx` が
      型エラー(`createPlatformAdapter()` の戻り値が満たさない)。`create-adapter.ts` の `Pick` に
      足すと、GitHub と GitLab の実装の片方でも欠けた側が型エラー(TS2741)

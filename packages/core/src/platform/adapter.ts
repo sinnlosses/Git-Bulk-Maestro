@@ -1,6 +1,9 @@
 import type {
   Branch,
   ChangeRequest,
+  CiInput,
+  CiRun,
+  CiRunStart,
   Namespace,
   RepositoryRef,
   RepositorySummary,
@@ -142,6 +145,34 @@ export interface PlatformAdapter {
     source: string,
     target: string,
   ) => Promise<boolean>
+  /**
+   * CI を `ref` で開始する。ブランチとワークフローの存在は確かめない(事前チェックの役目で、
+   * 無ければ開始の失敗として返る)。
+   */
+  startCiRun: (
+    repository: RepositoryRef,
+    request: StartCiRunInput,
+  ) => Promise<CiRunStart>
+  /** `ref` の直近の CiRun を1件引く。CiRun が1つも無ければ `undefined`。 */
+  findLatestCiRun: (
+    repository: RepositoryRef,
+    ref: string,
+  ) => Promise<CiRun | undefined>
+  /**
+   * ワークフローがあるか。ワークフローの入力が要るプラットフォーム(`ciWorkflowRequirement()`
+   * が `"required"`)だけが呼ぶ。
+   */
+  findWorkflow: (
+    repository: RepositoryRef,
+    workflow: string,
+  ) => Promise<boolean>
+}
+
+export interface StartCiRunInput {
+  ref: string
+  /** ワークフローの入力が要らないプラットフォームでは `undefined`。 */
+  workflow: string | undefined
+  inputs: readonly CiInput[]
 }
 
 export interface CreateChangeRequestInput {

@@ -46,6 +46,21 @@ export function ciRunLabel(kind: PlatformKind): string {
   }
 }
 
+/** CI 実行でワークフローの入力が要るか。要るなら Web と CLI は入力欄と検証を足す。 */
+export type CiWorkflowRequirement = "required" | "none"
+
+/** GitHub は `workflow_dispatch` を持つワークフローを指定して開始し、GitLab は CI 設定をそのまま使う。 */
+export function ciWorkflowRequirement(
+  kind: PlatformKind,
+): CiWorkflowRequirement {
+  switch (kind) {
+    case "github":
+      return "required"
+    case "gitlab":
+      return "none"
+  }
+}
+
 /** 接続設定の入力の案内に出すホスト URL の例。 */
 export function hostExample(kind: PlatformKind): string {
   switch (kind) {

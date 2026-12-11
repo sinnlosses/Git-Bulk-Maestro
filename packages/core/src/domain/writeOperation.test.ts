@@ -30,6 +30,7 @@ describe("performWriteItem", () => {
         createTag: () => Promise.reject(new Error("unused")),
         createBranch: () => Promise.reject(new Error("unused")),
         setDefaultBranch: () => Promise.reject(new Error("unused")),
+        startCiRun: () => Promise.reject(new Error("unused")),
         createChangeRequest: async (_, request) => {
           received.push(request)
           return {
@@ -69,6 +70,7 @@ describe("performWriteItem", () => {
         createTag: () => Promise.reject(new Error("unused")),
         createBranch: () => Promise.reject(new Error("unused")),
         createChangeRequest: () => Promise.reject(new Error("unused")),
+        startCiRun: () => Promise.reject(new Error("unused")),
         setDefaultBranch: async (_, name) => name,
       },
       { namespace: "acme", name: "widgets" },
@@ -82,6 +84,41 @@ describe("performWriteItem", () => {
     expect(describeWriteArtifact(artifact)).toEqual({
       name: "master → main",
       url: undefined,
+    })
+  })
+
+  it("CI 実行は、固定したブランチ・ワークフロー・CiInput をアダプタへ渡し、結果のリンクを名前とともに返す", async () => {
+    const received: unknown[] = []
+    const artifact = await performWriteItem(
+      {
+        createTag: () => Promise.reject(new Error("unused")),
+        createBranch: () => Promise.reject(new Error("unused")),
+        createChangeRequest: () => Promise.reject(new Error("unused")),
+        setDefaultBranch: () => Promise.reject(new Error("unused")),
+        startCiRun: async (_, request) => {
+          received.push(request)
+          return { ref: request.ref, webUrl: "https://example.com/runs" }
+        },
+      },
+      { namespace: "acme", name: "widgets" },
+      {
+        kind: "run-ci",
+        ref: "main",
+        workflow: "ci.yml",
+        inputs: [{ key: "ENV", value: "stg" }],
+      },
+    )
+
+    expect(received).toEqual([
+      {
+        ref: "main",
+        workflow: "ci.yml",
+        inputs: [{ key: "ENV", value: "stg" }],
+      },
+    ])
+    expect(describeWriteArtifact(artifact)).toEqual({
+      name: "main",
+      url: "https://example.com/runs",
     })
   })
 })

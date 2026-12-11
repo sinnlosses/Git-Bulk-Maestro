@@ -645,6 +645,131 @@ describe("契約: 変更リクエスト", () => {
   })
 })
 
+describe("契約: CI 実行", () => {
+  const BILLING = ref("billing-api")
+  const SEARCH = ref("search-indexer")
+
+  // リンクはプラットフォームごとに形が違うので、取れたかどうかだけを比べる。
+  function neutralRun(run: { status: string; webUrl?: string } | undefined) {
+    if (run === undefined) return undefined
+    return { status: run.status, hasWebUrl: run.webUrl !== undefined }
+  }
+
+  async function startedInputs(name: string) {
+    const response = await fetch(
+      `${platform.url}/_control/ci-runs?namespace=acme-platform&repository=${name}`,
+    )
+    const runs = (await response.json()) as { inputs: Record<string, string> }[]
+    return runs.at(-1)?.inputs
+  }
+
+  // 拒否の理由の括弧の中はプラットフォームの応答の原文なので、比べない。
+  function withoutDetail(failure: string) {
+    return failure.replace(/\(.+\)$/, "(原文)")
+  }
+
+  it("findLatestCiRun が、成功・失敗・実行中・実行なしを中立の状態で返す", async () => {
+    const latest = sameOnAll(
+      await runOnEach(async (adapter) => ({
+        succeeded: neutralRun(await adapter.findLatestCiRun(BILLING, "main")),
+        failed: neutralRun(
+          await adapter.findLatestCiRun(ref("auth-service"), "main"),
+        ),
+        running: neutralRun(
+          await adapter.findLatestCiRun(ref("notification-worker"), "main"),
+        ),
+        none: neutralRun(await adapter.findLatestCiRun(SEARCH, "main")),
+        otherBranch: neutralRun(
+          await adapter.findLatestCiRun(BILLING, "release/2026-08"),
+        ),
+      })),
+    )
+
+    expect(latest).toEqual({
+      succeeded: { status: "succeeded", hasWebUrl: true },
+      failed: { status: "failed", hasWebUrl: true },
+      running: { status: "running", hasWebUrl: true },
+      none: undefined,
+      otherBranch: undefined,
+    })
+  })
+
+  it("startCiRun がリンクを返し、直後の取得で直近の CiRun として読め、CiInput が渡る", async () => {
+    const started = sameOnAll(
+      await runOnEach(async (adapter) => {
+        const result = await adapter.startCiRun(SEARCH, {
+          ref: "main",
+          workflow: "ci.yml",
+          inputs: [
+            { key: "ENV", value: "stg" },
+            { key: "DEBUG", value: "1" },
+          ],
+        })
+        return {
+          ref: result.ref,
+          hasWebUrl: result.webUrl !== undefined,
+          latest: neutralRun(await adapter.findLatestCiRun(SEARCH, "main")),
+          inputs: await startedInputs("search-indexer"),
+        }
+      }),
+    )
+
+    expect(started).toEqual({
+      ref: "main",
+      hasWebUrl: true,
+      latest: { status: "waiting", hasWebUrl: true },
+      inputs: { ENV: "stg", DEBUG: "1" },
+    })
+  })
+
+  it("findWorkflow は、ワークフローの入力が要るプラットフォームだけが有無を答える", async () => {
+    const results = await runOnEach(async (adapter) => ({
+      existing: await adapter.findWorkflow(BILLING, "ci.yml"),
+      missing: await adapter.findWorkflow(BILLING, "nothing.yml"),
+    }))
+
+    expect(results.map((result) => [result.kind, result.value])).toEqual([
+      ["github", { existing: true, missing: false }],
+      ["gitlab", { existing: true, missing: true }],
+    ])
+  })
+
+  it("ブランチが無い・手動での開始を許さない・書き込みの権限が無いリポジトリでは、開始が失敗して分類が揃う", async () => {
+    const failures = sameOnAll(
+      await runOnEach(async (adapter) => {
+        const start =
+          (name: string, branch = "main") =>
+          () =>
+            adapter.startCiRun(ref(name), {
+              ref: branch,
+              workflow: "ci.yml",
+              inputs: [],
+            })
+        return {
+          missingBranch: withoutDetail(
+            await failureOf(start("billing-api", "no-such-branch")),
+          ),
+          dispatchDisabled: withoutDetail(
+            await failureOf(start("inventory-api")),
+          ),
+          readOnly: await failureOf(start("payment-gateway")),
+          readOnlyLatest: neutralRun(
+            await adapter.findLatestCiRun(ref("payment-gateway"), "main"),
+          ),
+        }
+      }),
+    )
+
+    expect(failures).toEqual({
+      missingBranch: "CIを開始できません(原文)",
+      dispatchDisabled: "CIを開始できません(原文)",
+      readOnly:
+        "CIを開始する権限がありません(トークンの権限を確認してください)",
+      readOnlyLatest: { status: "succeeded", hasWebUrl: true },
+    })
+  })
+})
+
 describe("契約: デフォルトブランチ変更", () => {
   async function defaultBranchOf(adapter: Adapter, name: string) {
     const rows = await repositoryRows(adapter, ACME_PLATFORM)

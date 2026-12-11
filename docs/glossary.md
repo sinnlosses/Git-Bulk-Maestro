@@ -245,7 +245,7 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 
 ### CiRun
 
-- **英語識別子**: `ciRunLabel()`(表示語。`platform/labels.ts`)。`CiRun` 型は使うタスクで定義する
+- **英語識別子**: `CiRun`・`CiRunStatus`・`CiRunStart`・`describeCiRunStatus()`・`ciRunLabel()`(表示語。`platform/labels.ts`)
 - **定義**: リポジトリの CI を1回走らせた単位。GitLab のパイプライン、GitHub のワークフロー
   実行に当たる。
 - **定期実行の一覧は両プラットフォームで揃わない**: GitLab は pipeline schedules を API で一覧できるが、
@@ -255,7 +255,7 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 
 ### CiInput
 
-- **英語識別子**: `CiInput`(予定。使うタスクで定義する)
+- **英語識別子**: `CiInput`
 - **定義**: CI実行の開始時に渡すキーと値。GitLab の CI/CD 変数、GitHub の
   `workflow_dispatch` の入力に当たる。
 - **使わない語**: 変数、パラメータ、環境変数

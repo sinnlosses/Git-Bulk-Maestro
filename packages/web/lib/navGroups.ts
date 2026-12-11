@@ -3,6 +3,7 @@ import {
   GitBranchIcon,
   GitPullRequestIcon,
   LayoutDashboardIcon,
+  PlayIcon,
   PlugIcon,
   ReplaceIcon,
   TagIcon,
@@ -50,6 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/default-branch",
         icon: ReplaceIcon,
       },
+      { key: "ci-run", label: "CI 実行", href: "/ci", icon: PlayIcon },
     ],
   },
   {
