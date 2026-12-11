@@ -134,6 +134,28 @@ export async function previewCiRuns(
   ).toBeVisible()
 }
 
+/**
+ * タグ作成(8 件・成功 6 件・失敗 2 件)とブランチ作成(10 件)を、この順に実行する。
+ * 実行履歴に2件が残る。狭い幅ではサイドバーが閉じているので、画面は URL で移動する
+ * (履歴は `localStorage` に残る)。
+ */
+export async function runTagAndBranchCreation(page: Page): Promise<void> {
+  const progress = page.getByRole("region", { name: "実行の進行状況" })
+
+  await page.goto("/tag")
+  await previewTags(page)
+  await page.getByRole("button", { name: "8 件にタグを作成" }).click()
+  await expect(progress).toContainText("タグ作成が完了")
+
+  await page.goto("/branch")
+  await previewBranches(page)
+  await page.getByRole("button", { name: "10 件にブランチを作成" }).click()
+  await expect(progress).toContainText("ブランチ作成が完了")
+  // 進行状況は画面の隅に重なり、履歴の行の右端のボタンを覆うので閉じておく。
+  await progress.getByRole("button", { name: "実行結果を閉じる" }).click()
+  await expect(progress).toBeHidden()
+}
+
 export function confirmationDialog(page: Page): Locator {
   return page.getByRole("dialog", {
     name: "デフォルトブランチ変更を実行しますか",

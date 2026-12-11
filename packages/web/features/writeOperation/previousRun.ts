@@ -27,6 +27,19 @@ export type PreviousRunState =
       rows: readonly PreviousRunResultRow[]
     }
 
+/** 履歴1件のリポジトリごとの結果を、表の行に写す。 */
+export function toPreviousRunRows(
+  entry: WriteRunHistoryEntry,
+): readonly PreviousRunResultRow[] {
+  return entry.results.map((result) => ({
+    repository: repositoryPath(result.repository),
+    succeeded: result.succeeded,
+    reason: result.reason,
+    artifactName: result.artifact?.name,
+    artifactUrl: result.artifact?.url,
+  }))
+}
+
 export function toPreviousRunState(
   entry: WriteRunHistoryEntry | undefined,
 ): PreviousRunState {
@@ -37,12 +50,6 @@ export function toPreviousRunState(
     targetCount: entry.targetCount,
     succeededCount: entry.succeededCount,
     failedCount: entry.failedCount,
-    rows: entry.results.map((result) => ({
-      repository: repositoryPath(result.repository),
-      succeeded: result.succeeded,
-      reason: result.reason,
-      artifactName: result.artifact?.name,
-      artifactUrl: result.artifact?.url,
-    })),
+    rows: toPreviousRunRows(entry),
   }
 }

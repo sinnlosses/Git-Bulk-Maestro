@@ -3,6 +3,7 @@ import {
   GitBranchIcon,
   GitCompareIcon,
   GitPullRequestIcon,
+  HistoryIcon,
   LayoutDashboardIcon,
   PlayIcon,
   PlugIcon,
@@ -71,6 +72,12 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/search",
         icon: SearchIcon,
       },
+      {
+        key: "history",
+        label: "実行履歴",
+        href: "/history",
+        icon: HistoryIcon,
+      },
     ],
   },
   {
@@ -105,6 +112,13 @@ export function navItemOf(key: string): NavItem {
     }
   }
   throw new Error(`ナビの項目がありません: ${key}`)
+}
+
+/** 操作名(`WRITE_OPERATION_LABELS` の値)で引く、「一括操作」の項目の画面。 */
+export function bulkOperationHref(operationLabel: string): string | undefined {
+  return NAV_GROUPS.filter((group) => group.label === "一括操作")
+    .flatMap((group) => group.items)
+    .find((item) => item.label === operationLabel)?.href
 }
 
 export function isNavItemActive(pathname: string, href: string): boolean {

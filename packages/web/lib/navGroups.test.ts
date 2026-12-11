@@ -1,6 +1,11 @@
 import { WRITE_OPERATION_LABELS } from "@git-bulk-maestro/core"
 import { describe, expect, it } from "vitest"
-import { displayNavLabel, NAV_GROUPS, navItemOf } from "./navGroups"
+import {
+  bulkOperationHref,
+  displayNavLabel,
+  NAV_GROUPS,
+  navItemOf,
+} from "./navGroups"
 
 interface FileSystem {
   existsSync: (path: URL) => boolean
@@ -129,6 +134,21 @@ describe("NAV_GROUPS", () => {
     const labels = Object.values(WRITE_OPERATION_LABELS)
 
     expect(new Set(labels).size).toBe(labels.length)
+  })
+})
+
+describe("bulkOperationHref", () => {
+  it("書き込み操作の名前は、すべて操作の画面へのリンクを返す", () => {
+    expect(
+      Object.values(WRITE_OPERATION_LABELS).filter(
+        (label) => bulkOperationHref(label) === undefined,
+      ),
+    ).toEqual([])
+    expect(bulkOperationHref("タグ作成")).toBe("/tag")
+  })
+
+  it("知らない操作名は undefined", () => {
+    expect(bulkOperationHref("存在しない操作")).toBeUndefined()
   })
 })
 

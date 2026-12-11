@@ -1,32 +1,16 @@
-"use client"
-
-import {
-  CheckCircle2Icon,
-  ChevronRightIcon,
-  DownloadIcon,
-  HistoryIcon,
-  XCircleIcon,
-} from "lucide-react"
+import { ChevronRightIcon, DownloadIcon, HistoryIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 
 import type {
   PreviousRunResultRow,
   PreviousRunState,
 } from "../../../features/writeOperation"
-import { ExternalLink } from "../ExternalLink"
+import { PreviousRunResultTable } from "../PreviousRunResultTable"
 
 export type PreviousRunPanelRow = PreviousRunResultRow
 
@@ -35,45 +19,6 @@ export type PreviousRunPanelState = PreviousRunState
 export interface PreviousRunPanelProps {
   previousRun: PreviousRunPanelState
   exportHistory: () => void
-}
-
-function ResultRow({ row }: { row: PreviousRunPanelRow }) {
-  return (
-    <TableRow>
-      <TableCell className="font-mono text-[13px]">{row.repository}</TableCell>
-      <TableCell>
-        {row.succeeded ? (
-          <span className="inline-flex items-center gap-1.5 text-success">
-            <CheckCircle2Icon className="size-4" aria-hidden="true" />
-            成功
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 text-destructive">
-            <XCircleIcon className="size-4" aria-hidden="true" />
-            失敗
-          </span>
-        )}
-      </TableCell>
-      <TableCell className="max-w-0 w-1/2">
-        {row.succeeded ? (
-          row.artifactUrl === undefined ? (
-            <span className="font-mono text-[13px]">{row.artifactName}</span>
-          ) : (
-            <ExternalLink
-              href={row.artifactUrl}
-              className="font-mono text-[13px]"
-            >
-              {row.artifactName}
-            </ExternalLink>
-          )
-        ) : (
-          <span className="block truncate text-destructive" title={row.reason}>
-            {row.reason}
-          </span>
-        )}
-      </TableCell>
-    </TableRow>
-  )
 }
 
 /**
@@ -145,20 +90,7 @@ export function PreviousRunPanel({
         </div>
         {previousRun.status === "available" && (
           <CollapsibleContent className="border-t">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className="pl-4">リポジトリ</TableHead>
-                  <TableHead>結果</TableHead>
-                  <TableHead>内容 / 失敗の理由</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="[&_td:first-child]:pl-4">
-                {previousRun.rows.map((row) => (
-                  <ResultRow key={row.repository} row={row} />
-                ))}
-              </TableBody>
-            </Table>
+            <PreviousRunResultTable rows={previousRun.rows} />
           </CollapsibleContent>
         )}
       </Collapsible>

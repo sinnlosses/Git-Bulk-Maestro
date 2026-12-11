@@ -16,6 +16,7 @@ import {
   previewDefaultBranch,
   previewTags,
   repositoryRow,
+  runTagAndBranchCreation,
   searchRefs,
 } from "../src/steps"
 import { TARGETS } from "../src/targets"
@@ -63,6 +64,16 @@ async function failTagRequests(page: Page, repository: string): Promise<void> {
       })
     },
   )
+}
+
+// 撮影は `/history` を開いたあとに準備を呼ぶので、実行は操作の画面で行い、
+// 実行のあとに `/history` を開き直す。
+async function openHistoryAfterRuns(page: Page): Promise<void> {
+  await runTagAndBranchCreation(page)
+  await page.goto("/history")
+  await expect(
+    page.getByRole("list", { name: "実行の一覧" }).getByRole("listitem"),
+  ).toHaveCount(2)
 }
 
 async function deselect(page: Page, name: string): Promise<void> {
@@ -354,6 +365,32 @@ const SCREENS: readonly Screen[] = [
     path: "/connection",
     prepare: (page) =>
       expect(page.getByLabel("ホスト URL")).toHaveValue(TARGETS.github.host),
+  },
+  {
+    name: "history-empty",
+    path: "/history",
+    prepare: (page) =>
+      expect(page.getByText("実行履歴がありません")).toBeVisible(),
+  },
+  {
+    name: "history",
+    path: "/history",
+    prepare: openHistoryAfterRuns,
+  },
+  {
+    name: "history-expanded",
+    path: "/history",
+    prepare: async (page) => {
+      await openHistoryAfterRuns(page)
+      await page
+        .getByRole("button", {
+          name: /^タグ作成 .* のリポジトリごとの結果を開く$/,
+        })
+        .click()
+      await expect(repositoryRow(page, "payment-gateway")).toContainText(
+        "権限がありません",
+      )
+    },
   },
 ]
 
