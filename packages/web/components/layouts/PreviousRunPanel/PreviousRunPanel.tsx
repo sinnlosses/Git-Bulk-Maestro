@@ -26,6 +26,7 @@ import type {
   PreviousRunResultRow,
   PreviousRunState,
 } from "../../../features/writeOperation"
+import { ExternalLink } from "../ExternalLink"
 
 export type PreviousRunPanelRow = PreviousRunResultRow
 
@@ -58,14 +59,12 @@ function ResultRow({ row }: { row: PreviousRunPanelRow }) {
           row.artifactUrl === undefined ? (
             <span className="font-mono text-[13px]">{row.artifactName}</span>
           ) : (
-            <a
-              className="font-mono text-[13px] underline decoration-border hover:decoration-foreground"
+            <ExternalLink
               href={row.artifactUrl}
-              target="_blank"
-              rel="noreferrer"
+              className="font-mono text-[13px]"
             >
               {row.artifactName}
-            </a>
+            </ExternalLink>
           )
         ) : (
           <span className="block truncate text-destructive" title={row.reason}>

@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils"
 import type { RowRunStatus } from "../../../features/execution"
+import { ExternalLink } from "../ExternalLink"
+import { StatusPill, type StatusPillTone, StatusWithNote } from "../StatusPill"
 
 /**
  * プレビューの1行の状態。事前チェックの結果と、実行を始めたあとの結果を同じ場所で切り替える。
@@ -48,28 +50,16 @@ const LABEL: Readonly<Record<RowStatusTone, string>> = {
   unread: "未取得",
 }
 
-const PILL: Readonly<Record<RowStatusTone, string>> = {
-  target: "bg-success/12 text-success",
-  warning: "bg-warning/12 text-warning",
-  excluded: "bg-muted text-muted-foreground",
-  failed: "bg-destructive/12 text-destructive",
-  pending: "bg-primary/12 text-foreground",
-  succeeded: "bg-success/12 text-success",
-  "run-failed": "bg-destructive/12 text-destructive",
-  outside: "border text-muted-foreground",
-  unread: "border text-muted-foreground",
-}
-
-const DOT: Readonly<Record<RowStatusTone, string>> = {
-  target: "bg-success",
-  warning: "bg-warning",
-  excluded: "bg-muted-foreground/70",
-  failed: "bg-destructive",
-  pending: "bg-primary animate-pulse motion-reduce:animate-none",
-  succeeded: "bg-success",
-  "run-failed": "bg-destructive",
-  outside: "border border-muted-foreground bg-transparent",
-  unread: "border border-muted-foreground bg-transparent",
+const PILL_TONE: Readonly<Record<RowStatusTone, StatusPillTone>> = {
+  target: "success",
+  warning: "warning",
+  excluded: "muted",
+  failed: "danger",
+  pending: "active",
+  succeeded: "success",
+  "run-failed": "danger",
+  outside: "outline",
+  unread: "outline",
 }
 
 const WRAPPED_REASON: ReadonlySet<RowStatusTone> = new Set([
@@ -103,48 +93,31 @@ export function RowStatus({
   severity = "info",
 }: RowStatusProps) {
   return (
-    <span className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2.5">
-      {/* 行が対象→処理中→結果と移るとき、同じ要素の色だけを切り替えて動きを抑える。 */}
-      <span
-        className={cn(
-          "inline-flex h-5 flex-none items-center gap-1.5 rounded-full px-2 text-xs font-medium whitespace-nowrap transition-colors duration-200 motion-reduce:transition-none",
-          PILL[tone],
-        )}
-      >
-        <span
-          className={cn(
-            "size-1.5 rounded-full transition-colors duration-200 motion-reduce:transition-none",
-            DOT[tone],
-          )}
-          aria-hidden="true"
-        />
-        {label ?? LABEL[tone]}
-      </span>
-      {reason !== undefined && (
-        <span
-          className={cn(
-            "min-w-0 max-w-full text-sm break-words whitespace-normal",
-            // 失敗と注意の理由は読み切れることを優先して折り返す。ほかは広い画面では1行に収める。
-            !WRAPPED_REASON.has(tone) && "sm:truncate",
-            reasonColor(tone, severity),
-          )}
-          title={reason}
-        >
-          {href === undefined ? (
-            reason
-          ) : (
-            <a
-              className="font-mono text-[13px] underline decoration-border underline-offset-4 hover:decoration-current"
-              href={href}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {reason}
-            </a>
-          )}
-        </span>
-      )}
-    </span>
+    <StatusWithNote
+      // 行が対象→処理中→結果と移るとき、同じ要素の色だけを切り替えて動きを抑える。
+      pill={<StatusPill tone={PILL_TONE[tone]} label={label ?? LABEL[tone]} />}
+      note={
+        reason !== undefined && (
+          <span
+            className={cn(
+              "min-w-0 max-w-full text-sm break-words whitespace-normal",
+              // 失敗と注意の理由は読み切れることを優先して折り返す。ほかは広い画面では1行に収める。
+              !WRAPPED_REASON.has(tone) && "sm:truncate",
+              reasonColor(tone, severity),
+            )}
+            title={reason}
+          >
+            {href === undefined ? (
+              reason
+            ) : (
+              <ExternalLink href={href} className="font-mono text-[13px]">
+                {reason}
+              </ExternalLink>
+            )}
+          </span>
+        )
+      }
+    />
   )
 }
 

@@ -26,6 +26,7 @@ import {
   isDateTimeFormat,
 } from "../../../lib/patternFormats"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
+import { ExternalLink } from "../../layouts/ExternalLink"
 import { NamePatternFields } from "../../layouts/NamePatternFields"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
@@ -72,16 +73,7 @@ function LatestTagCell({ tag }: { tag: TagPreviewRow["latestTag"] }) {
   if (tag === undefined)
     return <span className="text-muted-foreground">タグなし</span>
   if (tag.webUrl === undefined) return <span>{tag.name}</span>
-  return (
-    <a
-      className="underline decoration-border hover:decoration-foreground"
-      href={tag.webUrl}
-      target="_blank"
-      rel="noreferrer"
-    >
-      {tag.name}
-    </a>
-  )
+  return <ExternalLink href={tag.webUrl}>{tag.name}</ExternalLink>
 }
 
 function NewTagCell({

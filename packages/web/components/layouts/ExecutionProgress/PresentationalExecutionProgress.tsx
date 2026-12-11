@@ -13,6 +13,7 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 import { Progress } from "@/components/ui/progress"
+import { ExternalLink } from "../ExternalLink"
 import type {
   ExecutionProgressState,
   ExecutionResultRow,
@@ -49,14 +50,12 @@ function ResultRow({ row }: { row: ExecutionResultRow }) {
         {row.artifactUrl === undefined ? (
           row.artifactName
         ) : (
-          <a
-            className="underline decoration-border hover:text-foreground hover:decoration-foreground"
+          <ExternalLink
             href={row.artifactUrl}
-            target="_blank"
-            rel="noreferrer"
+            className="hover:text-foreground"
           >
             {row.artifactName}
-          </a>
+          </ExternalLink>
         )}
       </span>
     </li>

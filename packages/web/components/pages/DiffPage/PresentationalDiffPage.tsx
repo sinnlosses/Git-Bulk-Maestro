@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 import { DiffStatus } from "../../layouts/DiffStatus"
+import { ExternalLink } from "../../layouts/ExternalLink"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
 import { PreviewPlaceholder } from "../../layouts/PreviewPlaceholder"
@@ -313,14 +314,7 @@ function ReportRows({
           {webUrl === undefined ? (
             range
           ) : (
-            <a
-              href={webUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-sm underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {range}
-            </a>
+            <ExternalLink href={webUrl}>{range}</ExternalLink>
           )}
         </TableCell>
         <TableCell className="tabular-nums">

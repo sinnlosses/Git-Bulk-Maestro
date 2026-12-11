@@ -39,6 +39,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
 import type { RowExtras } from "../../../features/repositoryExtras"
 import { CiRunStatus } from "../../layouts/CiRunStatus"
+import { ExternalLink } from "../../layouts/ExternalLink"
 import { NewBadge } from "../../layouts/NewBadge"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
@@ -81,17 +82,12 @@ function LatestTagValue({ extras }: { extras: RowExtras | undefined }) {
     return <span className="text-muted-foreground">なし</span>
   }
   if (tag.webUrl === undefined) {
-    return <span className="font-mono text-xs">{tag.name}</span>
+    return <span className="font-mono text-[13px]">{tag.name}</span>
   }
   return (
-    <a
-      href={tag.webUrl}
-      target="_blank"
-      rel="noreferrer"
-      className="font-mono text-xs hover:underline"
-    >
+    <ExternalLink href={tag.webUrl} className="font-mono text-[13px]">
       {tag.name}
-    </a>
+    </ExternalLink>
   )
 }
 

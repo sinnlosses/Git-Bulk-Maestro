@@ -5,22 +5,19 @@ import {
   type RefSearchRow,
 } from "@git-bulk-maestro/core"
 import { cn } from "@/lib/utils"
+import { StatusPill, type StatusPillTone, StatusWithNote } from "../StatusPill"
 
 export interface RefSearchStatusProps {
   outcome: BulkOutcome<RefSearchRow>
 }
 
-const PILL = {
-  matched: "bg-success/12 text-success",
-  unmatched: "bg-muted text-muted-foreground",
-  failed: "bg-destructive/12 text-destructive",
-} as const
-
-const DOT = {
-  matched: "bg-success",
-  unmatched: "bg-muted-foreground/70",
-  failed: "bg-destructive",
-} as const
+const PILL_TONE: Readonly<
+  Record<RefSearchRow["status"] | "failed", StatusPillTone>
+> = {
+  matched: "success",
+  unmatched: "muted",
+  failed: "danger",
+}
 
 /**
  * ref 検索の1行の状態。ピルには短い語だけを入れ、上限に達した注記と取得失敗の理由はピルの外
@@ -40,29 +37,20 @@ export function RefSearchStatus({ outcome }: RefSearchStatusProps) {
         : undefined
 
   return (
-    <span className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2.5">
-      <span
-        className={cn(
-          "inline-flex h-5 flex-none items-center gap-1.5 rounded-full px-2 text-xs font-medium whitespace-nowrap",
-          PILL[tone],
-        )}
-      >
-        <span
-          className={cn("size-1.5 flex-none rounded-full", DOT[tone])}
-          aria-hidden="true"
-        />
-        {label}
-      </span>
-      {note !== undefined && (
-        <span
-          className={cn(
-            "min-w-0 max-w-full text-sm break-words whitespace-normal",
-            tone === "failed" ? "text-destructive" : "text-warning",
-          )}
-        >
-          {note}
-        </span>
-      )}
-    </span>
+    <StatusWithNote
+      pill={<StatusPill tone={PILL_TONE[tone]} label={label} />}
+      note={
+        note !== undefined && (
+          <span
+            className={cn(
+              "min-w-0 max-w-full text-sm break-words whitespace-normal",
+              tone === "failed" ? "text-destructive" : "text-warning",
+            )}
+          >
+            {note}
+          </span>
+        )
+      }
+    />
   )
 }

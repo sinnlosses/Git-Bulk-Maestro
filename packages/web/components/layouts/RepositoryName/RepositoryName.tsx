@@ -1,3 +1,5 @@
+import { ExternalLink } from "../ExternalLink"
+
 export interface RepositoryNameProps {
   /** `repositoryPath()` の値(`<namespace>/<name>`)。 */
   path: string
@@ -27,13 +29,8 @@ export function RepositoryName({ path, href }: RepositoryNameProps) {
     return <span className="font-mono text-[13px]">{label}</span>
   }
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="font-mono text-[13px] hover:underline"
-    >
+    <ExternalLink href={href} className="font-mono text-[13px]">
       {label}
-    </a>
+    </ExternalLink>
   )
 }

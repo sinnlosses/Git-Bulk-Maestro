@@ -29,6 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+import { ExternalLink } from "../../layouts/ExternalLink"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
 import { PreviewPlaceholder } from "../../layouts/PreviewPlaceholder"
@@ -235,14 +236,12 @@ function MatchList({ row }: { row: RefSearchRow }) {
               {match.name}
             </span>
           ) : (
-            <a
+            <ExternalLink
               href={match.webUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="min-w-0 rounded-sm font-mono text-[13px] break-all underline decoration-border underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-w-0 font-mono text-[13px] break-all"
             >
               {match.name}
-            </a>
+            </ExternalLink>
           )}
           <span className="font-mono text-xs text-muted-foreground">
             {shortSha(match.commitSha)}

@@ -187,16 +187,17 @@ export async function computeDiffRow(
   }
 }
 
+/** 状態の短い語。理由を持つ `unavailable` も、語には理由を含めない。 */
+export const DIFF_STATUS_LABEL: Readonly<Record<DiffRow["status"], string>> = {
+  changed: "差分あり",
+  unchanged: "差分なし",
+  unavailable: "比較できない",
+}
+
 /** 状態の短い文。CLI と Web が同じ語を出すために `core` に置く。 */
 export function describeDiffStatus(row: DiffRow): string {
-  switch (row.status) {
-    case "changed":
-      return "差分あり"
-    case "unchanged":
-      return "差分なし"
-    case "unavailable":
-      return `比較できない(${row.reason})`
-  }
+  const label = DIFF_STATUS_LABEL[row.status]
+  return row.status === "unavailable" ? `${label}(${row.reason})` : label
 }
 
 /** 「差分ありだけを表示」の判定。 */

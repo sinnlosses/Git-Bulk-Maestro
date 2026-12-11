@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 import type { PlatformAdapter } from "../platform/adapter"
 import {
   computeDiffRow,
+  DIFF_STATUS_LABEL,
+  type DiffRow,
   describeDiffStatus,
   describeRefSpec,
   isDiffChanged,
@@ -156,6 +158,26 @@ function fakeAdapter(
   }
   return { value, calls }
 }
+
+describe("describeDiffStatus", () => {
+  it("状態の短い語を表に持ち、比較できないときだけ理由を括弧で足す", () => {
+    expect(DIFF_STATUS_LABEL).toEqual({
+      changed: "差分あり",
+      unchanged: "差分なし",
+      unavailable: "比較できない",
+    })
+    const unavailable: DiffRow = {
+      status: "unavailable",
+      repository,
+      base: undefined,
+      head: undefined,
+      reason: "タグがありません",
+    }
+    expect(describeDiffStatus(unavailable)).toBe(
+      "比較できない(タグがありません)",
+    )
+  })
+})
 
 describe("computeDiffRow", () => {
   const tags = [tag("v1.0.0"), tag("v1.1.0"), tag("v1.2.0")]

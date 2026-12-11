@@ -62,6 +62,7 @@ export type {
 } from "./domain/diff"
 export {
   computeDiffRow,
+  DIFF_STATUS_LABEL,
   describeDiffStatus,
   describeRefSpec,
   isDiffChanged,

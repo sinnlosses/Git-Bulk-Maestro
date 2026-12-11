@@ -1,36 +1,36 @@
-import { type DiffRow, describeDiffStatus } from "@git-bulk-maestro/core"
-import { cn } from "@/lib/utils"
+import { DIFF_STATUS_LABEL, type DiffRow } from "@git-bulk-maestro/core"
+import { StatusPill, type StatusPillTone, StatusWithNote } from "../StatusPill"
 
 export interface DiffStatusProps {
   row: DiffRow
 }
 
-const PILL: Readonly<Record<DiffRow["status"], string>> = {
-  changed: "bg-success/12 text-success",
-  unchanged: "bg-muted text-muted-foreground",
-  unavailable: "bg-warning/12 text-warning",
+const PILL_TONE: Readonly<Record<DiffRow["status"], StatusPillTone>> = {
+  changed: "success",
+  unchanged: "muted",
+  unavailable: "warning",
 }
 
-const DOT: Readonly<Record<DiffRow["status"], string>> = {
-  changed: "bg-success",
-  unchanged: "bg-muted-foreground/70",
-  unavailable: "bg-warning",
-}
-
-/** 差分レポートの1行の状態のピル。語は `core` の `describeDiffStatus()` が持つ。 */
+/**
+ * 差分レポートの1行の状態。ピルには短い語だけを入れ、比較できない理由はピルの外に出す。
+ * 語は `core` の `DIFF_STATUS_LABEL` が持つ。
+ */
 export function DiffStatus({ row }: DiffStatusProps) {
   return (
-    <span
-      className={cn(
-        "inline-flex min-h-5 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium",
-        PILL[row.status],
-      )}
-    >
-      <span
-        className={cn("size-1.5 flex-none rounded-full", DOT[row.status])}
-        aria-hidden="true"
-      />
-      {describeDiffStatus(row)}
-    </span>
+    <StatusWithNote
+      pill={
+        <StatusPill
+          tone={PILL_TONE[row.status]}
+          label={DIFF_STATUS_LABEL[row.status]}
+        />
+      }
+      note={
+        row.status === "unavailable" && (
+          <span className="min-w-0 max-w-full text-sm text-warning break-words whitespace-normal [word-break:auto-phrase]">
+            {row.reason}
+          </span>
+        )
+      }
+    />
   )
 }

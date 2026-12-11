@@ -51,9 +51,9 @@ test("既定の指定で、未リリースの変更・差分なし・比較で�
   )
 
   await expect(repositoryRow(page, "auth-service")).toContainText("差分なし")
-  await expect(repositoryRow(page, "inventory-api")).toContainText(
-    "比較できない(タグがありません)",
-  )
+  const unavailable = repositoryRow(page, "inventory-api")
+  await expect(unavailable).toContainText("比較できない")
+  await expect(unavailable).toContainText("タグがありません")
   await expect(repositoryRow(page, "mobile-bff")).toContainText(
     "v0.8.0 → develop",
   )
@@ -115,9 +115,9 @@ test("比較元を @previous-tag、比較先を @latest-tag にして作り直�
   const released = repositoryRow(page, "billing-api")
   await expect(released).toContainText("v1.0.0 → v1.1.0")
   await expect(released).toContainText("2")
-  await expect(repositoryRow(page, "feature-flags")).toContainText(
-    "比較できない(タグが1つしかありません)",
-  )
+  const single = repositoryRow(page, "feature-flags")
+  await expect(single).toContainText("比較できない")
+  await expect(single).toContainText("タグが1つしかありません")
 })
 
 test("名前の指定は、ブランチ名もタグ名も使え、無い名前は比較できない結果になる", async ({
@@ -141,9 +141,9 @@ test("名前の指定は、ブランチ名もタグ名も使え、無い名前�
     "main → release/2026-08",
   )
   await expect(repositoryRow(page, "admin-portal")).toContainText("2")
-  await expect(repositoryRow(page, "inventory-api")).toContainText(
-    "比較できない(ref がありません: release/2026-08)",
-  )
+  const missingRef = repositoryRow(page, "inventory-api")
+  await expect(missingRef).toContainText("比較できない")
+  await expect(missingRef).toContainText("ref がありません: release/2026-08")
   await expect(region.getByRole("definition")).toHaveText(["3", "0", "9"])
 
   await buildDiffReport(page, { base: { name: "v1.0.0" }, head: "@default" })
