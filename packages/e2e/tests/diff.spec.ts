@@ -54,6 +54,9 @@ test("既定の指定で、未リリースの変更・差分なし・比較で�
   const unavailable = repositoryRow(page, "inventory-api")
   await expect(unavailable).toContainText("比較できない")
   await expect(unavailable).toContainText("タグがありません")
+  await expect(repositoryRow(page, "report-batch")).toContainText(
+    "プレリリースでない semver のタグがありません",
+  )
   await expect(repositoryRow(page, "mobile-bff")).toContainText(
     "v0.8.0 → develop",
   )

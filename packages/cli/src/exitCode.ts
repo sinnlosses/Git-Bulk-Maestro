@@ -1,4 +1,7 @@
-import { ConnectionError } from "@git-bulk-maestro/core"
+import {
+  ConnectionError,
+  connectionFailureGuidance,
+} from "@git-bulk-maestro/core"
 import { ConnectionConfigError } from "./connection"
 
 /**
@@ -43,6 +46,10 @@ export async function exitCodeOf(
       error instanceof ConnectionError
     ) {
       console.error(error.message)
+      if (error instanceof ConnectionError) {
+        const guidance = connectionFailureGuidance(error.kind)
+        if (guidance !== undefined) console.error(guidance)
+      }
       return 1
     }
     throw error

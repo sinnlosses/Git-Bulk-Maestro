@@ -1,5 +1,5 @@
 import {
-  type ConnectionFailureKind,
+  connectionFailureGuidance,
   hostExample,
   type PlatformKind,
   platformLabel,
@@ -37,17 +37,6 @@ function requiredScopeNotes(kind: PlatformKind | undefined): readonly string[] {
   return kind === undefined ? [] : requiredScopes(kind)
 }
 
-function failureGuidance(kind: ConnectionFailureKind): string | undefined {
-  switch (kind) {
-    case "unauthorized":
-      return "アクセストークンが正しいか、有効期限が切れていないかを確認してください。"
-    case "unreachable":
-      return "ホスト URL が正しいか、この端末からアクセスできるかを確認してください。"
-    case "unknown":
-      return undefined
-  }
-}
-
 // 種別の選択肢に添える1行。どちらもセルフホストを含むので、URL からは判定しない
 // (`docs/glossary.md`「ホスト」)。
 const PLATFORM_NOTE: Readonly<Record<PlatformKind, string>> = {
@@ -74,7 +63,9 @@ export function PresentationalConnectionPage({
 }: PresentationalConnectionPageProps) {
   const scopeNotes = requiredScopeNotes(kind)
   const guidance =
-    test.status === "failure" ? failureGuidance(test.error.kind) : undefined
+    test.status === "failure"
+      ? connectionFailureGuidance(test.error.kind)
+      : undefined
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">

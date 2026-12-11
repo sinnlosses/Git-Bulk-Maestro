@@ -111,6 +111,27 @@ describe("resolveRef", () => {
       reason: "タグが1つしかありません",
     })
   })
+
+  it("タグはあるが基準を満たすタグが無ければ、タグ基準の指定はその旨の理由で解決できない", () => {
+    for (const names of [["stable", "nightly"], ["v1.0.0-rc.1"]]) {
+      const unqualified = { ...context, tags: names.map(tag) }
+      const expected = {
+        status: "unresolvable",
+        reason: "プレリリースでない semver のタグがありません",
+      }
+      expect(resolveRef(LATEST, unqualified)).toEqual(expected)
+      expect(resolveRef(PREVIOUS, unqualified)).toEqual(expected)
+    }
+  })
+
+  it("@previous-tag は、タグが2つ以上あり基準を満たすタグが1つだけならその旨の理由で解決できない", () => {
+    const one = { ...context, tags: [tag("v1.0.0"), tag("stable")] }
+    expect(resolveRef(LATEST, one).status).toBe("resolved")
+    expect(resolveRef(PREVIOUS, one)).toEqual({
+      status: "unresolvable",
+      reason: "プレリリースでない semver のタグが1つしかありません",
+    })
+  })
 })
 
 function comparison(total: number): Comparison {

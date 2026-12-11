@@ -223,7 +223,7 @@ export type {
 export { isPlatformKind } from "./platform/adapter"
 export { createPlatformAdapter } from "./platform/create-adapter"
 export type { ConnectionFailureKind } from "./platform/errors"
-export { ConnectionError } from "./platform/errors"
+export { ConnectionError, connectionFailureGuidance } from "./platform/errors"
 export type { CiWorkflowRequirement } from "./platform/labels"
 export {
   changeRequestLabel,

@@ -69,6 +69,12 @@ export interface ResolveRefContext {
   branchExists: boolean
 }
 
+function noReleaseTagReason(tags: readonly Tag[]): string {
+  return tags.length === 0
+    ? "タグがありません"
+    : "プレリリースでない semver のタグがありません"
+}
+
 /** 指定をリポジトリごとの実際の名前に解決する。解決できない理由の文面はここだけが持つ。 */
 export function resolveRef(
   spec: RefSpec,
@@ -80,17 +86,27 @@ export function resolveRef(
     case "latest-tag": {
       const latest = latestReleaseTag(context.tags)
       return latest === undefined
-        ? { status: "unresolvable", reason: "タグがありません" }
+        ? { status: "unresolvable", reason: noReleaseTagReason(context.tags) }
         : { status: "resolved", name: latest.name }
     }
     case "previous-tag": {
       if (latestReleaseTag(context.tags) === undefined) {
-        return { status: "unresolvable", reason: "タグがありません" }
+        return {
+          status: "unresolvable",
+          reason: noReleaseTagReason(context.tags),
+        }
       }
       const previous = previousReleaseTag(context.tags)
-      return previous === undefined
-        ? { status: "unresolvable", reason: "タグが1つしかありません" }
-        : { status: "resolved", name: previous.name }
+      if (previous !== undefined) {
+        return { status: "resolved", name: previous.name }
+      }
+      return {
+        status: "unresolvable",
+        reason:
+          context.tags.length === 1
+            ? "タグが1つしかありません"
+            : "プレリリースでない semver のタグが1つしかありません",
+      }
     }
     case "name":
       return context.branchExists ||

@@ -187,7 +187,7 @@ describe("runBulkWrite", () => {
     expect(code).toBe(1)
   })
 
-  it("接続に失敗したら理由だけを出して終了コード 1", async () => {
+  it("接続に失敗したら理由の次の行に案内を出して終了コード 1", async () => {
     const failing = adapter()
     failing.listNamespaces.mockRejectedValue(
       new ConnectionError("認証に失敗しました", "unauthorized"),
@@ -198,7 +198,24 @@ describe("runBulkWrite", () => {
     )
 
     expect(code).toBe(1)
-    expect(errorLines()).toEqual(["認証に失敗しました"])
+    expect(errorLines()).toEqual([
+      "認証に失敗しました",
+      "アクセストークンが正しいか、有効期限が切れていないかを確認してください。",
+    ])
+  })
+
+  it("案内の無い種類の接続の失敗は、理由の1行だけを出して終了コード 1", async () => {
+    const failing = adapter()
+    failing.listNamespaces.mockRejectedValue(
+      new ConnectionError("想定外の応答です", "unknown"),
+    )
+
+    const code = await exitCodeOf(() =>
+      runBulkWrite(failing, params(), definition()),
+    )
+
+    expect(code).toBe(1)
+    expect(errorLines()).toEqual(["想定外の応答です"])
   })
 
   it("接続設定が足りなければ終了コード 1", async () => {
