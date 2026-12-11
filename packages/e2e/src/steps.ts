@@ -83,6 +83,30 @@ export async function previewBranches(page: Page, targets = 10): Promise<void> {
   ).toBeVisible()
 }
 
+/**
+ * 既定は、`main` を持ちデフォルトブランチが `main` でない種データの 1 件(`mobile-bff`)が対象。
+ * `release/2026-08` は 3 件(うち `payment-gateway` は書き込みの権限が無い)。
+ */
+export async function previewDefaultBranch(
+  page: Page,
+  options: { branch?: string; targets?: number } = {},
+): Promise<void> {
+  const { branch = "main", targets = 1 } = options
+  await page.getByLabel("新しいデフォルトブランチ").fill(branch)
+  await page.getByRole("button", { name: "プレビューを作成" }).click()
+  await expect(
+    page.getByRole("button", {
+      name: `${targets} 件のデフォルトブランチを変更`,
+    }),
+  ).toBeVisible()
+}
+
+export function confirmationDialog(page: Page): Locator {
+  return page.getByRole("dialog", {
+    name: "デフォルトブランチ変更を実行しますか",
+  })
+}
+
 /** 既定は、`release/2026-08` を持つ偽プラットフォームの種データで対象になる 2 件。 */
 export async function previewChangeRequests(
   page: Page,

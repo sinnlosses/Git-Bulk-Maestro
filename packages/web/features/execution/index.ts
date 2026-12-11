@@ -1,3 +1,9 @@
+export type {
+  ConfirmationChange,
+  ConfirmationRequest,
+} from "./confirmation"
+export { confirmationOf, isPhraseMatched } from "./confirmation"
+export type { PendingConfirmation } from "./ExecutionProvider"
 export { ExecutionProvider, useExecution } from "./ExecutionProvider"
 export type {
   WriteRunHistoryEntry,

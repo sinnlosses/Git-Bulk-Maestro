@@ -17,6 +17,7 @@ import {
   type PlatformState,
   type Repository,
   resolveRevision,
+  setDefaultBranch,
 } from "./state"
 import { FAKE_PLATFORM_TOKEN } from "./token"
 
@@ -511,6 +512,32 @@ function createGitRef(
   }
 }
 
+function updateRepository(
+  request: FakeRequest,
+  state: PlatformState,
+  repository: Repository,
+): FakeResponse {
+  const body = request.body
+  if (!isRecord(body) || typeof body.default_branch !== "string") {
+    return githubError(422, "Invalid request.")
+  }
+  const result = setDefaultBranch(repository, body.default_branch)
+  switch (result.status) {
+    case "read-only":
+      return githubError(
+        403,
+        "Resource not accessible by personal access token",
+      )
+    case "missing-branch":
+      return githubError(422, "Validation Failed: Cannot set default branch")
+    case "changed":
+      return {
+        status: 200,
+        body: repositoryJson(request, state, repository),
+      }
+  }
+}
+
 function handleRepository(
   request: FakeRequest,
   state: PlatformState,
@@ -518,6 +545,9 @@ function handleRepository(
   rest: readonly string[],
 ): FakeResponse | undefined {
   const [resource, ...tail] = rest
+  if (request.method === "PATCH" && resource === undefined) {
+    return updateRepository(request, state, repository)
+  }
   if (request.method === "GET" && resource === "pulls" && tail.length === 0) {
     return listPulls(request, state, repository)
   }

@@ -37,6 +37,7 @@ function branchCreateDefinition(
   params: BranchCreateParams,
 ): BulkWriteDefinition<BranchPreviewRow, Branch> {
   return {
+    kind: "create-branch",
     previewRow: (repository, now) =>
       computeBranchPreviewRow(
         adapter,
@@ -123,6 +124,7 @@ export default function registerBranchCommands(program: Command): void {
           source: options.from,
           pattern: options.pattern,
           json: options.json,
+          yes: false,
         }),
       ),
     )

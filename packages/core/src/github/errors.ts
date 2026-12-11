@@ -12,6 +12,7 @@ export function toGithubCreateError(
   error: unknown,
   target: string,
   name: string,
+  action = "作成",
 ): Error {
   const status =
     error instanceof Error && "status" in error ? error.status : undefined
@@ -23,7 +24,7 @@ export function toGithubCreateError(
     kind = "forbidden"
   }
   if (kind === undefined) return toGithubConnectionError(error)
-  return writeFailureError({ kind, target, action: "作成", name, detail })
+  return writeFailureError({ kind, target, action, name, detail })
 }
 
 /**

@@ -52,6 +52,11 @@ export type ExecutionState =
 export interface StartWriteRunRequest {
   operationLabel: string
   items: readonly WriteRunItem[]
+  /**
+   * 確認を経て実行が始まったときに呼ぶ。確認が要る操作は `startWriteRun()` の時点では始まらず
+   * (`confirmation-required`)、利用者が確認した後で始まるため、始まったことを知る手段になる。
+   */
+  onStarted?: () => void
 }
 
 /**
@@ -64,6 +69,8 @@ export type StartWriteRunResult =
   | { status: "blocked"; runningOperationLabel: string }
   | { status: "no-targets" }
   | { status: "connection-required" }
+  /** 確認が要る操作で、確認の待ちに入った。理由ではないので文面を持たない。 */
+  | { status: "confirmation-required" }
 
 /**
  * 開始できなかった理由の文面。
@@ -73,7 +80,10 @@ export type StartWriteRunResult =
  * 足したときに型エラーで気づけるようにするため。
  */
 export function describeWriteRunRejection(
-  rejection: Exclude<StartWriteRunResult, { status: "started" }>,
+  rejection: Exclude<
+    StartWriteRunResult,
+    { status: "started" } | { status: "confirmation-required" }
+  >,
 ): string {
   switch (rejection.status) {
     case "blocked":

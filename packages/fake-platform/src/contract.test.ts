@@ -644,3 +644,62 @@ describe("契約: 変更リクエスト", () => {
     )
   })
 })
+
+describe("契約: デフォルトブランチ変更", () => {
+  async function defaultBranchOf(adapter: Adapter, name: string) {
+    const rows = await repositoryRows(adapter, ACME_PLATFORM)
+    return rows.find((row) => row.name === name)?.defaultBranch
+  }
+
+  it("setDefaultBranch が変更後の名前を返し、一覧のデフォルトブランチが変わる", async () => {
+    const changed = sameOnAll(
+      await runOnEach(async (adapter) => ({
+        before: await defaultBranchOf(adapter, "mobile-bff"),
+        returned: await adapter.setDefaultBranch(ref("mobile-bff"), "main"),
+        after: await defaultBranchOf(adapter, "mobile-bff"),
+      })),
+    )
+
+    expect(changed).toEqual({
+      before: "develop",
+      returned: "main",
+      after: "main",
+    })
+  })
+
+  it("ブランチが無いリポジトリでは変更せず、一覧のデフォルトブランチはそのまま", async () => {
+    const failure = sameOnAll(
+      await runOnEach(async (adapter) => ({
+        // 拒否の理由の括弧の中はプラットフォームの応答の原文なので、比べない。
+        failure: (
+          await failureOf(() =>
+            adapter.setDefaultBranch(ref("legacy-importer"), "main"),
+          )
+        ).replace(/\(.+\)$/, "(原文)"),
+        after: await defaultBranchOf(adapter, "legacy-importer"),
+      })),
+    )
+
+    expect(failure).toEqual({
+      failure: "デフォルトブランチを変更できません(原文)",
+      after: "master",
+    })
+  })
+
+  it("書き込みの権限が無いリポジトリでは変更しない", async () => {
+    const failure = sameOnAll(
+      await runOnEach(async (adapter) => ({
+        failure: await failureOf(() =>
+          adapter.setDefaultBranch(ref("payment-gateway"), "release/2026-08"),
+        ),
+        after: await defaultBranchOf(adapter, "payment-gateway"),
+      })),
+    )
+
+    expect(failure).toEqual({
+      failure:
+        "デフォルトブランチを変更する権限がありません(トークンの権限を確認してください)",
+      after: "main",
+    })
+  })
+})

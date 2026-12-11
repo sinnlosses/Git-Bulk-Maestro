@@ -66,7 +66,7 @@ GBM_PLATFORM=github GBM_HOST=http://127.0.0.1:4010/github GBM_TOKEN=gbm-fake-tok
 | `web-console`         | `main`       | `v0.9.0`・`v1.0.0`                 | あり                   | 0              | オープンは下書きの1件だけ。ブランチ `release/2026-08`(`main` より先)から `main` への変更リクエストが既にある |
 | `notification-worker` | `main`       | `v1.2.0`                           | あり                   | 2              |                                                          |
 | `search-indexer`      | `main`       | `v0.3.1`                           | あり                   | 0              |                                                          |
-| `payment-gateway`     | `main`       | `v3.0.0`                           | あり                   | 5              | 書き込み(タグ・ブランチ・変更リクエストの作成)が権限の不足で失敗する。ブランチ `release/2026-08` が `main` より先にある |
+| `payment-gateway`     | `main`       | `v3.0.0`                           | あり                   | 5              | 書き込み(タグ・ブランチ・変更リクエストの作成とデフォルトブランチの変更)が権限の不足で失敗する。ブランチ `release/2026-08` が `main` より先にある |
 | `inventory-api`       | `main`       | 無い                               | -                      | 0              | タグが1つも無い                                          |
 | `report-batch`        | `main`       | `nightly-20260601`・`stable`       | あり                   | 1              | semver として解釈できないタグしか無い                    |
 | `admin-portal`        | `main`       | `v1.4.0`                           | あり                   | 0              | ブランチ `release/2026-07` が既にある(`main` に取り込み済みで差分がない)。ブランチ `release/2026-08` は `main` より先にあり、変更リクエストはまだ無い |

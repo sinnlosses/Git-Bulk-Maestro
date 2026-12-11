@@ -6,6 +6,8 @@ import {
   type RepositoryRef,
   repositoryPath,
   runBulk,
+  WRITE_OPERATION_CONFIRMATIONS,
+  type WriteOperationKind,
 } from "@git-bulk-maestro/core"
 import type { Command } from "commander"
 import { type ExitCode, exitCodeForFailures } from "./exitCode"
@@ -39,6 +41,8 @@ export function bulkGlobalOptionsOf(program: Command): BulkGlobalOptions {
 
 export interface BulkWriteParams extends BulkGlobalOptions {
   json: boolean
+  /** 確認が要る操作(危険操作)の実行を許可する。確認の要らない操作では見ない。 */
+  yes: boolean
 }
 
 /**
@@ -48,6 +52,8 @@ export interface BulkWriteParams extends BulkGlobalOptions {
  * `Row` はプレビューの1行、`Artifact` は1件の実行が作ったもの。
  */
 export interface BulkWriteDefinition<Row, Artifact> {
+  /** 操作の種別。実行の前に確認が要るかを `core` の定義から引く。 */
+  kind: WriteOperationKind
   /**
    * 1リポジトリぶんのプレビュー行を作る。`now` は一覧を取得した後に1回だけ作った日時で、
    * プレビュー・実行・`--json` のすべてで同じ値を使う(`{date}` などが揺れないため)。
@@ -187,6 +193,8 @@ function toJson<Row, Artifact>(
  *
  * 終了コードは、一覧・プレビュー・実行のどこかでリポジトリ単位の失敗が1件でもあれば 2
  * (`--dry-run` を含む)。`--dry-run` のときは `definition.execute` を一切呼ばない。
+ * 確認が要る操作(`WRITE_OPERATION_CONFIRMATIONS`)は、`--yes` が無ければプレビューだけを出して
+ * 実行せず、終了コード 1 で返る。
  */
 export async function runBulkWrite<Row, Artifact>(
   adapter: Pick<PlatformAdapter, "listNamespaces" | "listRepositories">,
@@ -248,6 +256,17 @@ export async function runBulkWrite<Row, Artifact>(
   if (params.dryRun) {
     print(previewReport, undefined)
     return exitCodeForFailures(selection.listingFailed + previewReport.failed)
+  }
+
+  if (
+    WRITE_OPERATION_CONFIRMATIONS[definition.kind] !== undefined &&
+    !params.yes
+  ) {
+    print(previewReport, undefined)
+    console.error(
+      "この操作は確認が必要です。実行するには --yes を付けてください(--dry-run でプレビューだけ確認できます)。",
+    )
+    return 1
   }
 
   const targetRepositories: RepositoryRef[] = []

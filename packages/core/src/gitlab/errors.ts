@@ -18,6 +18,7 @@ export function toGitlabCreateError(
   error: unknown,
   target: string,
   name: string,
+  action = "作成",
 ): Error {
   const status =
     error instanceof GitbeakerRequestError
@@ -33,7 +34,7 @@ export function toGitlabCreateError(
     kind = "forbidden"
   }
   if (kind === undefined) return toGitlabConnectionError(error)
-  return writeFailureError({ kind, target, action: "作成", name, detail })
+  return writeFailureError({ kind, target, action, name, detail })
 }
 
 /**

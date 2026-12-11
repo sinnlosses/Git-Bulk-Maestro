@@ -7,6 +7,7 @@ import {
 import { verifyGithubConnection } from "../github/connection"
 import { listGithubNamespaces } from "../github/namespaces"
 import { listGithubRepositories } from "../github/repositories"
+import { setGithubDefaultBranch } from "../github/repositorySettings"
 import {
   createGithubTag,
   hasGithubCommitsSince,
@@ -21,6 +22,7 @@ import {
 import { verifyGitlabConnection } from "../gitlab/connection"
 import { listGitlabNamespaces } from "../gitlab/namespaces"
 import { listGitlabRepositories } from "../gitlab/repositories"
+import { setGitlabDefaultBranch } from "../gitlab/repositorySettings"
 import {
   createGitlabTag,
   hasGitlabCommitsSince,
@@ -50,6 +52,7 @@ export function createPlatformAdapter(
   | "createChangeRequest"
   | "findOpenChangeRequest"
   | "hasCommitsAhead"
+  | "setDefaultBranch"
 > {
   // `default` を置かないのは、プラットフォームを増やしたときに型エラーで気づけるように
   // するため(`platform/labels.ts` と同じ形)。
@@ -75,6 +78,8 @@ export function createPlatformAdapter(
           findOpenGithubChangeRequest(connection, repository, source, target),
         hasCommitsAhead: (repository, source, target) =>
           hasGithubCommitsAhead(connection, repository, source, target),
+        setDefaultBranch: (repository, name) =>
+          setGithubDefaultBranch(connection, repository, name),
       }
     case "gitlab":
       return {
@@ -97,6 +102,8 @@ export function createPlatformAdapter(
           findOpenGitlabChangeRequest(connection, repository, source, target),
         hasCommitsAhead: (repository, source, target) =>
           hasGitlabCommitsAhead(connection, repository, source, target),
+        setDefaultBranch: (repository, name) =>
+          setGitlabDefaultBranch(connection, repository, name),
       }
   }
 }

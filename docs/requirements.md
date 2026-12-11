@@ -37,7 +37,7 @@
 | 変更リクエスト作成           | 書き込み           | `/change-request`    | 実装済み   | `gbm cr create`          | 実装済み   |
 | CI 実行                      | 書き込み           | `/ci`                | 未実装     | `gbm ci run`             | 未実装     |
 | CI の状態の確認              | 読み取り           | `/ci` の一覧         | 未実装     | `gbm ci status`          | 未実装     |
-| デフォルトブランチ変更       | 書き込み(危険操作) | `/default-branch`    | 未実装     | `gbm default-branch set` | 未実装     |
+| デフォルトブランチ変更       | 書き込み(危険操作) | `/default-branch`    | 実装済み   | `gbm default-branch set` | 実装済み   |
 | 差分レポート                 | 読み取り           | `/diff`              | 未実装     | `gbm diff`               | 未実装     |
 | ブランチ・タグ検索           | 読み取り           | `/search`            | 未実装     | `gbm ref search`         | 未実装     |
 | 実行履歴                     | 読み取り           | `/history`           | 未実装     | なし(`--json` の出力を使う) | 対象外  |

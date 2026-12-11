@@ -28,6 +28,17 @@ export {
   resolveChangeRequestTitle,
 } from "./domain/changeRequest"
 export type {
+  DefaultBranchPrecheckInput,
+  DefaultBranchPrecheckResult,
+  DefaultBranchPreviewRow,
+} from "./domain/defaultBranch"
+export {
+  computeDefaultBranchPreviewRow,
+  describeDefaultBranchPrecheck,
+  evaluateDefaultBranchPrecheck,
+  isDefaultBranchTarget,
+} from "./domain/defaultBranch"
+export type {
   DateFormat,
   DateTimeFormat,
   PatternFormats,
@@ -56,6 +67,7 @@ export type {
   Branch,
   ChangeRequest,
   CreateTagRequest,
+  DefaultBranchChange,
   Namespace,
   RepositoryRef,
   RepositorySummary,
@@ -71,10 +83,13 @@ export type {
 } from "./domain/writeOperation"
 export {
   describeWriteArtifact,
+  describeWriteChange,
+  performChangeDefaultBranch,
   performCreateBranch,
   performCreateChangeRequest,
   performCreateTag,
   performWriteItem,
+  WRITE_OPERATION_CONFIRMATIONS,
   WRITE_OPERATION_LABELS,
   writeOperationLabel,
 } from "./domain/writeOperation"
@@ -87,6 +102,7 @@ export {
 export { verifyGithubConnection } from "./github/connection"
 export { listGithubNamespaces } from "./github/namespaces"
 export { listGithubRepositories } from "./github/repositories"
+export { setGithubDefaultBranch } from "./github/repositorySettings"
 export {
   createGithubTag,
   createGithubTags,
@@ -102,6 +118,7 @@ export {
 export { verifyGitlabConnection } from "./gitlab/connection"
 export { listGitlabNamespaces } from "./gitlab/namespaces"
 export { listGitlabRepositories } from "./gitlab/repositories"
+export { setGitlabDefaultBranch } from "./gitlab/repositorySettings"
 export {
   createGitlabTag,
   createGitlabTags,

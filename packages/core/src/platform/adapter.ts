@@ -122,6 +122,11 @@ export interface PlatformAdapter {
     repository: RepositoryRef,
     request: CreateChangeRequestInput,
   ) => Promise<ChangeRequest>
+  /**
+   * デフォルトブランチを `name` に変える。変更後のデフォルトブランチを返す。ブランチの存在は
+   * 確かめない(事前チェックの役目で、無ければ変更の失敗として返る)。
+   */
+  setDefaultBranch: (repository: RepositoryRef, name: string) => Promise<string>
   /** 同じ `source` → `target` のオープンな変更リクエストを1件引く。無ければ `undefined`。 */
   findOpenChangeRequest: (
     repository: RepositoryRef,

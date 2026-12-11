@@ -17,6 +17,7 @@ import {
   type RefKind,
   type Repository,
   resolveRevision,
+  setDefaultBranch,
 } from "./state"
 import { FAKE_PLATFORM_TOKEN } from "./token"
 
@@ -508,6 +509,26 @@ function createMergeRequest(
   }
 }
 
+function editProject(
+  request: FakeRequest,
+  state: PlatformState,
+  repository: Repository,
+): FakeResponse {
+  const name = parameter(request, "default_branch")
+  if (name === undefined) {
+    return gitlabError(400, "default_branch is missing")
+  }
+  const result = setDefaultBranch(repository, name)
+  switch (result.status) {
+    case "read-only":
+      return FORBIDDEN
+    case "missing-branch":
+      return gitlabError(400, "Failed to change the default branch")
+    case "changed":
+      return { status: 200, body: projectJson(request, state, repository) }
+  }
+}
+
 function handleProject(
   request: FakeRequest,
   state: PlatformState,
@@ -517,6 +538,9 @@ function handleProject(
   const [first, second, ...tail] = rest
   const { method } = request
 
+  if (method === "PUT" && first === undefined) {
+    return editProject(request, state, repository)
+  }
   if (method === "GET" && first === "merge_requests" && second === undefined) {
     return listMergeRequests(request, state, repository)
   }

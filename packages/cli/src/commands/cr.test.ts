@@ -86,6 +86,7 @@ function baseParams(
     draft: false,
     json: true,
     dryRun: false,
+    yes: false,
     concurrency: 8,
     ...overrides,
   }

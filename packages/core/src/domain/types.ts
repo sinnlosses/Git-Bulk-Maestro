@@ -57,6 +57,11 @@ export interface ChangeRequest {
   webUrl: string | undefined
 }
 
+export interface DefaultBranchChange {
+  previous: string
+  current: string
+}
+
 /** リポジトリのブランチ1件。 */
 export interface Branch {
   name: string

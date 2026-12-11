@@ -1,5 +1,11 @@
 import type { PlatformAdapter } from "../platform/adapter"
-import type { Branch, ChangeRequest, RepositoryRef, Tag } from "./types"
+import type {
+  Branch,
+  ChangeRequest,
+  DefaultBranchChange,
+  RepositoryRef,
+  Tag,
+} from "./types"
 
 /**
  * 書き込み操作の種別ごとの、1件の入力と作成物の型。
@@ -38,6 +44,15 @@ interface WriteOperationTypes {
       draft: boolean
     }
     artifact: ChangeRequest
+  }
+  "change-default-branch": {
+    input: {
+      /** 新しいデフォルトブランチ。 */
+      branch: string
+      /** プレビューで固定した、変更前のデフォルトブランチ。 */
+      current: string
+    }
+    artifact: DefaultBranchChange
   }
 }
 
@@ -80,6 +95,38 @@ export const WRITE_OPERATION_LABELS: Readonly<
   "create-tag": "タグ作成",
   "create-branch": "ブランチ作成",
   "create-change-request": "変更リクエスト作成",
+  "change-default-branch": "デフォルトブランチ変更",
+}
+
+/**
+ * 実行の前に利用者へ確認を求める操作の定義。危険操作だけが `phrase`(タイプ入力で一致させる
+ * 操作名)と `caution`(影響を伝える1文)を持ち、確認の要らない操作は `undefined`。
+ *
+ * すべての種別をキーに持つので、種別を足して確認の要否を決め忘れると型エラーになる。
+ */
+export const WRITE_OPERATION_CONFIRMATIONS: Readonly<
+  Record<WriteOperationKind, { phrase: string; caution: string } | undefined>
+> = {
+  "create-tag": undefined,
+  "create-branch": undefined,
+  "create-change-request": undefined,
+  "change-default-branch": {
+    phrase: "change-default",
+    caution:
+      "オープン中の変更リクエストのターゲット、CI の設定、クローン済みのローカル環境に影響します。",
+  },
+}
+
+/** 確認のダイアログに出す、1件の変更の内容。確認の要らない操作は `undefined`。 */
+export function describeWriteChange(input: WriteItemInput): string | undefined {
+  switch (input.kind) {
+    case "create-tag":
+    case "create-branch":
+    case "create-change-request":
+      return undefined
+    case "change-default-branch":
+      return `${input.current} → ${input.branch}`
+  }
 }
 
 export function writeOperationLabel(kind: WriteOperationKind): string {
@@ -118,10 +165,19 @@ export function performCreateChangeRequest(
   })
 }
 
+export async function performChangeDefaultBranch(
+  adapter: Pick<PlatformAdapter, "setDefaultBranch">,
+  repository: RepositoryRef,
+  input: WriteOperationTypes["change-default-branch"]["input"],
+): Promise<DefaultBranchChange> {
+  const current = await adapter.setDefaultBranch(repository, input.branch)
+  return { previous: input.current, current }
+}
+
 /** すべての書き込み操作の1件を実行できるアダプタ。 */
 export type WriteAdapter = Pick<
   PlatformAdapter,
-  "createTag" | "createBranch" | "createChangeRequest"
+  "createTag" | "createBranch" | "createChangeRequest" | "setDefaultBranch"
 >
 
 /**
@@ -149,6 +205,11 @@ export async function performWriteItem(
         kind: "create-change-request",
         value: await performCreateChangeRequest(adapter, repository, input),
       }
+    case "change-default-branch":
+      return {
+        kind: "change-default-branch",
+        value: await performChangeDefaultBranch(adapter, repository, input),
+      }
   }
 }
 
@@ -163,5 +224,10 @@ export function describeWriteArtifact(
       return { name: artifact.value.name, url: artifact.value.webUrl }
     case "create-change-request":
       return { name: `#${artifact.value.number}`, url: artifact.value.webUrl }
+    case "change-default-branch":
+      return {
+        name: `${artifact.value.previous} → ${artifact.value.current}`,
+        url: undefined,
+      }
   }
 }

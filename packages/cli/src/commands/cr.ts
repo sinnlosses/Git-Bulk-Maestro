@@ -54,6 +54,7 @@ function changeRequestCreateDefinition(
   params: ChangeRequestCreateParams,
 ): BulkWriteDefinition<ChangeRequestPreviewRow, ChangeRequest> {
   return {
+    kind: "create-change-request",
     previewRow: (repository, now, defaultBranch) =>
       computeChangeRequestPreviewRow(adapter, repository, defaultBranch, {
         source: params.source,
@@ -176,6 +177,7 @@ export default function registerChangeRequestCommands(program: Command): void {
           description: options.description,
           draft: options.draft,
           json: options.json,
+          yes: false,
         }),
       ),
     )

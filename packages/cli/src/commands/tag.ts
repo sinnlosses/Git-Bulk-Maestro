@@ -47,6 +47,7 @@ function tagCreateDefinition(
   params: TagCreateParams,
 ): BulkWriteDefinition<TagPreviewRow, Tag> {
   return {
+    kind: "create-tag",
     previewRow: (repository, now) =>
       computeTagPreviewRow(
         adapter,
@@ -147,6 +148,7 @@ export default function registerTagCommands(program: Command): void {
           ref: options.ref,
           pattern: options.pattern,
           json: options.json,
+          yes: false,
           includeUnchanged: options.includeUnchanged,
         }),
       ),

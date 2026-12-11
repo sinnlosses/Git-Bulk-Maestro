@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { AppHeader } from "../AppHeader"
 import { AppLoading } from "../AppLoading"
 import { AppSidebar } from "../AppSidebar"
+import { ConfirmationDialog } from "../ConfirmationDialog"
 import { ExecutionProgress } from "../ExecutionProgress"
 
 export interface AppLayoutProps {
@@ -22,6 +23,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           </main>
           {/* 実行の進行状況はどの画面にいても見えるよう常駐させる。狭い画面では本文の末尾に置いた sticky で、末尾に重ならない */}
           <ExecutionProgress />
+          <ConfirmationDialog />
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

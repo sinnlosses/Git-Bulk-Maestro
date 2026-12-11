@@ -4,6 +4,7 @@ import {
   type Namespace,
   type RepositoryRef,
   type RepositorySummary,
+  type WriteOperationKind,
 } from "@git-bulk-maestro/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
@@ -63,6 +64,7 @@ function adapter(options: ListingOptions = {}) {
 }
 
 interface FailureOptions {
+  kind?: WriteOperationKind
   previewFails?: readonly string[]
   executeFails?: readonly string[]
 }
@@ -72,6 +74,7 @@ function definition(
   options: FailureOptions = {},
 ): BulkWriteDefinition<RepositoryRef, string> {
   return {
+    kind: options.kind ?? "create-tag",
     previewRow: async (repository) => {
       if (options.previewFails?.includes(repository.name)) {
         throw new Error("403 Forbidden")
@@ -99,6 +102,7 @@ function params(overrides: Partial<BulkWriteParams> = {}): BulkWriteParams {
     namespacePath: "acme",
     reposOption: undefined,
     dryRun: false,
+    yes: false,
     concurrency: 8,
     json: false,
     ...overrides,

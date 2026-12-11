@@ -191,8 +191,9 @@ project は `github` と `gitlab` で、同じシナリオを接続先を替え�
 `pnpm shots` は Web をビルドし、全画面を撮る。画面の一覧は `shots/screens.spec.ts` の `SCREENS`
 (ダッシュボード・ダッシュボードの選択・選択のパネル・選択のパネルの Namespace 切り替え・
 選択の変更後のタグ作成とブランチ作成・タグ作成・ブランチ作成・変更リクエスト作成のプレビューと
-実行後・接続設定)で、配色(ライト・ダーク)とサイズ(1440×900・390×844)の組み合わせごとに撮る
-(44枚)。保存先は追跡しない
+実行後・デフォルトブランチ変更のプレビューと確認のダイアログ(入力前・一致後)と実行後・
+接続設定)で、配色(ライト・ダーク)とサイズ(1440×900・390×844)の組み合わせごとに撮る
+(60枚)。保存先は追跡しない
 `packages/e2e/screenshots/<画面>-<配色>-<幅>x<高さ>.png`。ビューポートの高さを内容の高さまで
 広げてから撮るので、固定表示の実行バーが行に重ならない。
 
@@ -213,9 +214,12 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
    1件の入力(`input`)・作成物(`artifact`)の型を足す。同じファイルに1件の実行
    (`performCreateTag()` と同じ形の `perform<操作>()`)を足し、`performWriteItem()` と
    `describeWriteArtifact()` の `switch` に `case` を、`WRITE_OPERATION_LABELS` に操作名を足す。
-   作成物の表示は保存済みの履歴と同じ名前とリンクの組(`WriteArtifactSummary`)に落とす
-   - 漏れたとき: `performWriteItem()`・`describeWriteArtifact()` が型エラー(TS2366。`default` が
-     無いため)、`WRITE_OPERATION_LABELS` が型エラー(TS2741。すべての種別をキーに持つため)
+   作成物の表示は保存済みの履歴と同じ名前とリンクの組(`WriteArtifactSummary`)に落とす。
+   確認の要否は `WRITE_OPERATION_CONFIRMATIONS` に、要らない操作も `undefined` と書いて決める
+   (危険操作の足し方は下の「危険操作を足すとき」)
+   - 漏れたとき: `performWriteItem()`・`describeWriteArtifact()`・`describeWriteChange()` が型エラー
+     (TS2366。`default` が無いため)、`WRITE_OPERATION_LABELS`・`WRITE_OPERATION_CONFIRMATIONS` が
+     型エラー(TS2741。すべての種別をキーに持つため)
 2. **判定の規則と表示語**: プレビューの1行の型と計算(`computeBranchPreviewRow()` と同じ形)、
    事前チェックの結果の型・判定・対象にするか・短い文(`describeBranchPrecheck()` と同じ形。
    `switch` に `default` を置かない)を `packages/core/src/domain/` に置き、`src/index.ts` から
@@ -260,6 +264,31 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
 9. **文書**: `docs/requirements.md`「画面と CLI の対応」の状態の欄を更新し、新しい語と識別子を
    `docs/glossary.md` に載せる
    - 漏れたとき: 検出なし
+
+#### 危険操作を足すとき
+
+実行の前に確認を求める操作(`docs/glossary.md`「危険操作」)は、上の手順に次を足す。確認の要否は
+操作の定義(`core`)だけが持ち、CLI の `runBulkWrite()` と Web の `beginRun()` がそれを引くので、
+コマンドのファイルとページのフックに操作の種別での分岐を書かない。
+
+- **定義(手順1)**: `WRITE_OPERATION_CONFIRMATIONS` の種別に、タイプ入力の操作名(`phrase`)と影響を
+  伝える1文(`caution`)を書く。ダイアログに出す変更の内容(`現在 → 新しい値`)は、同じファイルの
+  `describeWriteChange()` の `switch` に `case` を足して返す
+  - 漏れたとき: 種別の足し忘れは `WRITE_OPERATION_CONFIRMATIONS`・`describeWriteChange()` が型
+    エラー。確認を `undefined` にしたままにすると、確認なしで実行できる(検出なし。レビューで見る)
+- **CLI(手順5)**: `BulkWriteDefinition` の `kind` に種別を渡す。`runBulkWrite()` が、定義のある
+  種別で `--yes` が無ければプレビューだけを出して実行せず、標準エラーに `--yes` が要ることを
+  伝えて終了コード 1 で返る。`--dry-run` は確認の前に返るので `--yes` なしで使える。コマンドに
+  `--yes` のオプションを足し、`BulkWriteParams.yes` に渡す
+  - 漏れたとき: `kind` の欠けは型エラー(TS2741)。登録関数で `--yes` を `yes` に渡し忘れると、
+    常に実行されない(検出なし。`pnpm fake` に対して `--yes` 付きで打って確かめる)
+- **Web(手順6)**: 確認は `features/execution` の `ExecutionProvider` の `beginRun()` が1か所で
+  挟む。実行の開始(`startWriteRun()`)と失敗分のみの再実行(`retryFailed()`)は同じ `beginRun()` を
+  通るので、どちらも同じ確認になる。確認の待ちに入ると `confirmation-required` が返り、
+  `AppLayout` に常駐する `ConfirmationDialog` が開く。確認の内容の組み立てと入力の一致の判定は
+  `features/execution/confirmation.ts`(純粋な関数)にある。ページには確認の処理を書かない
+  - 漏れたとき: `StartWriteRunResult` に結果を足すと、`describeWriteRunRejection()` と、結果を
+    受ける側(`useWriteOperation()`・`useExecutionProgress()`)が型エラーまたは分岐の抜けになる
 
 ### 読み取り操作
 

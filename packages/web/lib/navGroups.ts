@@ -4,6 +4,7 @@ import {
   GitPullRequestIcon,
   LayoutDashboardIcon,
   PlugIcon,
+  ReplaceIcon,
   TagIcon,
 } from "lucide-react"
 import type { NavGroup, NavItem } from "../types/navigation"
@@ -42,6 +43,12 @@ export const NAV_GROUPS: NavGroup[] = [
         platformLabel: (kind) => `${changeRequestLabel(kind)}作成`,
         href: "/change-request",
         icon: GitPullRequestIcon,
+      },
+      {
+        key: "default-branch",
+        label: "デフォルトブランチ変更",
+        href: "/default-branch",
+        icon: ReplaceIcon,
       },
     ],
   },

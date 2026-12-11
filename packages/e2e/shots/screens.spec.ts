@@ -5,9 +5,11 @@ import { expect, test } from "../src/fixtures"
 import { FAKE_PLATFORM_ORIGIN } from "../src/origins"
 import {
   closeSelectionPanel,
+  confirmationDialog,
   openSelectionPanel,
   previewBranches,
   previewChangeRequests,
+  previewDefaultBranch,
   previewTags,
 } from "../src/steps"
 import { TARGETS } from "../src/targets"
@@ -116,6 +118,53 @@ const SCREENS: readonly Screen[] = [
       await expect(
         page.getByRole("region", { name: "実行の進行状況" }),
       ).toContainText("変更リクエスト作成が完了")
+    },
+  },
+  {
+    name: "default-branch-preview",
+    path: "/default-branch",
+    prepare: (page) => previewDefaultBranch(page),
+  },
+  {
+    name: "default-branch-confirm-empty",
+    path: "/default-branch",
+    prepare: async (page) => {
+      await previewDefaultBranch(page)
+      await page
+        .getByRole("button", { name: "1 件のデフォルトブランチを変更" })
+        .click()
+      await expect(confirmationDialog(page)).toBeVisible()
+    },
+  },
+  {
+    name: "default-branch-confirm-matched",
+    path: "/default-branch",
+    prepare: async (page) => {
+      await previewDefaultBranch(page)
+      await page
+        .getByRole("button", { name: "1 件のデフォルトブランチを変更" })
+        .click()
+      const dialog = confirmationDialog(page)
+      await dialog.getByRole("textbox").fill("change-default")
+      await expect(
+        dialog.getByRole("button", { name: "1 件に実行" }),
+      ).toBeEnabled()
+    },
+  },
+  {
+    name: "default-branch-executed",
+    path: "/default-branch",
+    prepare: async (page) => {
+      await previewDefaultBranch(page)
+      await page
+        .getByRole("button", { name: "1 件のデフォルトブランチを変更" })
+        .click()
+      const dialog = confirmationDialog(page)
+      await dialog.getByRole("textbox").fill("change-default")
+      await dialog.getByRole("button", { name: "1 件に実行" }).click()
+      await expect(
+        page.getByRole("region", { name: "実行の進行状況" }),
+      ).toContainText("デフォルトブランチ変更が完了")
     },
   },
   {

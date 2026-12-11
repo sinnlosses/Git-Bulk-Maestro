@@ -80,6 +80,7 @@ function baseParams(overrides: Partial<TagCreateParams> = {}): TagCreateParams {
     json: true,
     includeUnchanged: false,
     dryRun: false,
+    yes: false,
     concurrency: 8,
     ...overrides,
   }

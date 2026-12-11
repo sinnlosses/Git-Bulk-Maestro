@@ -17,6 +17,7 @@ import {
   useState,
 } from "react"
 import { type StoredConnection, useConnection } from "../connection"
+import { type ConfirmationRequest, confirmationOf } from "./confirmation"
 import { appendWriteRunHistory } from "./historyStorage"
 import type {
   ExecutionState,
@@ -38,6 +39,21 @@ interface ExecutionContextValue {
   retryFailed: () => StartWriteRunResult
   /** 終わった実行の表示を閉じる。走っている間は何もしない。 */
   dismiss: () => void
+  /** 確認の待ちになっている実行。確認が要る操作の開始と、失敗分のみの再実行が積む。 */
+  confirmation: PendingConfirmation | undefined
+  confirmPending: () => StartWriteRunResult
+  cancelPending: () => void
+}
+
+export interface PendingConfirmation extends ConfirmationRequest {
+  operationLabel: string
+}
+
+interface PendingRun {
+  view: PendingConfirmation
+  items: readonly WriteRunItem[]
+  target: StoredConnection
+  onStarted: (() => void) | undefined
 }
 
 const ExecutionContext = createContext<ExecutionContextValue | undefined>(
@@ -47,6 +63,7 @@ const ExecutionContext = createContext<ExecutionContextValue | undefined>(
 export function ExecutionProvider({ children }: { children: ReactNode }) {
   const { connection } = useConnection()
   const [state, setState] = useState<ExecutionState>({ status: "idle" })
+  const [pending, setPending] = useState<PendingRun | undefined>(undefined)
 
   // 走っている書き込み操作の名前。`undefined` なら走っていない。これが「同時に1つ」の鍵で、
   // `state` では判定しない(`useState` の値は再描画まで古いままなので、同じタイミングで
@@ -62,6 +79,8 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
       operationLabel: string,
       items: readonly WriteRunItem[],
       target: StoredConnection | undefined,
+      confirmed: boolean,
+      onStarted: (() => void) | undefined,
     ): StartWriteRunResult => {
       const running = runningLabelRef.current
       if (running !== undefined) {
@@ -69,6 +88,20 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
       }
       if (items.length === 0) return { status: "no-targets" }
       if (target === undefined) return { status: "connection-required" }
+
+      // 実行の開始と失敗分のみの再実行はどちらもここを通るので、確認はここ1か所で挟む。
+      if (!confirmed) {
+        const request = confirmationOf(items)
+        if (request !== undefined) {
+          setPending({
+            view: { ...request, operationLabel },
+            items,
+            target,
+            onStarted,
+          })
+          return { status: "confirmation-required" }
+        }
+      }
 
       runningLabelRef.current = operationLabel
       runConnectionRef.current = target
@@ -168,9 +201,33 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
 
   const startWriteRun = useCallback(
     (request: StartWriteRunRequest): StartWriteRunResult =>
-      beginRun(request.operationLabel, request.items, connection),
+      beginRun(
+        request.operationLabel,
+        request.items,
+        connection,
+        false,
+        request.onStarted,
+      ),
     [beginRun, connection],
   )
+
+  const confirmPending = useCallback((): StartWriteRunResult => {
+    if (pending === undefined) return { status: "no-targets" }
+    setPending(undefined)
+    const result = beginRun(
+      pending.view.operationLabel,
+      pending.items,
+      pending.target,
+      true,
+      undefined,
+    )
+    if (result.status === "started") pending.onStarted?.()
+    return result
+  }, [beginRun, pending])
+
+  const cancelPending = useCallback(() => {
+    setPending(undefined)
+  }, [])
 
   const retryFailed = useCallback((): StartWriteRunResult => {
     const running = runningLabelRef.current
@@ -194,6 +251,8 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
       state.run.operationLabel,
       items,
       runConnectionRef.current ?? connection,
+      false,
+      undefined,
     )
   }, [beginRun, connection, state])
 
@@ -217,7 +276,15 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
 
   return (
     <ExecutionContext.Provider
-      value={{ state, startWriteRun, retryFailed, dismiss }}
+      value={{
+        state,
+        startWriteRun,
+        retryFailed,
+        dismiss,
+        confirmation: pending?.view,
+        confirmPending,
+        cancelPending,
+      }}
     >
       {children}
     </ExecutionContext.Provider>

@@ -89,7 +89,7 @@ export function useExecutionProgress(): ExecutionProgressState {
   const handleRetryFailed = useCallback(() => {
     const result = retryFailed()
     setNotice(
-      result.status === "started"
+      result.status === "started" || result.status === "confirmation-required"
         ? undefined
         : describeWriteRunRejection(result),
     )

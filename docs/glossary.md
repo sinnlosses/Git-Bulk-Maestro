@@ -146,7 +146,9 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 
 ### 危険操作
 
-- **英語識別子**: なし(区別は要件と UI の制約として存在する)
+- **英語識別子**: 確認の定義は `WRITE_OPERATION_CONFIRMATIONS`、確認のダイアログに出す変更の内容は
+  `describeWriteChange()`(`packages/core/src/domain/writeOperation.ts`)。確認の定義を持つ種別が
+  危険操作で、いまは `change-default-branch` だけ。タイプ入力の操作名は `change-default`
 - **定義**: 実行の前に、Web は操作名のタイプ入力を、CLI は `--yes` を求める書き込み操作。
   **デフォルトブランチ変更だけ**が当たる(`docs/requirements.md`「デフォルトブランチ変更」)。
 - **使わない語**: 破壊的操作、要注意操作
@@ -268,7 +270,9 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 
 ### デフォルトブランチ
 
-- **英語識別子**: `RepositorySummary.defaultBranch`
+- **英語識別子**: `RepositorySummary.defaultBranch`。変更する操作は `WriteOperationKind` の
+  `change-default-branch`、アダプタは `PlatformAdapter.setDefaultBranch()`、変更前後の組は
+  `DefaultBranchChange`
 - **定義**: リポジトリの既定のブランチ。両プラットフォームで同じ概念・同じ呼び名なので中立語を
   作らない。
 - **変更は危険操作**: オープン中の変更リクエストのターゲット、CI 設定、クローン済みの

@@ -69,6 +69,7 @@ function baseParams(
     pattern: "feature/{repo}",
     json: true,
     dryRun: false,
+    yes: false,
     concurrency: 8,
     ...overrides,
   }

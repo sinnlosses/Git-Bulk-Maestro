@@ -326,6 +326,25 @@ export function compareCommits(
   }
 }
 
+export type SetDefaultBranchResult =
+  | { status: "changed" }
+  | { status: "read-only" }
+  | { status: "missing-branch" }
+
+/**
+ * デフォルトブランチを `name` に変える。権限の不足はブランチの存在の確認より先に判定する
+ * (書き込めないトークンには、ブランチの有無を明かさない)。
+ */
+export function setDefaultBranch(
+  repository: Repository,
+  name: string,
+): SetDefaultBranchResult {
+  if (repository.readOnly) return { status: "read-only" }
+  if (!repository.branches.has(name)) return { status: "missing-branch" }
+  repository.defaultBranch = name
+  return { status: "changed" }
+}
+
 export interface CreateChangeRequestInput {
   source: string
   target: string

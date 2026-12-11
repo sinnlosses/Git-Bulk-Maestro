@@ -125,12 +125,22 @@ export function useWriteOperation<Row, Snapshot extends object>(
   const items = read.state.status === "ready" ? options.itemsOf(read.state) : []
 
   const execute = () => {
-    const result = startWriteRun({ operationLabel: label, items })
-    if (result.status === "started") {
+    // 確認が要る操作は、確認のあとで始まる。そのときも同じ印を付けるため、始まったときの
+    // 処理を `onStarted` として渡す。
+    const markStarted = () => {
       setExecutedPreview(true)
       setStartRejection(undefined)
+    }
+    const result = startWriteRun({
+      operationLabel: label,
+      items,
+      onStarted: markStarted,
+    })
+    if (result.status === "started") {
+      markStarted()
       return
     }
+    if (result.status === "confirmation-required") return
     setStartRejection(describeWriteRunRejection(result))
   }
 
