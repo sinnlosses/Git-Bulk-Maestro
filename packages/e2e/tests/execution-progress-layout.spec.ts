@@ -7,7 +7,7 @@ test.use({ connected: true })
 
 const NARROW = { width: 390, height: 844 }
 const WIDE = { width: 1440, height: 900 }
-const BOTTOM_GAP_WITH_EXECUTE_BAR = 88
+const SETTLED_BOTTOM_GAP_WITH_EXECUTE_BAR = 96
 
 async function startTagRun(page: Page): Promise<void> {
   await page.goto("/tag")
@@ -16,6 +16,19 @@ async function startTagRun(page: Page): Promise<void> {
 
 function progressOf(page: Page) {
   return page.getByRole("region", { name: "実行の進行状況" })
+}
+
+async function waitForAnimationsToFinish(page: Page): Promise<void> {
+  await progressOf(page).evaluate((element) =>
+    Promise.allSettled(
+      element
+        .getAnimations()
+        .filter((a) =>
+          Number.isFinite(a.effect?.getComputedTiming().endTime ?? 0),
+        )
+        .map((a) => a.finished),
+    ),
+  )
 }
 
 async function expectNoHorizontalOverflow(page: Page): Promise<void> {
@@ -56,6 +69,7 @@ test.describe("狭い画面", () => {
 
     const progress = progressOf(page)
     await expect(progress).toContainText("実行中")
+    await waitForAnimationsToFinish(page)
     const box = await progress.boundingBox()
     expect(box?.x).toBeGreaterThanOrEqual(0)
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(NARROW.width)
@@ -70,6 +84,7 @@ test.describe("狭い画面", () => {
     await page.getByRole("button", { name: "8 件にタグを作成" }).click()
     const progress = progressOf(page)
     await expect(progress).toContainText("タグ作成が完了")
+    await waitForAnimationsToFinish(page)
 
     await expect(
       progress.getByRole("button", { name: "リポジトリごとの結果" }),
@@ -115,12 +130,13 @@ test.describe("広い画面", () => {
     await page.getByRole("button", { name: "8 件にタグを作成" }).click()
     const progress = progressOf(page)
     await expect(progress).toContainText("タグ作成が完了")
+    await waitForAnimationsToFinish(page)
 
     const box = await progress.boundingBox()
     expect(box?.width).toBe(416)
     expect(WIDE.width - ((box?.x ?? 0) + (box?.width ?? 0))).toBe(24)
     expect(WIDE.height - ((box?.y ?? 0) + (box?.height ?? 0))).toBe(
-      BOTTOM_GAP_WITH_EXECUTE_BAR,
+      SETTLED_BOTTOM_GAP_WITH_EXECUTE_BAR,
     )
   })
 })
