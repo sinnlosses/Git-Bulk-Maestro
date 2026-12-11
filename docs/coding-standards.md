@@ -111,6 +111,11 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 使っている**(`if (repository === undefined) return`)。潰すと終端が分からなくなるだけでなく、
 範囲外アクセスが実行時まで見えなくなる。
 
+`tsconfig.base.json` は `noImplicitReturns` も有効にしている。`switch` に `default` を置かない
+書き方は、戻り値の型が `undefined` を含む関数(`describeWriteChange()`・
+`connectionFailureGuidance()`)では `case` の足し忘れが型エラーにならず、`undefined` を暗黙に返す
+だけになる。`noImplicitReturns` があると、この足し忘れが TS7030 で検出される。
+
 ## 型のエクスポートは値と分ける
 
 `isolatedModules` が有効なので、型は `export type` / `import type` で明示する。

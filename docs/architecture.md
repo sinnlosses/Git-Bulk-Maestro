@@ -27,7 +27,7 @@
 | -------------- | ------------------------------------------------------------- |
 | モノレポ       | pnpm workspaces(`pnpm-workspace.yaml`、`packages/*`)          |
 | pnpm           | 11 系(`packageManager: "pnpm@11.26.0"` で固定)                |
-| 言語           | TypeScript(`strict` + `noUncheckedIndexedAccess`)              |
+| 言語           | TypeScript(`strict` + `noUncheckedIndexedAccess` + `noImplicitReturns`) |
 | Lint / Format  | biome(推奨プリセットのみ。独自ルールは追加しない)             |
 | CLI            | commander、`bin` は `gbm`                                     |
 | Web            | Next.js App Router + Static Export(`output: "export"`)        |
@@ -232,8 +232,9 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
    作成物の表示は保存済みの履歴と同じ名前とリンクの組(`WriteArtifactSummary`)に落とす。
    確認の要否は `WRITE_OPERATION_CONFIRMATIONS` に、要らない操作も `undefined` と書いて決める
    (危険操作の足し方は下の「危険操作を足すとき」)
-   - 漏れたとき: `performWriteItem()`・`describeWriteArtifact()`・`describeWriteChange()` が型エラー
-     (TS2366。`default` が無いため)、`WRITE_OPERATION_LABELS`・`WRITE_OPERATION_DONE_LABELS`・
+   - 漏れたとき: `performWriteItem()`・`describeWriteArtifact()` が型エラー(TS2366。`default` が
+     無いため)、戻り値の型が `undefined` を含む `describeWriteChange()` も型エラー(TS7030。
+     `noImplicitReturns` が有効なため)、`WRITE_OPERATION_LABELS`・`WRITE_OPERATION_DONE_LABELS`・
      `WRITE_OPERATION_CONFIRMATIONS` が型エラー(TS2741。すべての種別をキーに持つため)
 2. **判定の規則と表示語**: プレビューの1行の型と計算(`computeBranchPreviewRow()` と同じ形)、
    事前チェックの結果の型・判定・対象にするか・短い文(`describeBranchPrecheck()` と同じ形。
@@ -307,8 +308,8 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
 - **定義(手順1)**: `WRITE_OPERATION_CONFIRMATIONS` の種別に、タイプ入力の操作名(`phrase`)と影響を
   伝える1文(`caution`)を書く。ダイアログに出す変更の内容(`現在 → 新しい値`)は、同じファイルの
   `describeWriteChange()` の `switch` に `case` を足して返す
-  - 漏れたとき: 種別の足し忘れは `WRITE_OPERATION_CONFIRMATIONS`・`describeWriteChange()` が型
-    エラー。確認を `undefined` にしたままにすると、確認なしで実行できる(検出なし(書き方の規則。レビューで見る))
+  - 漏れたとき: 種別の足し忘れは `WRITE_OPERATION_CONFIRMATIONS` が型エラー(TS2741)、
+    `describeWriteChange()` が型エラー(TS7030)。確認を `undefined` にしたままにすると、確認なしで実行できる(検出なし(書き方の規則。レビューで見る))
 - **CLI(手順5)**: `BulkWriteDefinition` の `kind` に種別を渡す。`runBulkWrite()` が、定義のある
   種別で `--yes` が無ければプレビューだけを出して実行せず、標準エラーに `--yes` が要ることを
   伝えて終了コード 1 で返る。`--dry-run` は確認の前に返るので `--yes` なしで使える。コマンドに
