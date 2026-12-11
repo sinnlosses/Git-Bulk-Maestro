@@ -1,5 +1,6 @@
 import type {
   Branch,
+  ChangeRequest,
   Namespace,
   RepositoryRef,
   RepositorySummary,
@@ -112,4 +113,38 @@ export interface PlatformAdapter {
     name: string,
     source: string,
   ) => Promise<Branch>
+  /**
+   * `source` から `target` への変更リクエストを作る。ブランチの存在は確かめない(事前チェックの
+   * 役目で、無ければ作成の失敗として返る)。`draft` の表し方はプラットフォームの差で、
+   * このメソッドの中に閉じる。
+   */
+  createChangeRequest: (
+    repository: RepositoryRef,
+    request: CreateChangeRequestInput,
+  ) => Promise<ChangeRequest>
+  /** 同じ `source` → `target` のオープンな変更リクエストを1件引く。無ければ `undefined`。 */
+  findOpenChangeRequest: (
+    repository: RepositoryRef,
+    source: string,
+    target: string,
+  ) => Promise<ChangeRequest | undefined>
+  /**
+   * `source` が `target` より先のコミットを持つか(`target` にまだ無いコミットがあるか)。
+   * 変更リクエストを作る意味があるかの判定に使う。`hasCommitsSince` とは比べる相手が違う。
+   */
+  hasCommitsAhead: (
+    repository: RepositoryRef,
+    source: string,
+    target: string,
+  ) => Promise<boolean>
+}
+
+export interface CreateChangeRequestInput {
+  source: string
+  target: string
+  /** 解決済みのタイトル。下書きの接頭辞は含めない。 */
+  title: string
+  /** そのまま送る本文。 */
+  description: string
+  draft: boolean
 }

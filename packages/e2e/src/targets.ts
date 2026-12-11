@@ -11,6 +11,9 @@ type Target = {
   scopes: string
   namespaceLabel: string
   changeRequestColumn: string
+  changeRequestOperation: string
+  /** 作成した変更リクエストのページの URL の末尾(番号を除く)。 */
+  changeRequestPath: string
 }
 
 export const TARGETS: Record<PlatformKind, Target> = {
@@ -20,6 +23,8 @@ export const TARGETS: Record<PlatformKind, Target> = {
     scopes: "repo, read:org",
     namespaceLabel: "Organization",
     changeRequestColumn: "未対応のプルリクエスト",
+    changeRequestOperation: "プルリクエスト作成",
+    changeRequestPath: "/pull/",
   },
   gitlab: {
     platformRadio: /^GitLab/,
@@ -27,6 +32,8 @@ export const TARGETS: Record<PlatformKind, Target> = {
     scopes: "api",
     namespaceLabel: "グループ",
     changeRequestColumn: "未対応のMR",
+    changeRequestOperation: "MR作成",
+    changeRequestPath: "/-/merge_requests/",
   },
 }
 

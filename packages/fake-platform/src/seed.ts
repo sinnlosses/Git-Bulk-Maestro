@@ -3,7 +3,8 @@
  *
  * リポジトリの履歴は既定ブランチの1本の直線で持ち、ほかのブランチとタグは「その直線の何件目の
  * コミットを指すか」(1起点)で宣言する。分岐した履歴が要る場面が出たら、`RepositorySeed` に
- * 欄を足し、`state.ts` の `buildRepository()` で組み立てる。
+ * 欄を足し、`state.ts` の `buildRepository()` で組み立てる(既定ブランチより先のコミットを
+ * 持つブランチは `aheadBranches`)。
  */
 
 export interface ChangeRequestSeed {
@@ -12,6 +13,10 @@ export interface ChangeRequestSeed {
   state?: "open" | "closed" | "merged"
   /** 下書き(GitHub の draft、GitLab の Draft MR)。既定は `false`。 */
   draft?: boolean
+  /** 既定は `feature-<番号>`。 */
+  source?: string
+  /** 既定は、リポジトリの既定ブランチ。 */
+  target?: string
 }
 
 export interface RepositorySeed {
@@ -21,6 +26,11 @@ export interface RepositorySeed {
   history: readonly string[]
   /** 既定ブランチ以外のブランチ。値は `history` の何件目(1起点)を指すか。 */
   branches?: Readonly<Record<string, number>>
+  /**
+   * 既定ブランチの先頭から分かれ、既定ブランチに無いコミットを持つブランチ。値は、その
+   * ブランチに積むコミットのメッセージ(古い順、1件以上)。
+   */
+  aheadBranches?: Readonly<Record<string, readonly string[]>>
   /** 軽量タグ。値は `history` の何件目(1起点)を指すか。 */
   tags?: Readonly<Record<string, number>>
   changeRequests?: readonly ChangeRequestSeed[]
@@ -112,7 +122,15 @@ export const DEFAULT_SEED: PlatformSeed = {
           defaultBranch: "main",
           history: history(6),
           tags: { "v0.9.0": 2, "v1.0.0": 4 },
-          changeRequests: [{ title: "Dark mode", draft: true }],
+          aheadBranches: { "release/2026-08": ["Prepare dark mode release"] },
+          changeRequests: [
+            {
+              title: "Dark mode",
+              draft: true,
+              source: "release/2026-08",
+              target: "main",
+            },
+          ],
         },
         {
           name: "notification-worker",
@@ -132,6 +150,7 @@ export const DEFAULT_SEED: PlatformSeed = {
           defaultBranch: "main",
           history: history(7),
           tags: { "v3.0.0": 5 },
+          aheadBranches: { "release/2026-08": ["Prepare gateway release"] },
           changeRequests: openChangeRequests(5),
           readOnly: true,
         },
@@ -152,6 +171,9 @@ export const DEFAULT_SEED: PlatformSeed = {
           defaultBranch: "main",
           history: history(6),
           branches: { "release/2026-07": 5 },
+          aheadBranches: {
+            "release/2026-08": ["Prepare release 2026-08", "Fix release notes"],
+          },
           tags: { "v1.4.0": 4 },
         },
         {

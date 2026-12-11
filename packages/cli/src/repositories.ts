@@ -74,6 +74,7 @@ export interface TargetSelection {
   repositories: RepositoryRef[]
   /** 一覧の取得に失敗して対象から外した件数。終了コードを 2 にする理由になる。 */
   listingFailed: number
+  defaultBranches: ReadonlyMap<string, string>
 }
 
 /**
@@ -101,6 +102,16 @@ export async function selectTargetRepositories(
     }
   }
 
+  const defaultBranches = new Map<string, string>()
+  for (const outcome of report.outcomes) {
+    if (outcome.status === "fulfilled") {
+      defaultBranches.set(
+        repositoryPath(outcome.repository),
+        outcome.value.defaultBranch,
+      )
+    }
+  }
+
   return {
     namespace,
     repositories: filterByRepos(
@@ -108,5 +119,6 @@ export async function selectTargetRepositories(
       options.reposOption,
     ),
     listingFailed: report.failed,
+    defaultBranches,
   }
 }

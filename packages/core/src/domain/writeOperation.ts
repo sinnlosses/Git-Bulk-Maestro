@@ -1,5 +1,5 @@
 import type { PlatformAdapter } from "../platform/adapter"
-import type { Branch, RepositoryRef, Tag } from "./types"
+import type { Branch, ChangeRequest, RepositoryRef, Tag } from "./types"
 
 /**
  * 書き込み操作の種別ごとの、1件の入力と作成物の型。
@@ -25,6 +25,19 @@ interface WriteOperationTypes {
       name: string
     }
     artifact: Branch
+  }
+  "create-change-request": {
+    input: {
+      source: string
+      /** 解決済みのターゲットブランチ。省略時の既定ブランチも、プレビューで決めた値を使う。 */
+      target: string
+      /** 解決済みのタイトル。実行時に作り直さない。 */
+      title: string
+      /** プレースホルダを解決しない、入力そのままの説明。 */
+      description: string
+      draft: boolean
+    }
+    artifact: ChangeRequest
   }
 }
 
@@ -66,6 +79,7 @@ export const WRITE_OPERATION_LABELS: Readonly<
 > = {
   "create-tag": "タグ作成",
   "create-branch": "ブランチ作成",
+  "create-change-request": "変更リクエスト作成",
 }
 
 export function writeOperationLabel(kind: WriteOperationKind): string {
@@ -90,8 +104,25 @@ export function performCreateBranch(
   return adapter.createBranch(repository, input.name, input.source)
 }
 
+export function performCreateChangeRequest(
+  adapter: Pick<PlatformAdapter, "createChangeRequest">,
+  repository: RepositoryRef,
+  input: WriteOperationTypes["create-change-request"]["input"],
+): Promise<ChangeRequest> {
+  return adapter.createChangeRequest(repository, {
+    source: input.source,
+    target: input.target,
+    title: input.title,
+    description: input.description,
+    draft: input.draft,
+  })
+}
+
 /** すべての書き込み操作の1件を実行できるアダプタ。 */
-export type WriteAdapter = Pick<PlatformAdapter, "createTag" | "createBranch">
+export type WriteAdapter = Pick<
+  PlatformAdapter,
+  "createTag" | "createBranch" | "createChangeRequest"
+>
 
 /**
  * 入力の種別に応じて1件を実行する。種別を型のまま持つ実行の記録(Web)から呼ぶ。
@@ -113,6 +144,11 @@ export async function performWriteItem(
         kind: "create-branch",
         value: await performCreateBranch(adapter, repository, input),
       }
+    case "create-change-request":
+      return {
+        kind: "create-change-request",
+        value: await performCreateChangeRequest(adapter, repository, input),
+      }
   }
 }
 
@@ -125,5 +161,7 @@ export function describeWriteArtifact(
       return { name: artifact.value.name, url: artifact.value.webUrl }
     case "create-branch":
       return { name: artifact.value.name, url: artifact.value.webUrl }
+    case "create-change-request":
+      return { name: `#${artifact.value.number}`, url: artifact.value.webUrl }
   }
 }

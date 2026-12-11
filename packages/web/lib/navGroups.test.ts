@@ -1,6 +1,6 @@
 import { WRITE_OPERATION_LABELS } from "@git-bulk-maestro/core"
 import { describe, expect, it } from "vitest"
-import { NAV_GROUPS } from "./navGroups"
+import { displayNavLabel, NAV_GROUPS, navItemOf } from "./navGroups"
 
 interface FileSystem {
   existsSync: (path: URL) => boolean
@@ -66,5 +66,28 @@ describe("NAV_GROUPS", () => {
     const labels = Object.values(WRITE_OPERATION_LABELS)
 
     expect(new Set(labels).size).toBe(labels.length)
+  })
+})
+
+describe("displayNavLabel", () => {
+  const changeRequest = navItemOf("change-request")
+
+  it("表示語を持つ項目は、接続中のプラットフォームの語に替える", () => {
+    expect(displayNavLabel(changeRequest, "github")).toBe("プルリクエスト作成")
+    expect(displayNavLabel(changeRequest, "gitlab")).toBe("MR作成")
+  })
+
+  it("未接続のときは中立の項目名のまま", () => {
+    expect(displayNavLabel(changeRequest, undefined)).toBe("変更リクエスト作成")
+  })
+
+  it("表示語を持たない項目は、接続先によらず項目名のまま", () => {
+    expect(displayNavLabel(navItemOf("tag-create"), "gitlab")).toBe("タグ作成")
+  })
+
+  it("表示語を持つ項目の項目名は、操作名と同じ中立語のまま", () => {
+    expect(changeRequest.label).toBe(
+      WRITE_OPERATION_LABELS["create-change-request"],
+    )
   })
 })

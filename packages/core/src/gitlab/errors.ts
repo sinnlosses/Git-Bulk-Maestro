@@ -10,8 +10,9 @@ import {
 } from "../platform/write-failure"
 
 /**
- * ブランチ・タグの作成の失敗を `core` の日本語の理由に変換する。400 は本文に `already exists` を
- * 含めば同名、それ以外は作成の拒否。403 は権限。分類できない失敗は `ConnectionError`。
+ * ブランチ・タグ・変更リクエストの作成の失敗を `core` の日本語の理由に変換する。409 は同名、
+ * 400 と 422 は本文に `already exists` を含めば同名、それ以外は作成の拒否。403 は権限。
+ * 分類できない失敗は `ConnectionError`。
  */
 export function toGitlabCreateError(
   error: unknown,
@@ -24,7 +25,9 @@ export function toGitlabCreateError(
       : undefined
   const detail = error instanceof Error ? error.message : ""
   let kind: WriteFailureKind | undefined
-  if (status === 400) {
+  if (status === 409) {
+    kind = "conflict"
+  } else if (status === 400 || status === 422) {
     kind = detail.includes("already exists") ? "conflict" : "rejected"
   } else if (status === 403) {
     kind = "forbidden"

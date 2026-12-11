@@ -1,10 +1,12 @@
+import { changeRequestLabel, type PlatformKind } from "@git-bulk-maestro/core"
 import {
   GitBranchIcon,
+  GitPullRequestIcon,
   LayoutDashboardIcon,
   PlugIcon,
   TagIcon,
 } from "lucide-react"
-import type { NavGroup } from "../types/navigation"
+import type { NavGroup, NavItem } from "../types/navigation"
 
 /**
  * サイドバー(`AppSidebar`)とコマンドパレットが共有するナビゲーション定義。
@@ -34,6 +36,13 @@ export const NAV_GROUPS: NavGroup[] = [
         icon: GitBranchIcon,
       },
       { key: "tag-create", label: "タグ作成", href: "/tag", icon: TagIcon },
+      {
+        key: "change-request",
+        label: "変更リクエスト作成",
+        platformLabel: (kind) => `${changeRequestLabel(kind)}作成`,
+        href: "/change-request",
+        icon: GitPullRequestIcon,
+      },
     ],
   },
   {
@@ -48,6 +57,27 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
 ]
+
+/**
+ * 項目を画面に出すときの名前。表示語を持つ項目は接続中のプラットフォームの語に替え、
+ * 未接続(`undefined`)のときは中立の項目名のままにする。
+ */
+export function displayNavLabel(
+  item: NavItem,
+  kind: PlatformKind | undefined,
+): string {
+  if (kind === undefined || item.platformLabel === undefined) return item.label
+  return item.platformLabel(kind)
+}
+
+export function navItemOf(key: string): NavItem {
+  for (const group of NAV_GROUPS) {
+    for (const item of group.items) {
+      if (item.key === key) return item
+    }
+  }
+  throw new Error(`ナビの項目がありません: ${key}`)
+}
 
 export function isNavItemActive(pathname: string, href: string): boolean {
   if (href === "/") return pathname === "/"

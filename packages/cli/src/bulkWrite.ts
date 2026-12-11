@@ -51,8 +51,13 @@ export interface BulkWriteDefinition<Row, Artifact> {
   /**
    * 1リポジトリぶんのプレビュー行を作る。`now` は一覧を取得した後に1回だけ作った日時で、
    * プレビュー・実行・`--json` のすべてで同じ値を使う(`{date}` などが揺れないため)。
+   * `defaultBranch` は、一覧が返したそのリポジトリのデフォルトブランチ。
    */
-  previewRow: (repository: RepositoryRef, now: Date) => Promise<Row>
+  previewRow: (
+    repository: RepositoryRef,
+    now: Date,
+    defaultBranch: string,
+  ) => Promise<Row>
   /** 事前チェックの結果から、実行の対象にするか。 */
   isTarget: (row: Row) => boolean
   /** 対象の行を1件実行する。 */
@@ -226,7 +231,17 @@ export async function runBulkWrite<Row, Artifact>(
 
   const previewReport = await runBulk(
     selection.repositories,
-    (repository) => definition.previewRow(repository, now),
+    async (repository) => {
+      const defaultBranch = selection.defaultBranches.get(
+        repositoryPath(repository),
+      )
+      if (defaultBranch === undefined) {
+        throw new Error(
+          `デフォルトブランチを取得できません: ${repositoryPath(repository)}`,
+        )
+      }
+      return definition.previewRow(repository, now, defaultBranch)
+    },
     { concurrency: params.concurrency },
   )
 

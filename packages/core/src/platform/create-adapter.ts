@@ -1,4 +1,9 @@
 import { createGithubBranch, findGithubBranch } from "../github/branches"
+import {
+  createGithubChangeRequest,
+  findOpenGithubChangeRequest,
+  hasGithubCommitsAhead,
+} from "../github/changeRequests"
 import { verifyGithubConnection } from "../github/connection"
 import { listGithubNamespaces } from "../github/namespaces"
 import { listGithubRepositories } from "../github/repositories"
@@ -8,6 +13,11 @@ import {
   listGithubTags,
 } from "../github/tags"
 import { createGitlabBranch, findGitlabBranch } from "../gitlab/branches"
+import {
+  createGitlabChangeRequest,
+  findOpenGitlabChangeRequest,
+  hasGitlabCommitsAhead,
+} from "../gitlab/changeRequests"
 import { verifyGitlabConnection } from "../gitlab/connection"
 import { listGitlabNamespaces } from "../gitlab/namespaces"
 import { listGitlabRepositories } from "../gitlab/repositories"
@@ -37,6 +47,9 @@ export function createPlatformAdapter(
   | "createTag"
   | "findBranch"
   | "createBranch"
+  | "createChangeRequest"
+  | "findOpenChangeRequest"
+  | "hasCommitsAhead"
 > {
   // `default` を置かないのは、プラットフォームを増やしたときに型エラーで気づけるように
   // するため(`platform/labels.ts` と同じ形)。
@@ -56,6 +69,12 @@ export function createPlatformAdapter(
           findGithubBranch(connection, repository, name),
         createBranch: (repository, name, source) =>
           createGithubBranch(connection, repository, name, source),
+        createChangeRequest: (repository, request) =>
+          createGithubChangeRequest(connection, repository, request),
+        findOpenChangeRequest: (repository, source, target) =>
+          findOpenGithubChangeRequest(connection, repository, source, target),
+        hasCommitsAhead: (repository, source, target) =>
+          hasGithubCommitsAhead(connection, repository, source, target),
       }
     case "gitlab":
       return {
@@ -72,6 +91,12 @@ export function createPlatformAdapter(
           findGitlabBranch(connection, repository, name),
         createBranch: (repository, name, source) =>
           createGitlabBranch(connection, repository, name, source),
+        createChangeRequest: (repository, request) =>
+          createGitlabChangeRequest(connection, repository, request),
+        findOpenChangeRequest: (repository, source, target) =>
+          findOpenGitlabChangeRequest(connection, repository, source, target),
+        hasCommitsAhead: (repository, source, target) =>
+          hasGitlabCommitsAhead(connection, repository, source, target),
       }
   }
 }

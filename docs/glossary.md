@@ -230,8 +230,10 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 
 ### ChangeRequest
 
-- **英語識別子**: `changeRequestLabel()`(表示語。`platform/labels.ts`)。
-  `ChangeRequest` 型は使うタスクで定義する
+- **英語識別子**: `ChangeRequest`(型。`domain/types.ts`)、`changeRequestLabel()`(表示語。
+  `platform/labels.ts`)、`resolveChangeRequestTitle()`・`evaluateChangeRequestPrecheck()`・
+  `computeChangeRequestPreviewRow()`(`domain/changeRequest.ts`)、書き込み操作の種別キー
+  `create-change-request`、CLI は `gbm cr create`、Web のルートは `/change-request`
 - **定義**: ブランチの変更を別のブランチへ取り込む提案。GitLab のマージリクエスト、GitHub の
   プルリクエストに当たる。
 - **UI の表示語**: GitLab 接続時は「MR」、GitHub 接続時は「プルリクエスト」。

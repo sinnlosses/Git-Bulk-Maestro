@@ -47,6 +47,16 @@ export interface CreateTagRequest {
   name: string
 }
 
+export interface ChangeRequest {
+  /** リポジトリの中での番号(GitHub の number、GitLab の iid)。 */
+  number: number
+  /** 下書きの接頭辞を除いた、タイトルの本体。 */
+  title: string
+  draft: boolean
+  /** プラットフォーム上の変更リクエストのページ。取得できないことがある。 */
+  webUrl: string | undefined
+}
+
 /** リポジトリのブランチ1件。 */
 export interface Branch {
   name: string

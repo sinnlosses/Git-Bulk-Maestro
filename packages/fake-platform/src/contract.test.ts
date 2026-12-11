@@ -463,3 +463,184 @@ describe("契約: 失敗の経路", () => {
     })
   })
 })
+
+describe("契約: 変更リクエスト", () => {
+  const source = "release/2026-08"
+
+  function request(overrides: { draft?: boolean; description?: string } = {}) {
+    return {
+      source,
+      target: "main",
+      title: "Release 2026-08",
+      description: "本文 {date} はそのまま",
+      draft: false,
+      ...overrides,
+    }
+  }
+
+  // webUrl はプラットフォームごとに形が違うので、取れたかどうかだけを比べる。
+  function neutralChangeRequest(
+    changeRequest:
+      | { number: number; title: string; draft: boolean; webUrl?: string }
+      | undefined,
+  ) {
+    if (changeRequest === undefined) return undefined
+    return {
+      number: changeRequest.number,
+      title: changeRequest.title,
+      draft: changeRequest.draft,
+      hasWebUrl: changeRequest.webUrl !== undefined,
+    }
+  }
+
+  it("createChangeRequest が番号とリンクを返し、作った後は検索で見つかる", async () => {
+    const created = sameOnAll(
+      await runOnEach(async (adapter) => {
+        const normal = await adapter.createChangeRequest(
+          ref("admin-portal"),
+          request(),
+        )
+        const found = await adapter.findOpenChangeRequest(
+          ref("admin-portal"),
+          source,
+          "main",
+        )
+        return {
+          normal: neutralChangeRequest(normal),
+          found: neutralChangeRequest(found),
+        }
+      }),
+    )
+
+    expect(created.normal).toEqual({
+      number: 1,
+      title: "Release 2026-08",
+      draft: false,
+      hasWebUrl: true,
+    })
+    expect(created.found).toEqual(created.normal)
+  })
+
+  it("下書きとして作ると、タイトルの本体はそのままで下書きになる", async () => {
+    const created = sameOnAll(
+      await runOnEach(async (adapter) =>
+        neutralChangeRequest(
+          await adapter.createChangeRequest(
+            ref("admin-portal"),
+            request({ draft: true }),
+          ),
+        ),
+      ),
+    )
+
+    expect(created).toEqual({
+      number: 1,
+      title: "Release 2026-08",
+      draft: true,
+      hasWebUrl: true,
+    })
+  })
+
+  it("findOpenChangeRequest が、同じ組のオープンな変更リクエストだけを返す", async () => {
+    const found = sameOnAll(
+      await runOnEach(async (adapter) => ({
+        existing: neutralChangeRequest(
+          await adapter.findOpenChangeRequest(
+            ref("web-console"),
+            source,
+            "main",
+          ),
+        ),
+        otherTarget: await adapter.findOpenChangeRequest(
+          ref("web-console"),
+          source,
+          "develop",
+        ),
+        none: await adapter.findOpenChangeRequest(
+          ref("admin-portal"),
+          source,
+          "main",
+        ),
+      })),
+    )
+
+    expect(found).toEqual({
+      existing: {
+        number: 1,
+        title: "Dark mode",
+        draft: true,
+        hasWebUrl: true,
+      },
+      otherTarget: undefined,
+      none: undefined,
+    })
+  })
+
+  it("hasCommitsAhead が、差分の有無を返す", async () => {
+    const ahead = sameOnAll(
+      await runOnEach(async (adapter) => ({
+        ahead: await adapter.hasCommitsAhead(
+          ref("admin-portal"),
+          source,
+          "main",
+        ),
+        reverse: await adapter.hasCommitsAhead(
+          ref("admin-portal"),
+          "main",
+          source,
+        ),
+        behind: await adapter.hasCommitsAhead(
+          ref("admin-portal"),
+          "release/2026-07",
+          "main",
+        ),
+      })),
+    )
+
+    expect(ahead).toEqual({ ahead: true, reverse: false, behind: false })
+  })
+
+  it("ソースかターゲットが無いリポジトリでは、ブランチを引けず比較も失敗する", async () => {
+    const missing = sameOnAll(
+      await runOnEach(async (adapter) => ({
+        source: await adapter.findBranch(ref("inventory-api"), source),
+        target: await adapter.findBranch(ref("legacy-importer"), "main"),
+        compare: await failureOf(() =>
+          adapter.hasCommitsAhead(ref("inventory-api"), source, "main"),
+        ),
+      })),
+    )
+
+    expect(missing.source).toBeUndefined()
+    expect(missing.target).toBeUndefined()
+    expect(missing.compare).toMatch(/^ConnectionError:/)
+  })
+
+  it("同じ組のオープンな変更リクエストがあれば作らない", async () => {
+    const failure = sameOnAll(
+      await runOnEach((adapter) =>
+        failureOf(() =>
+          adapter.createChangeRequest(ref("web-console"), request()),
+        ),
+      ),
+    )
+
+    expect(failure).toBe(
+      "同名の変更リクエストが既にあります: release/2026-08 → main",
+    )
+  })
+
+  it("書き込みの権限が無いリポジトリでは作らない", async () => {
+    const failure = sameOnAll(
+      await runOnEach((adapter) =>
+        failureOf(() =>
+          adapter.createChangeRequest(ref("payment-gateway"), request()),
+        ),
+      ),
+    )
+
+    expect(failure).toBe(
+      "変更リクエストを作成する権限がありません(トークンの権限を確認してください)",
+    )
+  })
+})

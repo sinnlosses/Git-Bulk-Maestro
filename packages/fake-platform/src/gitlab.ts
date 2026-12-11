@@ -10,6 +10,7 @@ import {
   type ChangeRequest,
   type Commit,
   compareCommits,
+  createChangeRequest,
   createRef,
   type Namespace,
   type PlatformState,
@@ -179,8 +180,9 @@ function mergeRequestJson(
     state: MERGE_REQUEST_STATES[mergeRequest.state],
     draft: mergeRequest.draft,
     work_in_progress: mergeRequest.draft,
-    source_branch: `feature-${mergeRequest.number}`,
-    target_branch: repository.defaultBranch,
+    description: mergeRequest.description,
+    source_branch: mergeRequest.source,
+    target_branch: mergeRequest.target,
     author: currentUser(request, state),
     web_url: webUrl(
       request,
@@ -328,9 +330,14 @@ function listMergeRequests(
   repository: Repository,
 ) {
   const wanted = request.query.get("state") ?? "all"
+  const sourceBranch = request.query.get("source_branch")
+  const targetBranch = request.query.get("target_branch")
   const mergeRequests = repository.changeRequests.filter(
     (mergeRequest) =>
-      wanted === "all" || MERGE_REQUEST_STATES[mergeRequest.state] === wanted,
+      (wanted === "all" ||
+        MERGE_REQUEST_STATES[mergeRequest.state] === wanted) &&
+      (sourceBranch === null || mergeRequest.source === sourceBranch) &&
+      (targetBranch === null || mergeRequest.target === targetBranch),
   )
   return paginate(
     request,
@@ -452,6 +459,55 @@ function create(
   }
 }
 
+// 下書きはタイトルの接頭辞で表す。保存するタイトルは接頭辞を除いた本体で、応答で付け直す。
+const DRAFT_PREFIX = "Draft: "
+
+function createMergeRequest(
+  request: FakeRequest,
+  state: PlatformState,
+  repository: Repository,
+): FakeResponse {
+  const source = parameter(request, "source_branch")
+  const target = parameter(request, "target_branch")
+  const title = parameter(request, "title")
+  if (source === undefined || target === undefined || title === undefined) {
+    return gitlabError(
+      400,
+      "source_branch is missing, target_branch is missing, title is missing",
+    )
+  }
+
+  const draft = title.startsWith(DRAFT_PREFIX)
+  const result = createChangeRequest(repository, {
+    source,
+    target,
+    title: draft ? title.slice(DRAFT_PREFIX.length) : title,
+    description: parameter(request, "description") ?? "",
+    draft,
+  })
+  switch (result.status) {
+    case "read-only":
+      return FORBIDDEN
+    case "missing-branch":
+      return gitlabError(400, "source_branch or target_branch does not exist")
+    case "exists":
+      return gitlabError(
+        409,
+        "Another open merge request already exists for this source branch",
+      )
+    case "created":
+      return {
+        status: 201,
+        body: mergeRequestJson(
+          request,
+          state,
+          repository,
+          result.changeRequest,
+        ),
+      }
+  }
+}
+
 function handleProject(
   request: FakeRequest,
   state: PlatformState,
@@ -463,6 +519,9 @@ function handleProject(
 
   if (method === "GET" && first === "merge_requests" && second === undefined) {
     return listMergeRequests(request, state, repository)
+  }
+  if (method === "POST" && first === "merge_requests" && second === undefined) {
+    return createMergeRequest(request, state, repository)
   }
   if (first !== "repository") return undefined
 

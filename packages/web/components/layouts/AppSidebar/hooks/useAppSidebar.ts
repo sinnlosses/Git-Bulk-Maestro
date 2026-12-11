@@ -3,7 +3,11 @@
 import { type PlatformKind, platformLabel } from "@git-bulk-maestro/core"
 import { usePathname } from "next/navigation"
 import { useConnection } from "../../../../features/connection"
-import { isNavItemActive, NAV_GROUPS } from "../../../../lib/navGroups"
+import {
+  displayNavLabel,
+  isNavItemActive,
+  NAV_GROUPS,
+} from "../../../../lib/navGroups"
 
 export const BRAND_NAME = "Git Bulk Maestro"
 
@@ -54,6 +58,7 @@ export function useAppSidebar() {
     label: group.label,
     items: group.items.map((item) => ({
       ...item,
+      label: displayNavLabel(item, stored?.kind),
       active: isNavItemActive(pathname, item.href),
     })),
   }))

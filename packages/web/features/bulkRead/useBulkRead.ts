@@ -48,7 +48,11 @@ export interface BulkReadRequest<Row, Snapshot extends object> {
   /** 結果と一緒に持つ、取得を始めた時点の入力の控え。 */
   snapshot: Snapshot
   /** 1リポジトリぶんを読む。失敗はそのリポジトリの取得失敗として結果に残る。 */
-  readRow: (adapter: ReadAdapter, repository: RepositoryRef) => Promise<Row>
+  readRow: (
+    adapter: ReadAdapter,
+    repository: RepositoryRef,
+    defaultBranch: string,
+  ) => Promise<Row>
 }
 
 /** 選択まわりの状態。取得の対象は、選択したリポジトリだけ。 */
@@ -140,6 +144,7 @@ export function useBulkRead<Row, Snapshot extends object>(
 
       const selectedSet = new Set(selectedPaths)
       const targets: RepositoryRef[] = []
+      const defaultBranches = new Map<string, string>()
       const outside: RepositoryRef[] = []
       for (const outcome of list.report.outcomes) {
         if (!selectedSet.has(repositoryPath(outcome.repository))) {
@@ -148,6 +153,10 @@ export function useBulkRead<Row, Snapshot extends object>(
           // 一覧の取得に失敗した行は読まない(リポジトリ参照だけを返す軽量な一覧関数が
           // `core` に無いため、`listRepositories()` の成功した行を使う)。
           targets.push(outcome.repository)
+          defaultBranches.set(
+            repositoryPath(outcome.repository),
+            outcome.value.defaultBranch,
+          )
         }
       }
 
@@ -172,7 +181,15 @@ export function useBulkRead<Row, Snapshot extends object>(
         token: connection.token,
       })
 
-      runBulk(targets, (repository) => request.readRow(adapter, repository))
+      runBulk(targets, async (repository) => {
+        const defaultBranch = defaultBranches.get(repositoryPath(repository))
+        if (defaultBranch === undefined) {
+          throw new Error(
+            `デフォルトブランチを取得できません: ${repositoryPath(repository)}`,
+          )
+        }
+        return request.readRow(adapter, repository, defaultBranch)
+      })
         .then((report) => {
           if (!isCurrentBulkRead(machineRef.current, requestId)) return
           settle({

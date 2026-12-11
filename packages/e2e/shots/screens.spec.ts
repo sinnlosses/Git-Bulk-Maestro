@@ -7,6 +7,7 @@ import {
   closeSelectionPanel,
   openSelectionPanel,
   previewBranches,
+  previewChangeRequests,
   previewTags,
 } from "../src/steps"
 import { TARGETS } from "../src/targets"
@@ -99,6 +100,24 @@ const SCREENS: readonly Screen[] = [
   },
   { name: "tag", path: "/tag", prepare: previewTags },
   { name: "branch", path: "/branch", prepare: previewBranches },
+  {
+    name: "change-request",
+    path: "/change-request",
+    prepare: (page) => previewChangeRequests(page),
+  },
+  {
+    name: "change-request-executed",
+    path: "/change-request",
+    prepare: async (page) => {
+      await previewChangeRequests(page)
+      await page
+        .getByRole("button", { name: "2 件に変更リクエストを作成" })
+        .click()
+      await expect(
+        page.getByRole("region", { name: "実行の進行状況" }),
+      ).toContainText("変更リクエスト作成が完了")
+    },
+  },
   {
     name: "connection",
     path: "/connection",

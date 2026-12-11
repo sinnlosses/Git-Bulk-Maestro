@@ -82,3 +82,24 @@ export async function previewBranches(page: Page, targets = 10): Promise<void> {
     page.getByRole("button", { name: `${targets} 件にブランチを作成` }),
   ).toBeVisible()
 }
+
+/** 既定は、`release/2026-08` を持つ偽プラットフォームの種データで対象になる 2 件。 */
+export async function previewChangeRequests(
+  page: Page,
+  options: { source?: string; draft?: boolean; targets?: number } = {},
+): Promise<void> {
+  const { source = "release/2026-08", draft = false, targets = 2 } = options
+  // プレースホルダのチップの名前にも「ソースブランチ」を含むので、入力欄は名前の全体で引く。
+  await page.getByLabel("ソースブランチ", { exact: true }).fill(source)
+  await page
+    .getByLabel("タイトルのパターン", { exact: true })
+    .fill("Merge {source} into {target}")
+  await page.getByLabel("説明", { exact: true }).fill("{date} はそのまま")
+  if (draft) {
+    await page.getByRole("checkbox", { name: "下書きとして作成" }).check()
+  }
+  await page.getByRole("button", { name: "プレビューを作成" }).click()
+  await expect(
+    page.getByRole("button", { name: `${targets} 件に変更リクエストを作成` }),
+  ).toBeVisible()
+}

@@ -12,6 +12,22 @@ export {
   resolveBranchPattern,
 } from "./domain/branch"
 export type {
+  ChangeRequestPrecheckInput,
+  ChangeRequestPrecheckResult,
+  ChangeRequestPreviewInput,
+  ChangeRequestPreviewRow,
+  ChangeRequestTitleContext,
+} from "./domain/changeRequest"
+export {
+  CHANGE_REQUEST_PLACEHOLDER_NAMES,
+  computeChangeRequestPreviewRow,
+  describeChangeRequestPrecheck,
+  evaluateChangeRequestPrecheck,
+  isChangeRequestTarget,
+  resolveChangeRequestTarget,
+  resolveChangeRequestTitle,
+} from "./domain/changeRequest"
+export type {
   DateFormat,
   DateTimeFormat,
   PatternFormats,
@@ -38,6 +54,7 @@ export {
 } from "./domain/precheck"
 export type {
   Branch,
+  ChangeRequest,
   CreateTagRequest,
   Namespace,
   RepositoryRef,
@@ -55,12 +72,18 @@ export type {
 export {
   describeWriteArtifact,
   performCreateBranch,
+  performCreateChangeRequest,
   performCreateTag,
   performWriteItem,
   WRITE_OPERATION_LABELS,
   writeOperationLabel,
 } from "./domain/writeOperation"
 export { createGithubBranch, findGithubBranch } from "./github/branches"
+export {
+  createGithubChangeRequest,
+  findOpenGithubChangeRequest,
+  hasGithubCommitsAhead,
+} from "./github/changeRequests"
 export { verifyGithubConnection } from "./github/connection"
 export { listGithubNamespaces } from "./github/namespaces"
 export { listGithubRepositories } from "./github/repositories"
@@ -71,6 +94,11 @@ export {
   listGithubTags,
 } from "./github/tags"
 export { createGitlabBranch, findGitlabBranch } from "./gitlab/branches"
+export {
+  createGitlabChangeRequest,
+  findOpenGitlabChangeRequest,
+  hasGitlabCommitsAhead,
+} from "./gitlab/changeRequests"
 export { verifyGitlabConnection } from "./gitlab/connection"
 export { listGitlabNamespaces } from "./gitlab/namespaces"
 export { listGitlabRepositories } from "./gitlab/repositories"
@@ -83,6 +111,7 @@ export {
 export type {
   Connection,
   ConnectionIdentity,
+  CreateChangeRequestInput,
   PlatformAdapter,
   PlatformEndpoint,
   PlatformKind,

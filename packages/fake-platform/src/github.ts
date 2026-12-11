@@ -10,6 +10,7 @@ import {
   type ChangeRequest,
   type Commit,
   compareCommits,
+  createChangeRequest,
   createRef,
   findRepository,
   type Namespace,
@@ -213,7 +214,9 @@ function pullJson(
     locked: false,
     title: pull.title,
     user: simpleUser(request, state),
-    body: null,
+    body: pull.description === "" ? null : pull.description,
+    head: { label: `${repository.namespace}:${pull.source}`, ref: pull.source },
+    base: { label: `${repository.namespace}:${pull.target}`, ref: pull.target },
     draft: pull.draft,
     merged_at: pull.state === "merged" ? "2026-01-02T00:00:00Z" : null,
     closed_at: pull.state === "open" ? null : "2026-01-02T00:00:00Z",
@@ -303,15 +306,66 @@ function listPulls(
   repository: Repository,
 ) {
   const wanted = request.query.get("state") ?? "open"
+  // `head` は `<owner>:<ブランチ名>` の形。`base` はブランチ名。
+  const head = request.query.get("head")
+  const base = request.query.get("base")
   const pulls = repository.changeRequests.filter(
     (pull) =>
-      wanted === "all" ||
-      (wanted === "open" ? pull.state === "open" : pull.state !== "open"),
+      (wanted === "all" ||
+        (wanted === "open" ? pull.state === "open" : pull.state !== "open")) &&
+      (head === null || `${repository.namespace}:${pull.source}` === head) &&
+      (base === null || pull.target === base),
   )
   return paginate(
     request,
     pulls.map((pull) => pullJson(request, state, repository, pull)),
   )
+}
+
+function createPull(
+  request: FakeRequest,
+  state: PlatformState,
+  repository: Repository,
+): FakeResponse {
+  const body = request.body
+  if (
+    !isRecord(body) ||
+    typeof body.title !== "string" ||
+    typeof body.head !== "string" ||
+    typeof body.base !== "string"
+  ) {
+    return githubError(422, "Validation Failed")
+  }
+
+  const result = createChangeRequest(repository, {
+    source: body.head,
+    target: body.base,
+    title: body.title,
+    description: typeof body.body === "string" ? body.body : "",
+    draft: body.draft === true,
+  })
+  switch (result.status) {
+    case "read-only":
+      return githubError(
+        403,
+        "Resource not accessible by personal access token",
+      )
+    case "missing-branch":
+      return githubError(
+        422,
+        "Validation Failed: head or base branch does not exist",
+      )
+    case "exists":
+      return githubError(
+        422,
+        `A pull request already exists for ${repository.namespace}:${body.head}.`,
+      )
+    case "created":
+      return {
+        status: 201,
+        body: pullJson(request, state, repository, result.changeRequest),
+      }
+  }
 }
 
 // tag。並びは名前の降順(GitHub は作成順ではなく ref の名前の逆順で返す)。
@@ -466,6 +520,9 @@ function handleRepository(
   const [resource, ...tail] = rest
   if (request.method === "GET" && resource === "pulls" && tail.length === 0) {
     return listPulls(request, state, repository)
+  }
+  if (request.method === "POST" && resource === "pulls" && tail.length === 0) {
+    return createPull(request, state, repository)
   }
   if (request.method === "GET" && resource === "tags" && tail.length === 0) {
     return listTags(request, repository)

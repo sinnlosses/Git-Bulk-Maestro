@@ -3,7 +3,8 @@
 import type { LucideIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { NAV_GROUPS } from "../../../../../../lib/navGroups"
+import { useConnection } from "../../../../../../features/connection"
+import { displayNavLabel, NAV_GROUPS } from "../../../../../../lib/navGroups"
 
 export interface PaletteItem {
   key: string
@@ -34,6 +35,8 @@ export interface UseCommandPaletteResult {
  */
 export function useCommandPalette(): UseCommandPaletteResult {
   const router = useRouter()
+  const { connection } = useConnection()
+  const kind = connection?.kind
   const [open, setOpen] = useState(false)
 
   const openPalette = useCallback(() => setOpen(true), [])
@@ -54,7 +57,7 @@ export function useCommandPalette(): UseCommandPaletteResult {
       group.items.map((item) => ({
         key: `screen:${item.key}`,
         icon: item.icon,
-        title: item.label,
+        title: displayNavLabel(item, kind),
         meta: group.label,
         run: () => {
           setOpen(false)
@@ -64,7 +67,7 @@ export function useCommandPalette(): UseCommandPaletteResult {
     )
 
     return [{ label: "画面", items: screenItems }]
-  }, [router])
+  }, [router, kind])
 
   return { open, setOpen, openPalette, groups }
 }

@@ -190,8 +190,9 @@ project は `github` と `gitlab` で、同じシナリオを接続先を替え�
 
 `pnpm shots` は Web をビルドし、全画面を撮る。画面の一覧は `shots/screens.spec.ts` の `SCREENS`
 (ダッシュボード・ダッシュボードの選択・選択のパネル・選択のパネルの Namespace 切り替え・
-選択の変更後のタグ作成・タグ作成・ブランチ作成・接続設定)で、配色(ライト・ダーク)と
-サイズ(1440×900・390×844)の組み合わせごとに撮る(32枚)。保存先は追跡しない
+選択の変更後のタグ作成とブランチ作成・タグ作成・ブランチ作成・変更リクエスト作成のプレビューと
+実行後・接続設定)で、配色(ライト・ダーク)とサイズ(1440×900・390×844)の組み合わせごとに撮る
+(44枚)。保存先は追跡しない
 `packages/e2e/screenshots/<画面>-<配色>-<幅>x<高さ>.png`。ビューポートの高さを内容の高さまで
 広げてから撮るので、固定表示の実行バーが行に重ならない。
 
@@ -235,18 +236,22 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
 5. **CLI のコマンド**: `packages/cli/src/commands/<コマンド名>.ts` を足し、オプションの解釈と
    `BulkWriteDefinition`(プレビューの1行・対象の判定・1件の実行・表の列・`--json` の形)だけを書いて
    `runBulkWrite()` に渡す。action は `commandAction()` で包む。`commands/index.ts` の
-   `registrars` に登録関数を足す
+   `registrars` に登録関数を足す。リポジトリのデフォルトブランチが要る操作は、`previewRow` の
+   第3引数で受ける(`RepositoryRef` は持たない)
    - 漏れたとき: `BulkWriteDefinition` の欄が欠けると型エラー(TS2741)。action が終了コードを
      返さないと `commandAction()` の呼び出しが型エラー。`registrars` への登録漏れと、ファイル名と
      コマンド名の不一致は `commands/index.test.ts` が失敗する
 6. **Web の画面**: `packages/web/components/pages/<Name>/` を「Web のコンポーネント規約」に従って
    置く。ページのフックには入力欄の状態と、`useWriteOperation()`(`features/writeOperation`)に渡す
    種別と `itemsOf`(プレビューから実行の対象と1件の入力を組み立てる)だけを書く。プレビューは
-   `buildPreview()` に、入力の控え(`snapshot`)と1行の計算(`readRow`)を渡して作る
+   `buildPreview()` に、入力の控え(`snapshot`)と1行の計算(`readRow`)を渡して作る。
+   デフォルトブランチが要る操作は、`readRow` の第3引数で受ける
    - 漏れたとき: `itemsOf` が返す1件の入力の形が種別と食い違うと型エラー
 7. **ルートとナビ**: 「ナビゲーションの追加手順」に従い、`app/<route>/page.tsx` と `NAV_GROUPS` の
    項目を足す。項目は「一括操作」の群に置き、項目名を `WRITE_OPERATION_LABELS` の操作名と同じにする
-   (進行状況がこの一致で操作の画面を見分ける)
+   (進行状況がこの一致で操作の画面を見分ける)。プラットフォームの語を表示に出す操作は、項目名を
+   操作名のまま置き、`platformLabel` を持たせて表示側(サイドバー・コマンドパレット・ヘッダー・
+   画面の見出し)だけが `displayNavLabel()` で差し替える
    - 漏れたとき: `lib/navGroups.test.ts` が失敗する(リンク先の画面が無い・画面がナビに無い・
      操作名が「一括操作」の項目名に無い・操作名が重なる)
 8. **E2E と撮影**: 「シナリオの足し方」に従って `packages/e2e/tests/<画面>.spec.ts` を足し、

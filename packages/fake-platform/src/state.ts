@@ -19,8 +19,11 @@ export interface ChangeRequest {
   /** リポジトリの中での連番(GitHub の number、GitLab の iid)。 */
   number: number
   title: string
+  description: string
   state: "open" | "closed" | "merged"
   draft: boolean
+  source: string
+  target: string
 }
 
 export interface Repository {
@@ -65,9 +68,9 @@ export class SeedError extends Error {
 const EPOCH = Date.UTC(2026, 0, 1)
 const HOUR = 60 * 60 * 1000
 
-function commitSha(namespace: string, repository: string, index: number) {
+function commitSha(namespace: string, repository: string, label: string) {
   return createHash("sha1")
-    .update(`${namespace}/${repository}#${index}`)
+    .update(`${namespace}/${repository}#${label}`)
     .digest("hex")
 }
 
@@ -88,12 +91,16 @@ function commitAt(
 function buildChangeRequest(
   seed: ChangeRequestSeed,
   index: number,
+  defaultBranch: string,
 ): ChangeRequest {
   return {
     number: index + 1,
     title: seed.title,
+    description: "",
     state: seed.state ?? "open",
     draft: seed.draft ?? false,
+    source: seed.source ?? `feature-${index + 1}`,
+    target: seed.target ?? defaultBranch,
   }
 }
 
@@ -110,7 +117,7 @@ function buildRepository(
   const history: Commit[] = []
   seed.history.forEach((message, index) => {
     history.push({
-      sha: commitSha(namespace, seed.name, index),
+      sha: commitSha(namespace, seed.name, `${index}`),
       parentSha: history[index - 1]?.sha,
       message,
       authoredAt: new Date(EPOCH + (id * 100 + index) * HOUR).toISOString(),
@@ -126,6 +133,30 @@ function buildRepository(
     branches.set(name, commitAt(history, position, `${label} の ${name}`).sha)
   }
 
+  const commits = new Map(history.map((commit) => [commit.sha, commit]))
+  for (const [name, messages] of Object.entries(seed.aheadBranches ?? {})) {
+    if (branches.has(name)) {
+      throw new SeedError(`${label} のブランチ ${name} が重複しています`)
+    }
+    if (messages.length === 0) {
+      throw new SeedError(`${label} の ${name} のコミットが空です`)
+    }
+    let parent = head
+    messages.forEach((message, index) => {
+      const commit: Commit = {
+        sha: commitSha(namespace, seed.name, `${name}:${index}`),
+        parentSha: parent.sha,
+        message,
+        authoredAt: new Date(
+          EPOCH + (id * 100 + history.length + index) * HOUR,
+        ).toISOString(),
+      }
+      commits.set(commit.sha, commit)
+      parent = commit
+    })
+    branches.set(name, parent.sha)
+  }
+
   const tags = new Map<string, string>()
   for (const [name, position] of Object.entries(seed.tags ?? {})) {
     tags.set(name, commitAt(history, position, `${label} の ${name}`).sha)
@@ -137,10 +168,12 @@ function buildRepository(
     name: seed.name,
     defaultBranch: seed.defaultBranch,
     readOnly: seed.readOnly ?? false,
-    commits: new Map(history.map((commit) => [commit.sha, commit])),
+    commits,
     branches,
     tags,
-    changeRequests: (seed.changeRequests ?? []).map(buildChangeRequest),
+    changeRequests: (seed.changeRequests ?? []).map((changeRequest, index) =>
+      buildChangeRequest(changeRequest, index, seed.defaultBranch),
+    ),
   }
 }
 
@@ -291,6 +324,65 @@ export function compareCommits(
     behind: baseChain.filter((commit) => !headShas.has(commit.sha)).reverse(),
     mergeBase: headChain.find((commit) => baseShas.has(commit.sha)),
   }
+}
+
+export interface CreateChangeRequestInput {
+  source: string
+  target: string
+  title: string
+  description: string
+  draft: boolean
+}
+
+export type CreateChangeRequestResult =
+  | { status: "created"; changeRequest: ChangeRequest }
+  | { status: "read-only" }
+  | { status: "missing-branch" }
+  | { status: "exists" }
+
+/**
+ * オープンな変更リクエストを作る。権限の不足はブランチの存在と重複の確認より先に判定する
+ * (書き込めないトークンには、リポジトリの中身を明かさない)。
+ */
+export function createChangeRequest(
+  repository: Repository,
+  input: CreateChangeRequestInput,
+): CreateChangeRequestResult {
+  if (repository.readOnly) return { status: "read-only" }
+  if (
+    !repository.branches.has(input.source) ||
+    !repository.branches.has(input.target)
+  ) {
+    return { status: "missing-branch" }
+  }
+  if (findOpenChangeRequest(repository, input.source, input.target)) {
+    return { status: "exists" }
+  }
+
+  const changeRequest: ChangeRequest = {
+    number: repository.changeRequests.length + 1,
+    title: input.title,
+    description: input.description,
+    state: "open",
+    draft: input.draft,
+    source: input.source,
+    target: input.target,
+  }
+  repository.changeRequests.push(changeRequest)
+  return { status: "created", changeRequest }
+}
+
+export function findOpenChangeRequest(
+  repository: Repository,
+  source: string,
+  target: string,
+): ChangeRequest | undefined {
+  return repository.changeRequests.find(
+    (changeRequest) =>
+      changeRequest.state === "open" &&
+      changeRequest.source === source &&
+      changeRequest.target === target,
+  )
 }
 
 export type RefKind = "branch" | "tag"
