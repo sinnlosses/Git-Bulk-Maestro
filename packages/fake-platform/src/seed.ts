@@ -1,0 +1,207 @@
+/**
+ * 偽プラットフォームの初期状態の宣言。
+ *
+ * リポジトリの履歴は既定ブランチの1本の直線で持ち、ほかのブランチとタグは「その直線の何件目の
+ * コミットを指すか」(1起点)で宣言する。分岐した履歴が要る場面が出たら、`RepositorySeed` に
+ * 欄を足し、`state.ts` の `buildRepository()` で組み立てる。
+ */
+
+export interface ChangeRequestSeed {
+  title: string
+  /** 既定は `"open"`。 */
+  state?: "open" | "closed" | "merged"
+  /** 下書き(GitHub の draft、GitLab の Draft MR)。既定は `false`。 */
+  draft?: boolean
+}
+
+export interface RepositorySeed {
+  name: string
+  defaultBranch: string
+  /** 既定ブランチの履歴。古い順に並べたコミットのメッセージ。1件以上要る。 */
+  history: readonly string[]
+  /** 既定ブランチ以外のブランチ。値は `history` の何件目(1起点)を指すか。 */
+  branches?: Readonly<Record<string, number>>
+  /** 軽量タグ。値は `history` の何件目(1起点)を指すか。 */
+  tags?: Readonly<Record<string, number>>
+  changeRequests?: readonly ChangeRequestSeed[]
+  /** `true` なら、このリポジトリへの書き込み(タグ・ブランチの作成)を権限の不足で拒む。 */
+  readOnly?: boolean
+}
+
+/**
+ * Organization(グループ)の宣言。表示名は持たず、GitLab のグループの `name` も `path` と同じ値で
+ * 返す(GitHub の organization-simple は表示名を持たないので、両方の面で同じ Namespace の一覧に
+ * なるようにする)。
+ */
+export interface NamespaceSeed {
+  /** API のパスに使う値。GitHub では Organization の login、GitLab ではグループの full_path。 */
+  path: string
+  repositories: readonly RepositorySeed[]
+}
+
+export interface PlatformSeed {
+  /** 接続したユーザー。そのユーザー自身の Namespace のリポジトリも持つ。 */
+  user: {
+    username: string
+    name: string
+    repositories: readonly RepositorySeed[]
+  }
+  /** GitHub の Organization、GitLab のグループとして見える Namespace。 */
+  organizations: readonly NamespaceSeed[]
+}
+
+function history(count: number): string[] {
+  return Array.from({ length: count }, (_, index) =>
+    index === 0 ? "Initial commit" : `Change ${index + 1}`,
+  )
+}
+
+function openChangeRequests(count: number): ChangeRequestSeed[] {
+  return Array.from({ length: count }, (_, index) => ({
+    title: `Improvement ${index + 1}`,
+  }))
+}
+
+/**
+ * 既定の種データ。各リポジトリの特徴はパッケージの README.md の一覧が持つ。
+ * 変えたら README.md の一覧も合わせる。
+ */
+export const DEFAULT_SEED: PlatformSeed = {
+  user: {
+    username: "demo-user",
+    name: "Demo User",
+    repositories: [
+      {
+        name: "dotfiles",
+        defaultBranch: "main",
+        history: history(3),
+        tags: { "v0.1.0": 2 },
+      },
+      {
+        name: "playground",
+        defaultBranch: "main",
+        history: history(1),
+      },
+    ],
+  },
+  organizations: [
+    {
+      path: "acme-platform",
+      repositories: [
+        {
+          name: "billing-api",
+          defaultBranch: "main",
+          history: history(8),
+          tags: { "v1.0.0": 3, "v1.1.0": 5 },
+          changeRequests: [
+            ...openChangeRequests(3),
+            { title: "WIP: invoice export", draft: true },
+            { title: "Retry webhook delivery", state: "closed" },
+            { title: "Bump dependencies", state: "merged" },
+          ],
+        },
+        {
+          name: "auth-service",
+          defaultBranch: "main",
+          history: history(5),
+          tags: { "v2.2.0": 3, "v2.3.0": 5 },
+          changeRequests: openChangeRequests(1),
+        },
+        {
+          name: "web-console",
+          defaultBranch: "main",
+          history: history(6),
+          tags: { "v0.9.0": 2, "v1.0.0": 4 },
+          changeRequests: [{ title: "Dark mode", draft: true }],
+        },
+        {
+          name: "notification-worker",
+          defaultBranch: "main",
+          history: history(5),
+          tags: { "v1.2.0": 4 },
+          changeRequests: openChangeRequests(2),
+        },
+        {
+          name: "search-indexer",
+          defaultBranch: "main",
+          history: history(4),
+          tags: { "v0.3.1": 2 },
+        },
+        {
+          name: "payment-gateway",
+          defaultBranch: "main",
+          history: history(7),
+          tags: { "v3.0.0": 5 },
+          changeRequests: openChangeRequests(5),
+          readOnly: true,
+        },
+        {
+          name: "inventory-api",
+          defaultBranch: "main",
+          history: history(3),
+        },
+        {
+          name: "report-batch",
+          defaultBranch: "main",
+          history: history(4),
+          tags: { "nightly-20260601": 2, stable: 3 },
+          changeRequests: openChangeRequests(1),
+        },
+        {
+          name: "admin-portal",
+          defaultBranch: "main",
+          history: history(6),
+          branches: { "release/2026-07": 5 },
+          tags: { "v1.4.0": 4 },
+        },
+        {
+          name: "mobile-bff",
+          defaultBranch: "develop",
+          history: history(7),
+          branches: { main: 5 },
+          tags: { "v0.8.0": 5 },
+          changeRequests: [
+            ...openChangeRequests(4),
+            { title: "Draft: GraphQL gateway", draft: true },
+          ],
+        },
+        {
+          name: "legacy-importer",
+          defaultBranch: "master",
+          history: history(4),
+          tags: { "v1.0.0": 3 },
+        },
+        {
+          name: "feature-flags",
+          defaultBranch: "main",
+          history: history(5),
+          tags: { "v1.0.0": 2, "v1.1.0-rc.1": 4 },
+          changeRequests: openChangeRequests(2),
+        },
+      ],
+    },
+    {
+      path: "acme-labs",
+      repositories: [
+        {
+          name: "prototype-ui",
+          defaultBranch: "main",
+          history: history(3),
+          tags: { "v0.1.0": 2 },
+        },
+        {
+          name: "ml-sandbox",
+          defaultBranch: "main",
+          history: history(2),
+        },
+        {
+          name: "edge-proxy",
+          defaultBranch: "main",
+          history: history(4),
+          tags: { "v0.2.0": 4 },
+          changeRequests: openChangeRequests(1),
+        },
+      ],
+    },
+  ],
+}

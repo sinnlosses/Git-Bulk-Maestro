@@ -16,6 +16,8 @@
   エンジン(`runBulk`)を持つ
 - GitHub / GitLab の差分は `core/src/platform/` のアダプタに閉じ込める
 - `cli` と `web` は `core` の上に薄く乗る。**操作のロジックを両者に重複して書かない**
+- `fake-platform` は両プラットフォームの REST API を模したローカルのサーバーで、契約テストと
+  デモの接続先になる(下の「偽プラットフォーム」)
 
 ## 決まっていること
 
@@ -62,6 +64,77 @@ components/layouts/AppHeader/
 サイドバーとコマンドパレットは同じ定義(`lib/navGroups.ts`)を読む。画面を増やすときは
 **`app/<route>/page.tsx` と `NAV_GROUPS` の項目を同時に足す**。片方だけ足すと、リンク先が
 存在しない項目がサイドバーとパレットの両方に出る。
+
+## 偽プラットフォーム
+
+`packages/fake-platform`(`@git-bulk-maestro/fake-platform`、`private`)は、GitHub 互換と GitLab
+互換の REST API を模したローカルのサーバー。実プラットフォームと実トークンを使わずに、書き込みを
+伴う操作をアダプタ・CLI・Web の通しで確かめるために置く。種データの一覧・接続先・制御用の口は
+[packages/fake-platform/README.md](../packages/fake-platform/README.md) が持つ。
+
+```
+  契約テスト ─▶ createPlatformAdapter ─▶ Octokit   ─HTTP─▶ /github ─┐
+  gbm / Web  ─▶ (core)                ─▶ Gitbeaker ─HTTP─▶ /gitlab ─┴─▶ メモリ上のモデル
+```
+
+### 位置づけ
+
+- Node の標準ライブラリ(`node:http`)だけで書き、状態はメモリに持つ。1つのモデル(Namespace・
+  リポジトリ・ブランチ・タグ・コミット・変更リクエスト)を、GitHub 互換の面(`/github`)と GitLab
+  互換の面(`/gitlab`)が共有する。同じポートの接頭辞で分けるので、`PlatformEndpoint.baseUrl` に
+  `http://127.0.0.1:<port>/github` か `/gitlab` を入れるだけで、CLI からもブラウザからも接続できる
+- **`core` は偽プラットフォームに依存しない**(`dependencies` にも `devDependencies` にも書かない)。
+  向きは逆で、`fake-platform` が `devDependencies` に `@git-bulk-maestro/core` を持ち、契約テスト
+  (`src/contract.test.ts`)だけがそれを読む。サーバーの実装は `core` の型も関数も使わない
+- 契約テストは SDK を `vi.mock` せず、空きポートで起動した偽プラットフォームに
+  `createPlatformAdapter` を接続し、同じシナリオを両プラットフォームで走らせて中立の型の結果が
+  一致することを確かめる。失敗は分類(`ConnectionError` の種別か、アダプタが組み立てる理由の文の
+  頭)の一致までを求め、プラットフォームの文言を含む後半は比べない。SDK をモックする各アダプタの
+  単体テストは、プラットフォームの応答の細かな揺れ(欄の欠け・旧称の欄)を確かめる役で残す
+- デモはルートの `pnpm fake` で起動する(既定のポートは 4010、`FAKE_PLATFORM_PORT` で変える)。
+  接続に使う `GBM_PLATFORM`・`GBM_HOST`・`GBM_TOKEN` の値を標準出力に出す
+
+### 応答の形の根拠
+
+`core` の実装と型を写さない(写すと、確かめる対象で確かめることになる)。応答の欄は次から拾う。
+
+| 面          | 根拠                                                                                      |
+| ----------- | ----------------------------------------------------------------------------------------- |
+| GitHub 互換 | `@octokit/openapi-types` の `components["schemas"]`(`private-user`・`organization-simple`・`minimal-repository`・`pull-request-simple`・`tag`・`commit-comparison`・`branch-with-protection`・`git-ref`) |
+| GitLab 互換 | `@gitbeaker/core` の型定義(`UserSchema`・`PersonalAccessTokenSchema`・`CondensedNamespaceSchema`・`SimpleProjectSchema`・`MergeRequestSchema`・`TagSchema`・`RepositoryCompareSchema`・`BranchSchema`) |
+
+ステータスコードとヘッダは、アダプタが分岐に使うものを再現する: 誤ったトークンの 401、権限の
+不足の 403、無いブランチ・リポジトリの 404、GitHub の重複の 422(`Reference already exists`)、
+GitLab の重複の 400(`Branch already exists`・`Tag <名前> already exists`)、GitHub の
+`X-OAuth-Scopes`・`GitHub-Authentication-Token-Expiration`、ページングの `Link`(GitLab は
+`X-Total`・`X-Next-Page` なども)。ブラウザから呼べるよう、`Origin` に CORS のヘッダを返し、
+`OPTIONS` のプリフライトにはトークンを求めずに応える。
+
+### 再現しない範囲
+
+- 履歴はリポジトリごとに既定ブランチの1本の直線だけで、マージコミットや分岐した履歴は無い。
+  ほかのブランチとタグはその直線の上のコミットを指す
+- 注釈付きタグ・保護ブランチ・リリース・ファイルの中身と差分(compare の `files`・`diffs` は空)
+- 権限はリポジトリ単位の「書き込めない」だけで、ロール・スコープごとの細かな可否は無い。トークンは
+  固定の1つで、スコープは GitHub が `repo, read:org`、GitLab が `api` を返す
+- レート制限・`ETag` による条件付きリクエスト・GraphQL・Webhook
+- サブグループ(入れ子の Namespace)と、Organization・グループの表示名(path と同じ値を返す)
+- 検索やフィルタのクエリの多く。一覧は `page`・`per_page` と、プルリクエストとマージリクエストの
+  `state`、`/user/repos` の `type=owner` だけを解釈する
+
+### エンドポイントを足す手順
+
+1. 足す操作がモデルの変更を伴うなら、`src/state.ts` に操作の関数を足す(両方の面が共有する)。
+   初期状態に要る欄は `src/seed.ts` の宣言(`RepositorySeed` など)に足し、`buildRepository()` で
+   組み立て、README の種データの一覧を合わせる
+2. SDK のメソッドが送るパスとパラメータを `node_modules` の SDK で確かめる(Octokit は
+   `@octokit/plugin-rest-endpoint-methods` の `endpoints.js`、Gitbeaker は `@gitbeaker/core` の
+   `dist/index.mjs`)。GitHub 互換は `src/github.ts` の `handle()`、GitLab 互換は `src/gitlab.ts`
+   の `handle()` に経路を足し、応答の欄を上の根拠の型から拾う
+3. `src/contract.test.ts` に、アダプタのメソッドを呼ぶシナリオを `runOnEach()` と `sameOnAll()`
+   で足す。失敗の経路も同じ形で分類を比べる
+4. ブラウザから送るヘッダや読ませる応答ヘッダが増えたら、`src/http.ts` の `ALLOWED_HEADERS`・
+   `EXPOSED_HEADERS` に足す
 
 ## 決まった要件
 

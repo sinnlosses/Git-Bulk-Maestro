@@ -1,0 +1,90 @@
+# 偽プラットフォーム(`@git-bulk-maestro/fake-platform`)
+
+GitHub 互換と GitLab 互換の REST API を、1つのメモリ上のモデルの上に模したローカルのサーバー。
+実プラットフォームと実トークンを使わずに、アダプタ・CLI・Web を通しで動かすために使う。
+位置づけ・応答の形の根拠・再現しない範囲・エンドポイントを足す手順は
+[docs/architecture.md](../../docs/architecture.md)「偽プラットフォーム」が持つ。
+
+## 起動
+
+```sh
+pnpm fake   # ルートで。既定のポートは 4010(FAKE_PLATFORM_PORT で変える)
+```
+
+標準出力に出た値を環境変数に入れると、CLI がそのまま接続できる。
+
+```sh
+GBM_PLATFORM=github GBM_HOST=http://127.0.0.1:4010/github GBM_TOKEN=gbm-fake-token \
+  pnpm --filter @git-bulk-maestro/cli dev repo list --namespace acme-platform
+```
+
+テストからは `startFakePlatform()` で空きポートに起動し、`baseUrlOf("github")`・
+`baseUrlOf("gitlab")` を `PlatformEndpoint.baseUrl` に、`token` をアクセストークンに使う。
+
+## 接続先
+
+1つのポートに、面ごとの接頭辞で並べる。ブラウザと CLI のどちらからも同じ値で接続できる。
+
+| 面          | 接続先(`PlatformEndpoint.baseUrl`)  | SDK が付け足すパス                  |
+| ----------- | ----------------------------------- | ----------------------------------- |
+| GitHub 互換 | `http://127.0.0.1:<port>/github`    | `/user`・`/orgs/<org>/repos` など    |
+| GitLab 互換 | `http://127.0.0.1:<port>/gitlab`    | `/api/v4/user` など(`host` として渡す) |
+
+アクセストークンは `gbm-fake-token` の1つだけを受け付け、ほかは 401 を返す。GitHub 互換の面は
+`Authorization: token <値>`(または `bearer`)、GitLab 互換の面は `PRIVATE-TOKEN`(または
+`Authorization: Bearer`)から読む。
+
+`Origin` を付けたリクエストにはそのオリジンを許す CORS のヘッダを返し、`OPTIONS` のプリフライトには
+トークンを求めずに 204 を返す。
+
+## 制御用の口
+
+テストとデモから状態を変える口。プラットフォームの API と紛れないよう `/_control` の下に置き、
+トークンを求めない。
+
+| メソッドとパス                          | 働き                                                                  |
+| --------------------------------------- | --------------------------------------------------------------------- |
+| `POST /_control/reset`                  | 起動時の種データの状態へ戻す(204)                                     |
+| `GET /_control/repositories?namespace=` | リポジトリの一覧(`namespace` を省くと全 Namespace)                    |
+| `POST /_control/repositories`           | 本文 `{ namespace, repository: RepositorySeed }` で既存の Namespace にリポジトリを足す(201。Namespace が無ければ 404、同名があれば 409、種データが履歴を外れれば 422) |
+
+## 種データ
+
+宣言は `src/seed.ts` の `DEFAULT_SEED`。履歴は既定ブランチの1本の直線で、ほかのブランチとタグは
+その直線の何件目のコミットを指すかで書く。変更リクエストの数は「オープンかつ下書きでない」件数。
+
+接続したユーザーは `demo-user`(表示名 `Demo User`)。Organization(グループ)の表示名は path と
+同じ値にしている(GitHub の organization-simple が表示名を持たないので、両方の面で同じ Namespace の
+一覧になるようにする)。
+
+### `acme-platform`(GitHub では Organization、GitLab ではグループ)
+
+| リポジトリ            | 既定ブランチ | タグ(最新)                         | 最新タグ以降のコミット | 変更リクエスト | 特徴                                                     |
+| --------------------- | ------------ | ---------------------------------- | ---------------------- | -------------- | -------------------------------------------------------- |
+| `billing-api`         | `main`       | `v1.0.0`・`v1.1.0`                 | あり                   | 3              | オープンが下書き1件を含めて4件。クローズ・マージ済みも持つ |
+| `auth-service`        | `main`       | `v2.2.0`・`v2.3.0`                 | 無い                   | 1              | 最新タグが既定ブランチの先頭を指す                       |
+| `web-console`         | `main`       | `v0.9.0`・`v1.0.0`                 | あり                   | 0              | オープンは下書きの1件だけ                                |
+| `notification-worker` | `main`       | `v1.2.0`                           | あり                   | 2              |                                                          |
+| `search-indexer`      | `main`       | `v0.3.1`                           | あり                   | 0              |                                                          |
+| `payment-gateway`     | `main`       | `v3.0.0`                           | あり                   | 5              | 書き込み(タグ・ブランチの作成)が権限の不足で失敗する     |
+| `inventory-api`       | `main`       | 無い                               | -                      | 0              | タグが1つも無い                                          |
+| `report-batch`        | `main`       | `nightly-20260601`・`stable`       | あり                   | 1              | semver として解釈できないタグしか無い                    |
+| `admin-portal`        | `main`       | `v1.4.0`                           | あり                   | 0              | ブランチ `release/2026-07` が既にある                    |
+| `mobile-bff`          | `develop`    | `v0.8.0`                           | あり                   | 4              | 既定ブランチが `develop` で、`main` も持つ(`develop` より遅れている)。下書き1件 |
+| `legacy-importer`     | `master`     | `v1.0.0`                           | あり                   | 0              | 既定ブランチが `master` で、`main` を持たない            |
+| `feature-flags`       | `main`       | `v1.0.0`・`v1.1.0-rc.1`            | あり                   | 2              | 最新のタグがプレリリース                                 |
+
+### `acme-labs`(切り替えの確かめ用)
+
+| リポジトリ     | 既定ブランチ | タグ     | 変更リクエスト |
+| -------------- | ------------ | -------- | -------------- |
+| `prototype-ui` | `main`       | `v0.1.0` | 0              |
+| `ml-sandbox`   | `main`       | 無い     | 0              |
+| `edge-proxy`   | `main`       | `v0.2.0` | 1              |
+
+### `demo-user`(接続したユーザー自身の Namespace)
+
+| リポジトリ   | 既定ブランチ | タグ     | 変更リクエスト |
+| ------------ | ------------ | -------- | -------------- |
+| `dotfiles`   | `main`       | `v0.1.0` | 0              |
+| `playground` | `main`       | 無い     | 0              |

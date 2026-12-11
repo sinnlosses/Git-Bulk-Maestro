@@ -1,0 +1,324 @@
+import { createHash } from "node:crypto"
+import type { ChangeRequestSeed, PlatformSeed, RepositorySeed } from "./seed"
+
+/**
+ * 偽プラットフォームのメモリ上のモデル。GitHub 互換の面と GitLab 互換の面がこの1つを共有し、
+ * それぞれの応答の形に写す。
+ */
+
+export interface Commit {
+  sha: string
+  /** 履歴の先頭のコミットには無い。 */
+  parentSha: string | undefined
+  message: string
+  /** ISO 8601 の日時。 */
+  authoredAt: string
+}
+
+export interface ChangeRequest {
+  /** リポジトリの中での連番(GitHub の number、GitLab の iid)。 */
+  number: number
+  title: string
+  state: "open" | "closed" | "merged"
+  draft: boolean
+}
+
+export interface Repository {
+  /** 全 Namespace を通した連番(GitHub の id、GitLab の project id)。 */
+  id: number
+  namespace: string
+  name: string
+  defaultBranch: string
+  readOnly: boolean
+  commits: Map<string, Commit>
+  branches: Map<string, string>
+  tags: Map<string, string>
+  changeRequests: ChangeRequest[]
+}
+
+export interface Namespace {
+  /** 宣言の順の連番(GitHub の Organization の id、GitLab の namespace の id)。 */
+  id: number
+  kind: "organization" | "user"
+  path: string
+  /** ユーザーは表示名、Organization は `path` と同じ値(`NamespaceSeed` を参照)。 */
+  name: string
+  repositories: Map<string, Repository>
+}
+
+export interface PlatformState {
+  user: { id: number; username: string; name: string }
+  /** 先頭が接続したユーザー自身の Namespace、続いて Organization(グループ)が宣言の順に並ぶ。 */
+  namespaces: Map<string, Namespace>
+}
+
+/** 種データが自身と食い違っている(存在しないコミットを指す・名前の重複など)。 */
+export class SeedError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = "SeedError"
+  }
+}
+
+// 種データの日時は固定する。実行のたびに sha や日時が変わると、両方の面の結果を比べるテストが
+// 揺れる。
+const EPOCH = Date.UTC(2026, 0, 1)
+const HOUR = 60 * 60 * 1000
+
+function commitSha(namespace: string, repository: string, index: number) {
+  return createHash("sha1")
+    .update(`${namespace}/${repository}#${index}`)
+    .digest("hex")
+}
+
+function commitAt(
+  history: readonly Commit[],
+  position: number,
+  label: string,
+): Commit {
+  const commit = history[position - 1]
+  if (commit === undefined) {
+    throw new SeedError(
+      `${label} が履歴の ${position} 件目を指していますが、履歴は ${history.length} 件です`,
+    )
+  }
+  return commit
+}
+
+function buildChangeRequest(
+  seed: ChangeRequestSeed,
+  index: number,
+): ChangeRequest {
+  return {
+    number: index + 1,
+    title: seed.title,
+    state: seed.state ?? "open",
+    draft: seed.draft ?? false,
+  }
+}
+
+function buildRepository(
+  id: number,
+  namespace: string,
+  seed: RepositorySeed,
+): Repository {
+  const label = `${namespace}/${seed.name}`
+  if (seed.history.length === 0) {
+    throw new SeedError(`${label} の履歴が空です`)
+  }
+
+  const history: Commit[] = []
+  seed.history.forEach((message, index) => {
+    history.push({
+      sha: commitSha(namespace, seed.name, index),
+      parentSha: history[index - 1]?.sha,
+      message,
+      authoredAt: new Date(EPOCH + (id * 100 + index) * HOUR).toISOString(),
+    })
+  })
+  const head = commitAt(history, history.length, label)
+
+  const branches = new Map<string, string>([[seed.defaultBranch, head.sha]])
+  for (const [name, position] of Object.entries(seed.branches ?? {})) {
+    if (branches.has(name)) {
+      throw new SeedError(`${label} のブランチ ${name} が重複しています`)
+    }
+    branches.set(name, commitAt(history, position, `${label} の ${name}`).sha)
+  }
+
+  const tags = new Map<string, string>()
+  for (const [name, position] of Object.entries(seed.tags ?? {})) {
+    tags.set(name, commitAt(history, position, `${label} の ${name}`).sha)
+  }
+
+  return {
+    id,
+    namespace,
+    name: seed.name,
+    defaultBranch: seed.defaultBranch,
+    readOnly: seed.readOnly ?? false,
+    commits: new Map(history.map((commit) => [commit.sha, commit])),
+    branches,
+    tags,
+    changeRequests: (seed.changeRequests ?? []).map(buildChangeRequest),
+  }
+}
+
+/** 種データからモデルを組み立てる。種データが食い違っていれば `SeedError` を投げる。 */
+export function buildState(seed: PlatformSeed): PlatformState {
+  const state: PlatformState = {
+    user: { id: 1, username: seed.user.username, name: seed.user.name },
+    namespaces: new Map(),
+  }
+
+  const declared = [
+    {
+      kind: "user" as const,
+      path: seed.user.username,
+      name: seed.user.name,
+      repositories: seed.user.repositories,
+    },
+    ...seed.organizations.map((organization) => ({
+      kind: "organization" as const,
+      path: organization.path,
+      name: organization.path,
+      repositories: organization.repositories,
+    })),
+  ]
+  for (const namespace of declared) {
+    if (state.namespaces.has(namespace.path)) {
+      throw new SeedError(`Namespace ${namespace.path} が重複しています`)
+    }
+    state.namespaces.set(namespace.path, {
+      id: state.namespaces.size + 1,
+      kind: namespace.kind,
+      path: namespace.path,
+      name: namespace.name,
+      repositories: new Map(),
+    })
+    for (const repository of namespace.repositories) {
+      addRepository(state, namespace.path, repository)
+    }
+  }
+
+  return state
+}
+
+function nextRepositoryId(state: PlatformState): number {
+  let max = 0
+  for (const namespace of state.namespaces.values()) {
+    for (const repository of namespace.repositories.values()) {
+      max = Math.max(max, repository.id)
+    }
+  }
+  return max + 1
+}
+
+/**
+ * 既存の Namespace にリポジトリを足す。Namespace が無い・同名のリポジトリがある・種データが
+ * 食い違っているときは `SeedError` を投げる。
+ */
+export function addRepository(
+  state: PlatformState,
+  namespacePath: string,
+  seed: RepositorySeed,
+): Repository {
+  const namespace = state.namespaces.get(namespacePath)
+  if (namespace === undefined) {
+    throw new SeedError(`Namespace ${namespacePath} がありません`)
+  }
+  if (namespace.repositories.has(seed.name)) {
+    throw new SeedError(`${namespacePath}/${seed.name} は既にあります`)
+  }
+
+  const repository = buildRepository(
+    nextRepositoryId(state),
+    namespacePath,
+    seed,
+  )
+  namespace.repositories.set(repository.name, repository)
+  return repository
+}
+
+/** `namespace/name` のリポジトリを引く。 */
+export function findRepository(
+  state: PlatformState,
+  namespace: string,
+  name: string,
+): Repository | undefined {
+  return state.namespaces.get(namespace)?.repositories.get(name)
+}
+
+// git が短縮 sha として受け付ける最短の長さ。
+const MIN_SHA_PREFIX = 4
+
+/**
+ * ブランチ名・タグ名・sha(短縮を含む)をコミットに解決する。同名のブランチとタグがあれば
+ * ブランチを採る。解決できなければ `undefined`。
+ */
+export function resolveRevision(
+  repository: Repository,
+  revision: string,
+): Commit | undefined {
+  const sha = repository.branches.get(revision) ?? repository.tags.get(revision)
+  if (sha !== undefined) return repository.commits.get(sha)
+
+  const exact = repository.commits.get(revision)
+  if (exact !== undefined) return exact
+  if (revision.length < MIN_SHA_PREFIX) return undefined
+
+  const matches = [...repository.commits.values()].filter((commit) =>
+    commit.sha.startsWith(revision),
+  )
+  return matches.length === 1 ? matches[0] : undefined
+}
+
+function ancestry(repository: Repository, commit: Commit): Commit[] {
+  const chain: Commit[] = []
+  let current: Commit | undefined = commit
+  while (current !== undefined) {
+    chain.push(current)
+    current =
+      current.parentSha === undefined
+        ? undefined
+        : repository.commits.get(current.parentSha)
+  }
+  return chain
+}
+
+export interface Comparison {
+  /** `head` にあって `base` に無いコミット。古い順。 */
+  ahead: Commit[]
+  /** `base` にあって `head` に無いコミット。古い順。 */
+  behind: Commit[]
+  /** 両方の祖先のうち最も新しいもの。 */
+  mergeBase: Commit | undefined
+}
+
+/** `base` と `head` の2点を比べる(`git log base..head` と `head..base`)。 */
+export function compareCommits(
+  repository: Repository,
+  base: Commit,
+  head: Commit,
+): Comparison {
+  const baseChain = ancestry(repository, base)
+  const headChain = ancestry(repository, head)
+  const baseShas = new Set(baseChain.map((commit) => commit.sha))
+  const headShas = new Set(headChain.map((commit) => commit.sha))
+
+  return {
+    ahead: headChain.filter((commit) => !baseShas.has(commit.sha)).reverse(),
+    behind: baseChain.filter((commit) => !headShas.has(commit.sha)).reverse(),
+    mergeBase: headChain.find((commit) => baseShas.has(commit.sha)),
+  }
+}
+
+export type RefKind = "branch" | "tag"
+
+export type CreateRefResult =
+  | { status: "created"; commit: Commit }
+  | { status: "read-only" }
+  | { status: "exists" }
+  | { status: "missing-commit" }
+
+/**
+ * ブランチかタグを `sha` のコミットに作る。権限の不足は存在の確認より先に判定する
+ * (書き込めないトークンには、同名の有無を明かさない)。
+ */
+export function createRef(
+  repository: Repository,
+  kind: RefKind,
+  name: string,
+  sha: string,
+): CreateRefResult {
+  if (repository.readOnly) return { status: "read-only" }
+
+  const refs = kind === "branch" ? repository.branches : repository.tags
+  if (refs.has(name)) return { status: "exists" }
+
+  const commit = repository.commits.get(sha)
+  if (commit === undefined) return { status: "missing-commit" }
+
+  refs.set(name, commit.sha)
+  return { status: "created", commit }
+}

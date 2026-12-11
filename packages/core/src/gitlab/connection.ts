@@ -34,6 +34,19 @@ async function readTokenDetails(
   client: Gitlab,
 ): Promise<Pick<ConnectionIdentity, "scopes" | "expiresAt">> {
   return client.PersonalAccessTokens.show()
-    .then((token) => ({ scopes: token.scopes, expiresAt: token.expires_at }))
+    .then((token) => ({
+      scopes: token.scopes,
+      expiresAt: readExpiresAt(token.expires_at),
+    }))
     .catch(() => ({ scopes: undefined, expiresAt: undefined }))
+}
+
+// expires_at は "2030-01-01" のような日付だけの値で、GitHub(日時)と形が揃わないため日時に
+// 変換する(日付だけの ISO 8601 は UTC の 0 時として解釈される)。解釈できない値は有効期限が
+// 無いものとして扱う。
+function readExpiresAt(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined
+
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
 }

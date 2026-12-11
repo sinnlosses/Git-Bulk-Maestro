@@ -57,7 +57,7 @@ describe("verifyGitlabConnection", () => {
 
     expect(identity.username).toBe("octocat")
     expect(identity.scopes).toEqual(["read_api"])
-    expect(identity.expiresAt).toBe("2030-01-01")
+    expect(identity.expiresAt).toBe("2030-01-01T00:00:00.000Z")
   })
 
   it("401を返すとConnectionErrorのkindがunauthorizedになる", async () => {
