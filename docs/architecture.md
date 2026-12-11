@@ -220,7 +220,11 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
    export する
    - 漏れたとき: 検出なし(CLI と Web が同じ判定を別々に書けてしまう。レビューで見る)
 3. **アダプタのメソッド**: `packages/core/src/platform/adapter.ts` の `PlatformAdapter` にメソッドを
-   足し、1件の実行が使うメソッドを `WriteAdapter` の `Pick` に足す
+   足し、1件の実行が使うメソッドを `WriteAdapter` の `Pick` に足す。失敗の理由は、
+   `packages/core/src/github/errors.ts`・`gitlab/errors.ts` の `toGithubCreateError()`・
+   `toGitlabCreateError()` と同じ形で、応答のステータスと本文から分類(権限・同名・拒否)だけを決め、
+   文面は `platform/write-failure.ts` の `writeFailureError()` に対象の名前と動作を渡して作る。
+   プラットフォームごとのファイルに文面を直接書かない
    - 漏れたとき: `WriteAdapter` に足すと `packages/web/features/execution/ExecutionProvider.tsx` が
      型エラー(`createPlatformAdapter()` の戻り値が満たさない)。`create-adapter.ts` の `Pick` に
      足すと、GitHub と GitLab の実装の片方でも欠けた側が型エラー(TS2741)

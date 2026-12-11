@@ -138,6 +138,44 @@ describe("createGithubTag", () => {
 
     expect(createRef).not.toHaveBeenCalled()
   })
+
+  it.each([
+    [
+      403,
+      "Resource not accessible",
+      "タグを作成する権限がありません(トークンの権限を確認してください)",
+    ],
+    [
+      404,
+      "Not Found",
+      "タグを作成する権限がありません(トークンの権限を確認してください)",
+    ],
+    [422, "Reference already exists", "同名のタグが既にあります: v1.1.0"],
+    [422, "Invalid sha", "タグを作成できません(Invalid sha)"],
+  ])(
+    "作成の失敗(%i %s)は日本語の理由にする",
+    async (status, message, reason) => {
+      getBranch.mockResolvedValueOnce({ data: { commit: { sha: "sha-new" } } })
+      createRef.mockRejectedValueOnce(
+        Object.assign(new Error(message), { status }),
+      )
+
+      await expect(
+        createGithubTag(connection(), repository(), "v1.1.0", "main"),
+      ).rejects.toThrow(new Error(reason))
+    },
+  )
+
+  it("分類できない失敗は ConnectionError のまま投げる", async () => {
+    getBranch.mockResolvedValueOnce({ data: { commit: { sha: "sha-new" } } })
+    createRef.mockRejectedValueOnce(
+      Object.assign(new Error("Unauthorized"), { status: 401 }),
+    )
+
+    await expect(
+      createGithubTag(connection(), repository(), "v1.1.0", "main"),
+    ).rejects.toMatchObject({ name: "ConnectionError", kind: "unauthorized" })
+  })
 })
 
 describe("createGithubTags", () => {

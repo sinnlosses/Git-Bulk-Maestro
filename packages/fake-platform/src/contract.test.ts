@@ -66,13 +66,11 @@ function sameOnAll<T>(results: readonly PlatformResult<T>[]): T {
 }
 
 /**
- * 失敗の分類。`ConnectionError` はその種別、それ以外はアダプタが組み立てる理由の文のうち、
- * 可変の部分(`:`・`(` より後ろ。名前やプラットフォームの文言)を除いた頭。
+ * 失敗の分類。`ConnectionError` はその種別、それ以外は理由の全文。
  */
 function classify(error: unknown): string {
   if (error instanceof ConnectionError) return `ConnectionError:${error.kind}`
-  const message = error instanceof Error ? error.message : String(error)
-  return message.split(/[:(]/)[0] ?? message
+  return error instanceof Error ? error.message : String(error)
 }
 
 async function failureOf(run: () => Promise<unknown>): Promise<string> {
@@ -419,8 +417,8 @@ describe("契約: 失敗の経路", () => {
     )
 
     expect(failures).toEqual({
-      branch: "元ブランチがありません",
-      tag: "対象ブランチがありません",
+      branch: "元ブランチがありません: main",
+      tag: "対象ブランチがありません: main",
     })
   })
 
@@ -437,8 +435,8 @@ describe("契約: 失敗の経路", () => {
     )
 
     expect(failures).toEqual({
-      tag: "ConnectionError:unknown",
-      branch: "同名のブランチが既にあります",
+      tag: "同名のタグが既にあります: v1.1.0",
+      branch: "同名のブランチが既にあります: release/2026-07",
     })
   })
 
@@ -456,8 +454,9 @@ describe("契約: 失敗の経路", () => {
     )
 
     expect(failures).toEqual({
-      tag: "ConnectionError:unauthorized",
-      branch: "ブランチを作成する権限がありません",
+      tag: "タグを作成する権限がありません(トークンの権限を確認してください)",
+      branch:
+        "ブランチを作成する権限がありません(トークンの権限を確認してください)",
       tagsAfter: [
         { name: "v3.0.0", commitSha: expect.stringMatching(/^[0-9a-f]{40}$/) },
       ],

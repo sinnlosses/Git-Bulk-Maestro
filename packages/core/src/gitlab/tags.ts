@@ -4,7 +4,7 @@ import { repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import type { BulkReport } from "../utils/bulk"
 import { runBulk } from "../utils/bulk"
-import { toGitlabConnectionError } from "./errors"
+import { toGitlabConnectionError, toGitlabCreateError } from "./errors"
 
 // 想定規模(10〜20リポジトリ、ADR-0002)であれば、1リポジトリのタグが1ページ(100件)に
 // 収まるとみなし、ページングは実装しない。
@@ -94,7 +94,7 @@ async function performCreateGitlabTag(
   // 軽量タグは message を渡さないことで作れる(`docs/glossary.md`「軽量タグ」)。
   const created = await client.Tags.create(projectId, name, ref).catch(
     (error) => {
-      throw toGitlabConnectionError(error)
+      throw toGitlabCreateError(error, "タグ", name)
     },
   )
 

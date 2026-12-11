@@ -4,6 +4,34 @@ import {
   GitbeakerTimeoutError,
 } from "@gitbeaker/rest"
 import { ConnectionError } from "../platform/errors"
+import {
+  type WriteFailureKind,
+  writeFailureError,
+} from "../platform/write-failure"
+
+/**
+ * ブランチ・タグの作成の失敗を `core` の日本語の理由に変換する。400 は本文に `already exists` を
+ * 含めば同名、それ以外は作成の拒否。403 は権限。分類できない失敗は `ConnectionError`。
+ */
+export function toGitlabCreateError(
+  error: unknown,
+  target: string,
+  name: string,
+): Error {
+  const status =
+    error instanceof GitbeakerRequestError
+      ? error.cause?.response.status
+      : undefined
+  const detail = error instanceof Error ? error.message : ""
+  let kind: WriteFailureKind | undefined
+  if (status === 400) {
+    kind = detail.includes("already exists") ? "conflict" : "rejected"
+  } else if (status === 403) {
+    kind = "forbidden"
+  }
+  if (kind === undefined) return toGitlabConnectionError(error)
+  return writeFailureError({ kind, target, action: "作成", name, detail })
+}
 
 /**
  * GitLab API 呼び出しの失敗を `ConnectionError` に変換する。`connection.ts` と

@@ -2,7 +2,7 @@ import { GitbeakerRequestError, Gitlab } from "@gitbeaker/rest"
 import type { Branch, RepositoryRef } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
-import { toGitlabConnectionError } from "./errors"
+import { toGitlabConnectionError, toGitlabCreateError } from "./errors"
 
 function statusOf(error: unknown): number | undefined {
   return error instanceof GitbeakerRequestError
@@ -74,20 +74,7 @@ export async function createGitlabBranch(
 
   const created = await gitlab.Branches.create(projectId, name, source).catch(
     (error) => {
-      const status = statusOf(error)
-      const message = error instanceof Error ? error.message : ""
-      if (status === 400) {
-        if (message.includes("already exists")) {
-          throw new Error(`同名のブランチが既にあります: ${name}`)
-        }
-        throw new Error(`ブランチを作成できません(${message})`)
-      }
-      if (status === 403) {
-        throw new Error(
-          "ブランチを作成する権限がありません(トークンの権限を確認してください)",
-        )
-      }
-      throw toGitlabConnectionError(error)
+      throw toGitlabCreateError(error, "ブランチ", name)
     },
   )
 

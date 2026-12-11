@@ -150,6 +150,40 @@ describe("createGitlabTag", () => {
 
     expect(create).not.toHaveBeenCalled()
   })
+
+  const requestError = (message: string, status: number) =>
+    new GitbeakerRequestError(message, {
+      cause: { description: message, request: {}, response: { status } },
+    })
+
+  it.each([
+    [
+      403,
+      "403 Forbidden",
+      "タグを作成する権限がありません(トークンの権限を確認してください)",
+    ],
+    [400, "Tag v1.1.0 already exists", "同名のタグが既にあります: v1.1.0"],
+    [400, "Invalid ref", "タグを作成できません(Invalid ref)"],
+  ])(
+    "作成の失敗(%i %s)は日本語の理由にする",
+    async (status, message, reason) => {
+      branchesShow.mockResolvedValueOnce({ name: "main" })
+      create.mockRejectedValueOnce(requestError(message, status))
+
+      await expect(
+        createGitlabTag(connection(), repository(), "v1.1.0", "main"),
+      ).rejects.toThrow(new Error(reason))
+    },
+  )
+
+  it("分類できない失敗は ConnectionError のまま投げる", async () => {
+    branchesShow.mockResolvedValueOnce({ name: "main" })
+    create.mockRejectedValueOnce(requestError("Unauthorized", 401))
+
+    await expect(
+      createGitlabTag(connection(), repository(), "v1.1.0", "main"),
+    ).rejects.toMatchObject({ name: "ConnectionError", kind: "unauthorized" })
+  })
 })
 
 describe("createGitlabTags", () => {

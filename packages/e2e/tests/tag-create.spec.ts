@@ -40,7 +40,7 @@ test("実行すると、行ごとの結果と失敗の理由を表示する", as
   await expect(repositoryRow(page, "billing-api")).toContainText("作成済み")
   await expect(repositoryRow(page, "payment-gateway")).toContainText("失敗")
   await expect(repositoryRow(page, "payment-gateway")).toContainText(
-    TARGETS[target].tagPermissionFailure,
+    "タグを作成する権限がありません(トークンの権限を確認してください)",
   )
   await expect(repositoryRow(page, "legacy-importer")).toContainText(
     "対象ブランチがありません: main",

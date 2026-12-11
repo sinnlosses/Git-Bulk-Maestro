@@ -1,7 +1,7 @@
 import { Octokit } from "@octokit/rest"
 import type { Branch, RepositoryRef } from "../domain/types"
 import type { Connection } from "../platform/adapter"
-import { toGithubConnectionError } from "./errors"
+import { toGithubConnectionError, toGithubCreateError } from "./errors"
 
 function statusOf(error: unknown): number | undefined {
   if (
@@ -95,20 +95,7 @@ export async function createGithubBranch(
       sha: sourceBranch.data.commit.sha,
     })
     .catch((error) => {
-      const status = statusOf(error)
-      if (status === 422) {
-        const message = error instanceof Error ? error.message : ""
-        if (message.includes("already exists")) {
-          throw new Error(`同名のブランチが既にあります: ${name}`)
-        }
-        throw new Error(`ブランチを作成できません(${message})`)
-      }
-      if (status === 403 || status === 404) {
-        throw new Error(
-          "ブランチを作成する権限がありません(トークンの権限を確認してください)",
-        )
-      }
-      throw toGithubConnectionError(error)
+      throw toGithubCreateError(error, "ブランチ", name)
     })
 
   return {

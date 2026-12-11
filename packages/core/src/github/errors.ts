@@ -1,4 +1,30 @@
 import { ConnectionError } from "../platform/errors"
+import {
+  type WriteFailureKind,
+  writeFailureError,
+} from "../platform/write-failure"
+
+/**
+ * ref の作成の失敗を `core` の日本語の理由に変換する。422 は本文に `already exists` を含めば
+ * 同名、それ以外は作成の拒否。403 と 404 は権限。分類できない失敗は `ConnectionError`。
+ */
+export function toGithubCreateError(
+  error: unknown,
+  target: string,
+  name: string,
+): Error {
+  const status =
+    error instanceof Error && "status" in error ? error.status : undefined
+  const detail = error instanceof Error ? error.message : ""
+  let kind: WriteFailureKind | undefined
+  if (status === 422) {
+    kind = detail.includes("already exists") ? "conflict" : "rejected"
+  } else if (status === 403 || status === 404) {
+    kind = "forbidden"
+  }
+  if (kind === undefined) return toGithubConnectionError(error)
+  return writeFailureError({ kind, target, action: "作成", name, detail })
+}
 
 /**
  * GitHub API 呼び出しの失敗を `ConnectionError` に変換する。`connection.ts` と

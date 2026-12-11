@@ -3,7 +3,7 @@ import type { CreateTagRequest, RepositoryRef, Tag } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import type { BulkReport } from "../utils/bulk"
 import { runBulk } from "../utils/bulk"
-import { toGithubConnectionError } from "./errors"
+import { toGithubConnectionError, toGithubCreateError } from "./errors"
 
 // 想定規模(10〜20リポジトリ、ADR-0002)であれば、1リポジトリのタグが1ページ(最大100件)に
 // 収まるとみなし、ページングは実装しない。
@@ -114,7 +114,7 @@ async function performCreateGithubTag(
       sha: branch.data.commit.sha,
     })
     .catch((error) => {
-      throw toGithubConnectionError(error)
+      throw toGithubCreateError(error, "タグ", name)
     })
 
   return {

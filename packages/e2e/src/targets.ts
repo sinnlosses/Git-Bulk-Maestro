@@ -11,7 +11,6 @@ type Target = {
   scopes: string
   namespaceLabel: string
   changeRequestColumn: string
-  tagPermissionFailure: string
 }
 
 export const TARGETS: Record<PlatformKind, Target> = {
@@ -21,7 +20,6 @@ export const TARGETS: Record<PlatformKind, Target> = {
     scopes: "repo, read:org",
     namespaceLabel: "Organization",
     changeRequestColumn: "未対応のプルリクエスト",
-    tagPermissionFailure: "Resource not accessible by personal access token",
   },
   gitlab: {
     platformRadio: /^GitLab/,
@@ -29,7 +27,6 @@ export const TARGETS: Record<PlatformKind, Target> = {
     scopes: "api",
     namespaceLabel: "グループ",
     changeRequestColumn: "未対応のMR",
-    tagPermissionFailure: "403 Forbidden",
   },
 }
 
