@@ -118,6 +118,16 @@ GitLab の重複の 400(`Branch already exists`・`Tag <名前> already exists`)
 `X-Total`・`X-Next-Page` なども)。ブラウザから呼べるよう、`Origin` に CORS のヘッダを返し、
 `OPTIONS` のプリフライトにはトークンを求めずに応える。
 
+レートリミットの応答は、制御用の口の `POST /_control/rate-limit` で切り替え、トークンを確かめた
+あとのすべてのリクエストに返す。GitHub 互換の面は 403 に `x-ratelimit-remaining: 0` と
+`x-ratelimit-reset`、GitLab 互換の面は 429 に `Retry-After` と本文 `Retry later` を付ける。
+根拠は GitHub の
+`https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api`(403 か 429 で
+`x-ratelimit-remaining` が `0`。文面の例は無いので、偽の `message` は判定に使えない値にしてある)、
+GitLab の `https://docs.gitlab.com/administration/settings/user_and_ip_rate_limits/`(429 と
+`Retry later`)。GitLab の SDK は 429 を内部で最大10回再試行し、使い切ると応答を持たない
+`GitbeakerRetryError` を投げる(`core` はその文面で判定する)。
+
 ### 再現しない範囲
 
 - 履歴はリポジトリごとに既定ブランチの1本の直線だけで、マージコミットや分岐した履歴は無い。
@@ -125,7 +135,8 @@ GitLab の重複の 400(`Branch already exists`・`Tag <名前> already exists`)
 - 注釈付きタグ・保護ブランチ・リリース・ファイルの中身と差分(compare の `files`・`diffs` は空)
 - 権限はリポジトリ単位の「書き込めない」だけで、ロール・スコープごとの細かな可否は無い。トークンは
   固定の1つで、スコープは GitHub が `repo, read:org`、GitLab が `api` を返す
-- レート制限・`ETag` による条件付きリクエスト・GraphQL・Webhook
+- レートリミットは、切り替えで返す応答だけを再現する(件数を数える制限は再現しない)。`ETag` による
+  条件付きリクエスト・GraphQL・Webhook
 - サブグループ(入れ子の Namespace)と、Organization・グループの表示名(path と同じ値を返す)
 - 検索やフィルタのクエリの多く。一覧は `page`・`per_page` と、プルリクエストとマージリクエストの
   `state`、`/user/repos` の `type=owner` だけを解釈する

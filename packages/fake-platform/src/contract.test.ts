@@ -635,6 +635,44 @@ describe("契約: 失敗の経路", () => {
       ],
     })
   })
+
+  it("レートリミットに達した状態では、読み取りも書き込みも同じ種類と文面で失敗する", async () => {
+    const failures = sameOnAll(
+      await runOnEach(async (adapter) => {
+        await fetch(`${platform.url}/_control/rate-limit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ limited: true }),
+        })
+        const messageOf = async (run: () => Promise<unknown>) => {
+          try {
+            await run()
+          } catch (error) {
+            return error instanceof Error ? error.message : String(error)
+          }
+          return "成功した"
+        }
+        return {
+          verifyConnection: await failureOf(() => adapter.verifyConnection()),
+          read: await failureOf(() => adapter.listNamespaces()),
+          write: await failureOf(() =>
+            adapter.createTag(ref("billing-api"), "v9.9.0", "main"),
+          ),
+          writeMessage: await messageOf(() =>
+            adapter.createTag(ref("billing-api"), "v9.9.0", "main"),
+          ),
+        }
+      }),
+    )
+
+    expect(failures).toEqual({
+      verifyConnection: "ConnectionError:rateLimited",
+      read: "ConnectionError:rateLimited",
+      write: "ConnectionError:rateLimited",
+      writeMessage:
+        "レートリミットに達しました(時間をおいて再実行してください)",
+    })
+  })
 })
 
 describe("契約: 変更リクエスト", () => {

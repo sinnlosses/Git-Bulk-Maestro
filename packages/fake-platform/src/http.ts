@@ -38,10 +38,16 @@ export interface Surface {
     state: PlatformState,
   ) => FakeResponse | undefined
   notFound: () => FakeResponse
+  /** レートリミットに達した状態で、トークンを確かめたあとのリクエストに返す応答。 */
+  rateLimited: () => FakeResponse
 }
 
-// ブラウザの fetch が読めるようにする応答ヘッダ。ページングとトークンの情報をアダプタが読む。
+// ブラウザの fetch が読めるようにする応答ヘッダ。ページング・トークン・レートリミットの情報を
+// アダプタが読む。
 const EXPOSED_HEADERS = [
+  "X-RateLimit-Remaining",
+  "X-RateLimit-Reset",
+  "Retry-After",
   "Link",
   "X-Total",
   "X-Total-Pages",

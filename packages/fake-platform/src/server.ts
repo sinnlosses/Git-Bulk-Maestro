@@ -96,6 +96,7 @@ async function route(
     if (path === undefined) continue
     return (
       surface.authenticate(incoming.headers) ??
+      (holder.rateLimited ? surface.rateLimited() : undefined) ??
       surface.handle(request(surface.prefix, path), holder.current) ??
       surface.notFound()
     )
@@ -114,8 +115,10 @@ export async function startFakePlatform(
   const seed = options.seed ?? DEFAULT_SEED
   const holder: StateHolder = {
     current: buildState(seed),
+    rateLimited: false,
     reset: () => {
       holder.current = buildState(seed)
+      holder.rateLimited = false
     },
   }
 

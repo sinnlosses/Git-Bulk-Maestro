@@ -149,6 +149,85 @@ describe("CORS", () => {
   })
 })
 
+function setRateLimited(body: unknown) {
+  return fetch(`${platform.url}/_control/rate-limit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+}
+
+describe("レートリミットの切り替え", () => {
+  const github = () =>
+    fetch(`${platform.baseUrlOf("github")}/user`, {
+      headers: { Authorization: `token ${platform.token}`, Origin: ORIGIN },
+    })
+  const gitlab = () =>
+    fetch(`${platform.baseUrlOf("gitlab")}/api/v4/user`, {
+      headers: { "PRIVATE-TOKEN": platform.token, Origin: ORIGIN },
+    })
+
+  it("切り替えると両方の面が、面ごとの形のレートリミットの応答を返す", async () => {
+    expect((await setRateLimited({ limited: true })).status).toBe(204)
+
+    const githubResponse = await github()
+    expect(githubResponse.status).toBe(403)
+    expect(githubResponse.headers.get("x-ratelimit-remaining")).toBe("0")
+    expect(githubResponse.headers.get("x-ratelimit-reset")).toMatch(/^\d+$/)
+    expect(await githubResponse.json()).toMatchObject({
+      message: expect.not.stringMatching(/rate limit/i),
+      documentation_url: expect.any(String),
+    })
+
+    const gitlabResponse = await gitlab()
+    expect(gitlabResponse.status).toBe(429)
+    expect(gitlabResponse.headers.get("retry-after")).toMatch(/^\d+$/)
+    expect(await gitlabResponse.json()).toEqual({ message: "Retry later" })
+  })
+
+  it("トークンを確かめる前のリクエストには、これまでどおり 401 を返す", async () => {
+    await setRateLimited({ limited: true })
+
+    const response = await fetch(`${platform.baseUrlOf("github")}/user`, {
+      headers: { Authorization: "token wrong-token" },
+    })
+
+    expect(response.status).toBe(401)
+  })
+
+  it("limited: false とリセットで戻る", async () => {
+    await setRateLimited({ limited: true })
+    await setRateLimited({ limited: false })
+    expect((await github()).status).toBe(200)
+
+    await setRateLimited({ limited: true })
+    await fetch(`${platform.url}/_control/reset`, { method: "POST" })
+    expect((await gitlab()).status).toBe(200)
+  })
+
+  it("レートリミットのヘッダを CORS で公開する", async () => {
+    await setRateLimited({ limited: true })
+
+    const exposed = (
+      (await github()).headers.get("access-control-expose-headers") ?? ""
+    )
+      .toLowerCase()
+      .split(/,\s*/)
+
+    expect(exposed).toEqual(
+      expect.arrayContaining([
+        "x-ratelimit-remaining",
+        "x-ratelimit-reset",
+        "retry-after",
+      ]),
+    )
+  })
+
+  it("本文が { limited: boolean } でなければ 400", async () => {
+    expect((await setRateLimited({ limited: "yes" })).status).toBe(400)
+  })
+})
+
 describe("制御用の口", () => {
   it("種データの Namespace とリポジトリを一覧できる", async () => {
     expect(await repositoryNames("acme-platform")).toHaveLength(12)

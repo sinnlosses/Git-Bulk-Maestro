@@ -3,7 +3,7 @@ import {
   GitbeakerRetryError,
   GitbeakerTimeoutError,
 } from "@gitbeaker/rest"
-import { ConnectionError } from "../platform/errors"
+import { ConnectionError, rateLimitedError } from "../platform/errors"
 import {
   type RejectionCause,
   type WriteFailureKind,
@@ -21,6 +21,7 @@ export function toGitlabCreateError(
   name: string,
   action = "作成",
 ): Error {
+  if (isGitlabRateLimited(error)) return rateLimitedError(error)
   const status =
     error instanceof GitbeakerRequestError
       ? error.cause?.response.status
@@ -77,10 +78,25 @@ export function toGitlabCiStartError(error: unknown, ref: string): Error {
 }
 
 /**
+ * SDK は 429 を内部で再試行し、使い切ると応答を持たない `GitbeakerRetryError` を投げる。
+ * その文面の `last status code: 429` でレートリミットを判定する。
+ */
+function isGitlabRateLimited(error: unknown): boolean {
+  if (error instanceof GitbeakerRequestError) {
+    return error.cause?.response.status === 429
+  }
+  return (
+    error instanceof GitbeakerRetryError &&
+    error.message.includes("last status code: 429")
+  )
+}
+
+/**
  * GitLab API 呼び出しの失敗を `ConnectionError` に変換する。`connection.ts` と
  * `namespaces.ts` の両方が同じ分類を使うため、ここに共通化してある。
  */
 export function toGitlabConnectionError(error: unknown): ConnectionError {
+  if (isGitlabRateLimited(error)) return rateLimitedError(error)
   const message = error instanceof Error ? error.message : String(error)
 
   if (error instanceof GitbeakerRequestError) {

@@ -813,4 +813,11 @@ export const githubSurface: Surface = {
   },
   handle,
   notFound: () => NOT_FOUND,
+  rateLimited: () => ({
+    ...githubError(403, "API rate exceeded for the fake platform"),
+    headers: {
+      "x-ratelimit-remaining": "0",
+      "x-ratelimit-reset": `${Math.floor(Date.now() / 1000) + 60}`,
+    },
+  }),
 }

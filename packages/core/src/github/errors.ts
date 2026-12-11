@@ -1,4 +1,4 @@
-import { ConnectionError } from "../platform/errors"
+import { ConnectionError, rateLimitedError } from "../platform/errors"
 import {
   type WriteFailureKind,
   writeFailureError,
@@ -14,6 +14,7 @@ export function toGithubCreateError(
   name: string,
   action = "作成",
 ): Error {
+  if (isGithubRateLimited(error)) return rateLimitedError(error)
   const status =
     error instanceof Error && "status" in error ? error.status : undefined
   const detail = error instanceof Error ? error.message : ""
@@ -52,10 +53,35 @@ const CI_RUN_TARGET = "CI の実行"
 const CI_START_ACTION = "開始"
 
 /**
+ * GitHub はレートリミットの到達を 403 でも返す。403 は、応答ヘッダの `x-ratelimit-remaining` が
+ * `0`、`retry-after` がある、文面が `rate limit` を含む、のどれかでレートリミットとみなす。
+ */
+function isGithubRateLimited(error: unknown): boolean {
+  if (!(error instanceof Error) || !("status" in error)) return false
+  if (error.status === 429) return true
+  if (error.status !== 403) return false
+  const headers =
+    "response" in error &&
+    typeof error.response === "object" &&
+    error.response !== null &&
+    "headers" in error.response &&
+    typeof error.response.headers === "object" &&
+    error.response.headers !== null
+      ? (error.response.headers as Record<string, unknown>)
+      : {}
+  return (
+    String(headers["x-ratelimit-remaining"]) === "0" ||
+    headers["retry-after"] !== undefined ||
+    error.message.toLowerCase().includes("rate limit")
+  )
+}
+
+/**
  * GitHub API 呼び出しの失敗を `ConnectionError` に変換する。`connection.ts` と
  * `namespaces.ts` の両方が同じ分類を使うため、ここに共通化してある。
  */
 export function toGithubConnectionError(error: unknown): ConnectionError {
+  if (isGithubRateLimited(error)) return rateLimitedError(error)
   const message = error instanceof Error ? error.message : String(error)
 
   if (

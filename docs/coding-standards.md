@@ -203,6 +203,7 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 | 書き込み操作の1件の実行と作成物の表示        | `domain/writeOperation.ts` の `performWriteItem()` / `describeWriteArtifact()` |
 | 書き込み操作の操作名                         | `domain/writeOperation.ts` の `WRITE_OPERATION_LABELS`        |
 | 書き込みの失敗の理由の文面                   | `platform/write-failure.ts` の `writeFailureReason()` / `writeFailureError()` |
+| レートリミットの到達の理由の文面             | `platform/errors.ts` の `rateLimitedError()`                  |
 
 **表示の組み立ては呼び出し側の責務のまま**(テーブルを組む・要素を並べるのは `cli` / `web`)。
 `core` に置くのは「何と呼ぶか」「どれを選ぶか」だけ。

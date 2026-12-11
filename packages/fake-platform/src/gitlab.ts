@@ -766,4 +766,8 @@ export const gitlabSurface: Surface = {
       : gitlabError(401, "401 Unauthorized"),
   handle,
   notFound: () => NOT_FOUND,
+  rateLimited: () => ({
+    ...gitlabError(429, "Retry later"),
+    headers: { "Retry-After": "60" },
+  }),
 }

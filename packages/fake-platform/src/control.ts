@@ -16,6 +16,8 @@ export const CONTROL_PREFIX = "/_control"
 
 export interface StateHolder {
   current: PlatformState
+  /** `true` の間、面はトークンを確かめたあとのすべてのリクエストにレートリミットの応答を返す。 */
+  rateLimited: boolean
   reset: () => void
 }
 
@@ -128,6 +130,13 @@ export function handleControl(
 ): FakeResponse {
   if (request.path === "/reset" && request.method === "POST") {
     holder.reset()
+    return { status: 204 }
+  }
+  if (request.path === "/rate-limit" && request.method === "POST") {
+    if (!isRecord(request.body) || typeof request.body.limited !== "boolean") {
+      return error(400, "本文は { limited: boolean } の形にしてください")
+    }
+    holder.rateLimited = request.body.limited
     return { status: 204 }
   }
   if (request.path === "/repositories" && request.method === "GET") {
