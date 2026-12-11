@@ -17,7 +17,9 @@
 - GitHub / GitLab の差分は `core/src/platform/` のアダプタに閉じ込める
 - `cli` と `web` は `core` の上に薄く乗る。**操作のロジックを両者に重複して書かない**
 - `fake-platform` は両プラットフォームの REST API を模したローカルのサーバーで、契約テストと
-  デモの接続先になる(下の「偽プラットフォーム」)
+  デモと E2E の接続先になる(下の「偽プラットフォーム」)
+- `e2e` は Static Export の成果物と偽プラットフォームを起動し、実ブラウザで画面を検証する
+  (下の「E2E」)
 
 ## 決まっていること
 
@@ -31,6 +33,7 @@
 | Web            | Next.js App Router + Static Export(`output: "export"`)        |
 | Web のスタイル | shadcn/ui(Radix UI + Tailwind CSS v4)。配色は `app/globals.css` の CSS 変数で持ち、`html[data-theme]` でダーク/ライトを切り替える |
 | テスト         | vitest。root にだけ置き、`pnpm test` で全パッケージ分を走らせる |
+| E2E            | Playwright(`@playwright/test` を `1.65.2` に固定)。`packages/e2e` に置き、root の `pnpm e2e` で走らせる。`pnpm check` には含めない |
 | トークン       | CLI は環境変数、Web は `localStorage`(サーバーを持たないため)  |
 | チーム共有     | 静的サイトを社内で配信し、各自のトークンで使う([ADR-0004](adr/0004-team-sharing-with-personal-tokens.md)) |
 | API クライアント | `@octokit/rest` / `@gitbeaker/rest`([ADR-0003](adr/0003-official-sdks-for-platform-api.md)) |
@@ -135,6 +138,63 @@ GitLab の重複の 400(`Branch already exists`・`Tag <名前> already exists`)
    で足す。失敗の経路も同じ形で分類を比べる
 4. ブラウザから送るヘッダや読ませる応答ヘッダが増えたら、`src/http.ts` の `ALLOWED_HEADERS`・
    `EXPOSED_HEADERS` に足す
+
+## E2E
+
+`packages/e2e`(`@git-bulk-maestro/e2e`、`private`)は、配布する形(`packages/web/out`)の Web を
+偽プラットフォームに接続し、実ブラウザで画面を通して確かめる。
+
+### 起動するもの
+
+`pnpm e2e` は Web のビルド(`pnpm --filter @git-bulk-maestro/web build`)に続けて Playwright を
+実行する。Playwright の `webServer` が次の2つを起動する。
+
+| 起動するもの                   | ポート | 備考                                                  |
+| ------------------------------ | ------ | ----------------------------------------------------- |
+| 静的配信(`src/static-server.ts`) | 4020   | `packages/web/out` を配信する。ビルドが無いと終了する |
+| 偽プラットフォーム             | 4021   | 起動完了は `/_control/repositories` で判定する        |
+
+開発サーバーの 3000 と、デモ用の偽プラットフォームの 4010 とは重ならない。どちらも
+`reuseExistingServer: false` で、起動元が不明なサーバーには接続しない。
+
+project は `github` と `gitlab` で、同じシナリオを接続先を替えて実行する。2つの project が
+同一の偽プラットフォームの状態を共有するので `workers: 1` で直列に走らせる。各テストの前に
+制御用の口(`/_control/reset`)で偽プラットフォームをリセットし、ブラウザの保存領域は
+テストごとに新規のコンテキストで空にする。
+
+`e2e` は `core` と `fake-platform` に `devDependencies` で依存し、ほかのパッケージからは依存されない。
+
+### ブラウザ
+
+`@playwright/test` は `1.65.2` に固定する。この版は `chromium_headless_shell-1255` と `ffmpeg-1013` を
+使い、手元のキャッシュ(`~/Library/Caches/ms-playwright`)にあるのでダウンロードは要らない。
+キャッシュにあるのはヘッドレス用だけなので、ヘッドレスでだけ実行する。
+`pnpm exec playwright install` は実行しない。版を更新するときは、新しい版の `playwright-core` の
+`browsers.json` が指す revision と、キャッシュにあるディレクトリが合うかを先に確かめる。
+
+### シナリオの足し方
+
+- `tests/<画面>.spec.ts` に置く。`src/fixtures.ts` の `test` を使い、接続済みの状態から始める
+  ときは `test.use({ connected: true })`、接続設定の画面から始めるときは既定の `false` のままにする
+- 接続先ごとに違う値(表示名・スコープ・失敗の理由)は `src/targets.ts` の `TARGETS` に足す。
+  「GitHub のときだけ」の分岐をシナリオに書かない
+- 複数のシナリオが使う画面操作は `src/steps.ts` に置く
+- 要素は役割と表示名(`getByRole`・`getByLabel`)で特定する。待機は固定の秒数ではなく、
+  `expect` の再試行で表示の変化を待つ
+- 偽プラットフォームの状態は `adapterFor(target)` のアダプタで照会する
+- Web のソースを変更したあとは、ビルドを含む root の `pnpm e2e` で実行する(`out/` が古いと
+  修正前の画面を確かめることになる)
+- `pnpm test` は `vitest.config.ts` の `exclude` で `packages/e2e` を対象外にしている
+
+### 撮影の入口
+
+`pnpm shots` は Web をビルドし、全画面を撮る。画面の一覧は `shots/screens.spec.ts` の `SCREENS`
+(ダッシュボード・タグ作成・ブランチ作成・接続設定)で、配色(ライト・ダーク)と
+サイズ(1440×900・390×844)の組み合わせごとに撮る(16枚)。保存先は追跡しない
+`packages/e2e/screenshots/<画面>-<配色>-<幅>x<高さ>.png`。ビューポートの高さを内容の高さまで
+広げてから撮るので、固定表示の実行バーが行に重ならない。
+
+画面を足すときは `SCREENS` に名前・パス・撮影前の準備を足す。撮影は目視用で、画素の比較はしない。
 
 ## 決まった要件
 

@@ -39,11 +39,14 @@ function toTestFailure(error: unknown): TestFailure {
 export function useConnectionPage() {
   const { connection, saveConnection } = useConnection()
 
-  const [kind, setKindState] = useState<PlatformKind | undefined>(
-    connection?.kind,
-  )
-  const [host, setHostState] = useState(connection?.host ?? "")
-  const [token, setTokenState] = useState(connection?.token ?? "")
+  // 保存済みの接続はマウント後に読み込まれるため、初期値には使えない。
+  // 編集した値だけを持ち、未編集の間は保存済みの値を描画のたびに導出する。
+  const [editedKind, setKindState] = useState<PlatformKind | undefined>()
+  const [editedHost, setHostState] = useState<string | undefined>()
+  const [editedToken, setTokenState] = useState<string | undefined>()
+  const kind = editedKind ?? connection?.kind
+  const host = editedHost ?? connection?.host ?? ""
+  const token = editedToken ?? connection?.token ?? ""
   const [test, setTest] = useState<TestState>({ status: "idle" })
   const [saved, setSaved] = useState(false)
 

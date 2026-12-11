@@ -69,6 +69,8 @@ pnpm lint       # biome check
 pnpm format     # biome format --write
 pnpm test       # vitest run(リポジトリ全体のテストを root でまとめて実行)
 pnpm typecheck  # 各ワークスペースの tsc --noEmit
+pnpm e2e        # Web をビルドし、偽プラットフォームに接続した実ブラウザの E2E を実行
+pnpm shots      # Web をビルドし、全画面を packages/e2e/screenshots に撮影
 pnpm build      # 各ワークスペースの build(実質 packages/web)
 ```
 

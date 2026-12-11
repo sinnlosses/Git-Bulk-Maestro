@@ -16,3 +16,8 @@ packages/web/next-env.d.ts
 # (追跡しないファイルを biome が検査して pnpm check が落ちるのも防ぐ)
 packages/web/.impeccable/tmp/
 packages/web/.impeccable/decision/
+
+# Playwright の成果物。追跡しないファイルを biome が検査して pnpm check が落ちるのも防ぐ
+packages/e2e/test-results/
+packages/e2e/playwright-report/
+packages/e2e/screenshots/

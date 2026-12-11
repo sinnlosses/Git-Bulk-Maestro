@@ -1,0 +1,19 @@
+{
+  "name": "@git-bulk-maestro/e2e",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "shots": "playwright test --config playwright.shots.config.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@git-bulk-maestro/core": "workspace:*",
+    "@git-bulk-maestro/fake-platform": "workspace:*",
+    "@playwright/test": "1.65.2",
+    "@types/node": "^26.1.1",
+    "tsx": "^4.23.0",
+    "typescript": "^6.0.3"
+  }
+}

@@ -169,6 +169,8 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
   スクリプトを置かない**(`CLAUDE.md`)
 - `describe` は対象の識別子、`it` は**日本語の文**で振る舞いを書く
   (「入力と同じ順で結果を返す」「1件失敗しても残りを続行し、理由を記録する」)
+- E2E は隣接の例外で、`packages/e2e/tests/` に `<画面>.spec.ts` で置き、root の `pnpm e2e` が
+  実行する。テスト名は同様に日本語の文で書く
 - テスト用のデータを作るヘルパはそのテストファイル内に置く(`bulk.test.ts` の `repos()`)。
   複数のテストファイルで要るようになった時点で共有先を考える
 
@@ -239,4 +241,4 @@ grep -rnE "T-[0-9]{3}" --exclude-dir=node_modules --exclude-dir=.next --exclude-
 | 一括操作を始められない前提の不備(接続が無い・対象が0件)の扱い     | 例外か戻り値かを決めていない。`runBulk()` が扱うのは「1リポジトリ分の操作」の失敗だけ                                    |
 | ファイル内の関数の並び順                                         | `bulk.ts` は非公開の `reasonOf()` が先、公開の `runBulk()` が後。「外から使うものを上」とは逆なので、どちらに寄せるか未決 |
 | プラットフォーム API のエラーを `reason` の文字列にどう落とすか           | ステータスコードや理由の文面の整え方が未決。API クライアントの選定と一緒に決まる                                          |
-| Web 側のテストをどこまで書くか                                   | `packages/web` にテストが1件も無い。Static Export なので E2E の置き方も未決                                               |
+| Web 側のテストをどこまで書くか                                   | E2E の置き場は決定済み(`packages/e2e`)。`packages/web` の単体テストは `features/execution/` の2件。未決は部品とフックの単体テストの範囲                                               |
