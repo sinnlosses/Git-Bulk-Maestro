@@ -126,7 +126,7 @@ export function PreviousRunPanel({
               直近30日以内にこの画面で実行した記録はありません。
             </p>
           )}
-          <div className="ml-auto flex items-center gap-1">
+          <div className="ml-auto flex flex-wrap items-center gap-1">
             {previousRun.status === "available" && (
               <CollapsibleTrigger asChild>
                 <Button variant="ghost" size="sm" className="group">

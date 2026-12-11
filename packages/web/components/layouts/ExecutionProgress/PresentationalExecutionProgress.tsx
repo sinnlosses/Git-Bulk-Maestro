@@ -152,7 +152,7 @@ function FinishedPanel({
         defaultOpen={!state.onOperationPage}
         className="flex flex-col gap-2"
       >
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <CollapsibleTrigger asChild>
             <Button
               variant="ghost"
@@ -200,7 +200,7 @@ export function PresentationalExecutionProgress({
 
   return (
     <section
-      className="fixed inset-x-3 bottom-3 z-40 flex flex-col gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-[0_12px_32px_-8px_rgb(0_0_0/0.35),0_2px_6px_-2px_rgb(0_0_0/0.2)] animate-in fade-in slide-in-from-bottom-2 duration-200 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[26rem] sm:[body:has([data-execute-bar])_&]:bottom-24 sm:[body:has([data-run-progress])_&]:hidden"
+      className="sticky bottom-3 z-40 mx-3 mb-3 flex flex-col gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-[0_12px_32px_-8px_rgb(0_0_0/0.35),0_2px_6px_-2px_rgb(0_0_0/0.2)] animate-in fade-in slide-in-from-bottom-2 duration-200 sm:fixed sm:m-0 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[26rem] sm:[body:has([data-execute-bar])_&]:bottom-24 sm:[body:has([data-run-progress])_&]:hidden"
       aria-label="実行の進行状況"
       aria-live="polite"
     >

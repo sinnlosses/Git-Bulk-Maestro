@@ -20,9 +20,9 @@ export function AppLayout({ children }: AppLayoutProps) {
           <main className="flex-1 px-4 pt-6 pb-10 md:px-8 md:pt-8">
             <Suspense fallback={<AppLoading />}>{children}</Suspense>
           </main>
+          {/* 実行の進行状況はどの画面にいても見えるよう常駐させる。狭い画面では本文の末尾に置いた sticky で、末尾に重ならない */}
+          <ExecutionProgress />
         </SidebarInset>
-        {/* 実行の進行状況はどの画面にいても見えるよう、画面の隅に常駐させる */}
-        <ExecutionProgress />
       </SidebarProvider>
     </TooltipProvider>
   )
