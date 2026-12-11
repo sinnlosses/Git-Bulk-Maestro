@@ -97,8 +97,10 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 
 ### リポジトリ
 
-- **英語識別子**: `RepositoryRef`・`repositoryPath()`・`RepositorySummary`(一覧の1行)
-  (`packages/core/src/domain/types.ts`)
+- **英語識別子**: `RepositoryRef`・`repositoryPath()`・`RepositorySummary`(一覧の1行)・
+  `RepositorySummary.webUrl`(リポジトリのページ)(`packages/core/src/domain/types.ts`)、
+  `loadRepositoryExtras()`・`RepositoryExtras`(一覧の応答のあとに取る最新タグと直近の CI。
+  `packages/core/src/domain/repositoryExtras.ts`)
 - **定義**: 一括操作の対象となる単位。`namespace/name` で一意に指す。
   `repositoryPath()` が返す `namespace/name` 形式は両プラットフォームで API のパスに使える共通表現。
 - **表記ゆれ**: GitLab は同じものを「プロジェクト」と呼ぶが、**このリポジトリでは
@@ -289,7 +291,8 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 
 ### 軽量タグ
 
-- **英語識別子**: `Tag`(`packages/core/src/domain/types.ts`)・`PlatformAdapter.createTag()`
+- **英語識別子**: `Tag`(`packages/core/src/domain/types.ts`)・`PlatformAdapter.createTag()`・
+  `Tag.webUrl`(一覧と作成の応答に含まれないため、アダプタがリポジトリのページから導出する)
 - **定義**: コミットを直接指す ref だけのタグ。メッセージを持つ注釈付きタグと対になる語。
 - **このツールは軽量タグしか作らない**: タグメッセージを扱わないと決めたため
   (`docs/requirements.md`「タグ作成」)。注釈付きタグは GitHub ではタグオブジェクトの作成と

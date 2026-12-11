@@ -57,7 +57,11 @@ function user(): Namespace {
 describe("listGitlabRepositories", () => {
   it("下書きのMerge Requestは件数に入らない", async () => {
     allProjects.mockResolvedValueOnce([
-      { path: "widgets", default_branch: "main" },
+      {
+        path: "widgets",
+        default_branch: "main",
+        web_url: "https://gitlab.example.com/acme/widgets",
+      },
     ])
     all.mockResolvedValueOnce([
       { draft: true, work_in_progress: false },
@@ -74,6 +78,7 @@ describe("listGitlabRepositories", () => {
         value: {
           repository: { namespace: "acme", name: "widgets" },
           defaultBranch: "main",
+          webUrl: "https://gitlab.example.com/acme/widgets",
           openChangeRequestCount: 1,
         },
       },

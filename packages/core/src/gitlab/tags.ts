@@ -5,6 +5,7 @@ import type { Connection } from "../platform/adapter"
 import type { BulkReport } from "../utils/bulk"
 import { runBulk } from "../utils/bulk"
 import { toGitlabConnectionError, toGitlabCreateError } from "./errors"
+import { treeUrl, webUrlOf } from "./links"
 
 // 想定規模(10〜20リポジトリ、ADR-0002)であれば、1リポジトリのタグが1ページ(100件)に
 // 収まるとみなし、ページングは実装しない。
@@ -20,17 +21,18 @@ export async function listGitlabTags(
     token: connection.token,
   })
 
-  const tags = await client.Tags.all(repositoryPath(repository), {
-    perPage: PER_PAGE,
-  }).catch((error) => {
+  const projectId = repositoryPath(repository)
+  const [tags, project] = await Promise.all([
+    client.Tags.all(projectId, { perPage: PER_PAGE }),
+    client.Projects.show(projectId),
+  ]).catch((error) => {
     throw toGitlabConnectionError(error)
   })
 
   return tags.map((tag) => ({
     name: tag.name,
     commitSha: tag.commit.id,
-    // タグ一覧のレスポンスにタグのページの URL は含まれないため、取得できない扱いにする。
-    webUrl: undefined,
+    webUrl: treeUrl(webUrlOf(project.web_url), tag.name),
   }))
 }
 
@@ -92,17 +94,19 @@ async function performCreateGitlabTag(
   })
 
   // 軽量タグは message を渡さないことで作れる(`docs/glossary.md`「軽量タグ」)。
-  const created = await client.Tags.create(projectId, name, ref).catch(
-    (error) => {
+  const [created, project] = await Promise.all([
+    client.Tags.create(projectId, name, ref).catch((error) => {
       throw toGitlabCreateError(error, "タグ", name)
-    },
-  )
+    }),
+    client.Projects.show(projectId).catch((error) => {
+      throw toGitlabConnectionError(error)
+    }),
+  ])
 
   return {
     name: created.name,
     commitSha: created.commit.id,
-    // タグ作成のレスポンスにタグのページの URL は含まれないため、取得できない扱いにする。
-    webUrl: undefined,
+    webUrl: treeUrl(webUrlOf(project.web_url), created.name),
   }
 }
 

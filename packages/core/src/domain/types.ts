@@ -28,6 +28,8 @@ export interface Namespace {
 export interface RepositorySummary {
   repository: RepositoryRef
   defaultBranch: string
+  /** プラットフォーム上のリポジトリのページ。取得できないことがある。 */
+  webUrl: string | undefined
   /** オープンかつ下書きでない変更リクエストの件数。 */
   openChangeRequestCount: number
 }

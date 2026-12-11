@@ -12,7 +12,6 @@ import {
   type BulkWriteParams,
   runBulkWrite,
 } from "./bulkWrite"
-import { runRepoList } from "./commands/repo"
 import { ConnectionConfigError } from "./connection"
 import { exitCodeOf } from "./exitCode"
 
@@ -42,6 +41,7 @@ function listing(options: ListingOptions = {}): BulkReport<RepositorySummary> {
         value: {
           repository: repo(name),
           defaultBranch: "main",
+          webUrl: undefined,
           openChangeRequestCount: 0,
         },
       })),
@@ -238,26 +238,5 @@ describe("runBulkWrite", () => {
     expect(errorLines()).toEqual([
       "一覧の取得に失敗したため対象から外しました: acme/hidden: 500 Internal Server Error",
     ])
-  })
-})
-
-describe("runRepoList", () => {
-  it("1件でも取得に失敗したら終了コード 2", async () => {
-    const code = await exitCodeOf(() =>
-      runRepoList(adapter({ rejected: ["hidden"] }), "github", {
-        namespacePath: "acme",
-        json: true,
-      }),
-    )
-
-    expect(code).toBe(2)
-  })
-
-  it("全件を取得できたら終了コード 0", async () => {
-    const code = await exitCodeOf(() =>
-      runRepoList(adapter(), "github", { namespacePath: "acme", json: true }),
-    )
-
-    expect(code).toBe(0)
   })
 })

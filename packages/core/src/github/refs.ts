@@ -3,6 +3,7 @@ import type { Branch, RefList, RepositoryRef, Tag } from "../domain/types"
 import { REF_LIST_LIMIT } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import { toGithubConnectionError } from "./errors"
+import { repositoryUrl, treeUrl } from "./links"
 
 const PER_PAGE = 100
 
@@ -16,23 +17,6 @@ function client(connection: Connection): Octokit {
     auth: connection.token,
     baseUrl: connection.endpoint.baseUrl,
   })
-}
-
-// 一覧の応答に ref のページの URL は無いので、リポジトリのページから導出する。
-async function repositoryUrl(
-  octokit: Octokit,
-  repository: RepositoryRef,
-): Promise<string> {
-  const response = await octokit.rest.repos.get({
-    owner: repository.namespace,
-    repo: repository.name,
-  })
-  return response.data.html_url
-}
-
-function treeUrl(repositoryHtmlUrl: string, name: string): string {
-  const path = name.split("/").map(encodeURIComponent).join("/")
-  return `${repositoryHtmlUrl}/tree/${path}`
 }
 
 async function collect(

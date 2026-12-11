@@ -230,7 +230,31 @@ describe("契約: 読み取り", () => {
     ])
   })
 
-  it("listTags がタグの名前とコミットを返す", async () => {
+  it("listRepositories が各リポジトリのページの URL を返す", async () => {
+    // webUrl はプラットフォームごとに形が違うので、取れたかどうかだけを比べる。
+    const linked = sameOnAll(
+      await runOnEach(async (adapter) => {
+        const report = await adapter.listRepositories(ACME_PLATFORM)
+        return report.outcomes.map((outcome) =>
+          outcome.status === "fulfilled"
+            ? outcome.value.webUrl !== undefined
+            : "rejected",
+        )
+      }),
+    )
+    expect(linked.length).toBeGreaterThan(0)
+    expect(linked.every((value) => value === true)).toBe(true)
+  })
+
+  it("listTags がタグの名前とコミットを返し、タグのページへのリンクを持つ", async () => {
+    const linked = sameOnAll(
+      await runOnEach(async (adapter) => {
+        const tags = await adapter.listTags(ref("billing-api"))
+        return tags.map((tag) => tag.webUrl?.includes("/tree/") === true)
+      }),
+    )
+    expect(linked).toEqual([true, true])
+
     const tags = sameOnAll(
       await runOnEach(async (adapter) => {
         const rows = await repositoryRows(adapter, ACME_PLATFORM)
@@ -435,21 +459,21 @@ describe("契約: ブランチとタグの一覧", () => {
   })
 
   // 既存の挙動の固定。GitHub は先頭の1ページ(100件)だけを取る。GitLab は Gitbeaker が既定で
-  // 全ページを辿るので150件すべてが返る。どちらも `webUrl` は持たない。
-  it("listTags(採番用)の取得件数とリンクが、これまでのまま", async () => {
+  // 全ページを辿るので150件すべてが返る。どちらも全件が `webUrl` を持つ。
+  it("listTags(採番用)の取得件数が、これまでのままで、全件がリンクを持つ", async () => {
     const results = await runOnEach(async (adapter) => {
       await addRefRepository("many-tags", 0, 150)
       const tags = await adapter.listTags(ref("many-tags"))
       return {
         count: tags.length,
-        hasWebUrl: tags.some((tag) => tag.webUrl !== undefined),
+        allHaveWebUrl: tags.every((tag) => tag.webUrl !== undefined),
       }
     })
     expect(
       Object.fromEntries(results.map(({ kind, value }) => [kind, value])),
     ).toEqual({
-      github: { count: 100, hasWebUrl: false },
-      gitlab: { count: 150, hasWebUrl: false },
+      github: { count: 100, allHaveWebUrl: true },
+      gitlab: { count: 150, allHaveWebUrl: true },
     })
   })
 })
@@ -478,6 +502,7 @@ describe("契約: 書き込み", () => {
         return {
           head: neutralBranch(head),
           tag: { name: tag.name, commitSha: tag.commitSha },
+          tagLinksToRef: tag.webUrl?.includes("/tree/v1.2.0") === true,
           mobileTag: { name: mobileTag.name, commitSha: mobileTag.commitSha },
           mobileMain: neutralBranch(mobileMain),
           branch: neutralBranch(branch),
@@ -493,6 +518,7 @@ describe("契約: 書き込み", () => {
       name: "v1.2.0",
       commitSha: created.head?.commitSha,
     })
+    expect(created.tagLinksToRef).toBe(true)
     expect(created.mobileTag.commitSha).toBe(created.mobileMain?.commitSha)
     expect(created.branch).toEqual({
       name: "release/2026-08",

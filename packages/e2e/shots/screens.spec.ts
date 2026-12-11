@@ -8,12 +8,14 @@ import {
   buildDiffReport,
   closeSelectionPanel,
   confirmationDialog,
+  isTagListRequest,
   openSelectionPanel,
   previewBranches,
   previewChangeRequests,
   previewCiRuns,
   previewDefaultBranch,
   previewTags,
+  repositoryRow,
   searchRefs,
 } from "../src/steps"
 import { TARGETS } from "../src/targets"
@@ -23,7 +25,44 @@ type Screen = {
   path: string
   /** 接続するプラットフォーム。省略時は GitHub 互換。 */
   target?: PlatformKind
+  /** `page.goto` の前に呼ぶ(要求の保留・差し替えを張る)。返した関数は、撮影のあとに呼ぶ。 */
+  before?: (page: Page) => Promise<(() => void) | undefined>
   prepare: (page: Page) => Promise<void>
+}
+
+const HELD_REPOSITORIES = ["billing-api", "auth-service", "web-console"]
+
+async function holdTagRequests(page: Page): Promise<() => void> {
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(
+    (url) => HELD_REPOSITORIES.some((name) => isTagListRequest(url, name)),
+    async (route) => {
+      await gate
+      await route.continue().catch(() => undefined)
+    },
+  )
+  return release
+}
+
+async function failTagRequests(page: Page, repository: string): Promise<void> {
+  await page.route(
+    (url) => isTagListRequest(url, repository),
+    async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        await route.continue()
+        return
+      }
+      await route.fulfill({
+        status: 500,
+        headers: { "access-control-allow-origin": "*" },
+        contentType: "application/json",
+        body: JSON.stringify({ message: "Server Error" }),
+      })
+    },
+  )
 }
 
 async function deselect(page: Page, name: string): Promise<void> {
@@ -59,6 +98,47 @@ const SCREENS: readonly Screen[] = [
     path: "/",
     prepare: (page) =>
       expect(page.getByText("12 リポジトリ", { exact: true })).toBeVisible(),
+  },
+  {
+    name: "dashboard-extras-loading",
+    path: "/",
+    before: holdTagRequests,
+    prepare: async (page) => {
+      await expect(
+        page.getByText("12 リポジトリ", { exact: true }),
+      ).toBeVisible()
+      await expect(repositoryRow(page, "payment-gateway")).toContainText(
+        "v3.0.0",
+      )
+      await expect(
+        page.getByLabel("最新タグを取得中").locator("visible=true").first(),
+      ).toBeVisible()
+    },
+  },
+  {
+    name: "dashboard-extras-failed",
+    path: "/",
+    before: async (page) => {
+      await failTagRequests(page, "billing-api")
+      return undefined
+    },
+    prepare: async (page) => {
+      await expect(
+        page.getByText("12 リポジトリ", { exact: true }),
+      ).toBeVisible()
+      await expect(
+        repositoryRow(page, "billing-api")
+          .getByText("取得失敗")
+          .locator("visible=true")
+          .first(),
+      ).toBeVisible()
+      await expect(
+        repositoryRow(page, "auth-service")
+          .getByText("v2.3.0")
+          .locator("visible=true")
+          .first(),
+      ).toBeVisible()
+    },
   },
   {
     name: "dashboard-selection",
@@ -295,6 +375,7 @@ for (const colorScheme of SCHEMES) {
           test.use({ target: screen.target ?? "github" })
 
           test("撮影", async ({ page }) => {
+            const release = await screen.before?.(page)
             await page.goto(screen.path)
             await screen.prepare(page)
             await page.evaluate(() => document.fonts.ready)
@@ -314,6 +395,7 @@ for (const colorScheme of SCHEMES) {
               ),
               animations: "disabled",
             })
+            release?.()
           })
         })
       }

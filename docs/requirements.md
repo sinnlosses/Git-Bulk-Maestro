@@ -31,7 +31,7 @@
 | Namespace の一覧             | 読み取り           | ヘッダー             | 実装済み   | `gbm namespace list`     | 未実装     |
 | 対象リポジトリの選択         | 設定               | ヘッダー             | 実装済み   | `--repos`                | 実装済み   |
 | ダッシュボード               | 読み取り           | `/`                  | 実装済み   | `gbm repo list`          | 実装済み   |
-| ダッシュボードの最新タグと直近の CI | 読み取り    | `/`                  | 未実装     | `gbm repo list`          | 未実装     |
+| ダッシュボードの最新タグと直近の CI | 読み取り    | `/`                  | 実装済み   | `gbm repo list`          | 実装済み   |
 | タグ作成                     | 書き込み           | `/tag`               | 実装済み   | `gbm tag create`         | 実装済み   |
 | ブランチ作成                 | 書き込み           | `/branch`            | 実装済み   | `gbm branch create`      | 実装済み   |
 | 変更リクエスト作成           | 書き込み           | `/change-request`    | 実装済み   | `gbm cr create`          | 実装済み   |

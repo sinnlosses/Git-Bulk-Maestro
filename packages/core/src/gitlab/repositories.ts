@@ -9,6 +9,7 @@ import type { Connection } from "../platform/adapter"
 import type { BulkReport } from "../utils/bulk"
 import { runBulk } from "../utils/bulk"
 import { toGitlabConnectionError } from "./errors"
+import { webUrlOf } from "./links"
 
 // 想定規模(10〜20リポジトリ、ADR-0002)であれば、1ページ(100件)で足りるとみなし、
 // ページングは実装しない。`Groups.allProjects()` / `MergeRequests.all()` 自体は
@@ -45,6 +46,10 @@ export async function listGitlabRepositories(
     projects.map((project) => [project.path, project.default_branch]),
   )
 
+  const webUrls = new Map(
+    projects.map((project) => [project.path, webUrlOf(project.web_url)]),
+  )
+
   const refs: RepositoryRef[] = projects.map((project) => ({
     namespace: namespace.path,
     name: project.path,
@@ -71,6 +76,11 @@ export async function listGitlabRepositories(
       (mergeRequest) => !mergeRequest.draft && !mergeRequest.work_in_progress,
     ).length
 
-    return { repository: ref, defaultBranch, openChangeRequestCount }
+    return {
+      repository: ref,
+      defaultBranch,
+      webUrl: webUrls.get(ref.name),
+      openChangeRequestCount,
+    }
   })
 }

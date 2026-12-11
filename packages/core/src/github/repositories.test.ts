@@ -41,7 +41,13 @@ function user(): Namespace {
 describe("listGithubRepositories", () => {
   it("下書きのPull Requestは件数に入らない", async () => {
     listForOrg.mockResolvedValueOnce({
-      data: [{ name: "widgets", default_branch: "main" }],
+      data: [
+        {
+          name: "widgets",
+          default_branch: "main",
+          html_url: "https://github.com/acme/widgets",
+        },
+      ],
     })
     list.mockResolvedValueOnce({
       data: [{ draft: true }, { draft: false }, {}],
@@ -56,6 +62,7 @@ describe("listGithubRepositories", () => {
         value: {
           repository: { namespace: "acme", name: "widgets" },
           defaultBranch: "main",
+          webUrl: "https://github.com/acme/widgets",
           openChangeRequestCount: 2,
         },
       },

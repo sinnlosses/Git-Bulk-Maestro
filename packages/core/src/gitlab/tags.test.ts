@@ -52,13 +52,18 @@ function repository(): RepositoryRef {
 }
 
 function tag(): Tag {
-  return { name: "v1.0.0", commitSha: "sha-old", webUrl: undefined }
+  return {
+    name: "v1.0.0",
+    commitSha: "sha-old",
+    webUrl: "https://gitlab.example.com/acme/widgets/-/tree/v1.0.0",
+  }
 }
 
 // vi.fn() の呼び出し履歴はテスト間で自動的にはリセットされないため、呼び出し回数を見る
 // アサーションのために毎回クリアする。
 beforeEach(() => {
   vi.clearAllMocks()
+  show.mockResolvedValue({ web_url: "https://gitlab.example.com/acme/widgets" })
 })
 
 describe("listGitlabTags", () => {
@@ -68,7 +73,11 @@ describe("listGitlabTags", () => {
     const tags = await listGitlabTags(connection(), repository())
 
     expect(tags).toEqual([
-      { name: "v1.0.0", commitSha: "sha-old", webUrl: undefined },
+      {
+        name: "v1.0.0",
+        commitSha: "sha-old",
+        webUrl: "https://gitlab.example.com/acme/widgets/-/tree/v1.0.0",
+      },
     ])
   })
 })
@@ -126,7 +135,7 @@ describe("createGitlabTag", () => {
     expect(created).toEqual({
       name: "v1.1.0",
       commitSha: "sha-new",
-      webUrl: undefined,
+      webUrl: "https://gitlab.example.com/acme/widgets/-/tree/v1.1.0",
     })
     // 軽量タグしか作らないため、Tags.create() は projectId・タグ名・ref の3引数だけで呼ぶ
     // (第4引数の options.message を渡さない)。

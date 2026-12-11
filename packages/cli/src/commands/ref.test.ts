@@ -55,6 +55,7 @@ function makeAdapter(fixtures: Record<string, Fixture> = FIXTURES) {
     value: {
       repository: repo(name),
       defaultBranch: "main",
+      webUrl: undefined,
       openChangeRequestCount: 0,
     },
   }))

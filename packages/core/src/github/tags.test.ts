@@ -39,13 +39,20 @@ function repository(): RepositoryRef {
 }
 
 function tag(): Tag {
-  return { name: "v1.0.0", commitSha: "sha-old", webUrl: undefined }
+  return {
+    name: "v1.0.0",
+    commitSha: "sha-old",
+    webUrl: "https://github.com/acme/widgets/tree/v1.0.0",
+  }
 }
 
 // vi.fn() の呼び出し履歴はテスト間で自動的にはリセットされないため、呼び出し回数を見る
 // アサーションのために毎回クリアする。
 beforeEach(() => {
   vi.clearAllMocks()
+  get.mockResolvedValue({
+    data: { html_url: "https://github.com/acme/widgets" },
+  })
 })
 
 describe("listGithubTags", () => {
@@ -57,7 +64,11 @@ describe("listGithubTags", () => {
     const tags = await listGithubTags(connection(), repository())
 
     expect(tags).toEqual([
-      { name: "v1.0.0", commitSha: "sha-old", webUrl: undefined },
+      {
+        name: "v1.0.0",
+        commitSha: "sha-old",
+        webUrl: "https://github.com/acme/widgets/tree/v1.0.0",
+      },
     ])
   })
 })
@@ -115,7 +126,7 @@ describe("createGithubTag", () => {
     expect(created).toEqual({
       name: "v1.1.0",
       commitSha: "sha-new",
-      webUrl: undefined,
+      webUrl: "https://github.com/acme/widgets/tree/v1.1.0",
     })
     expect(createRef).toHaveBeenCalledWith({
       owner: "acme",

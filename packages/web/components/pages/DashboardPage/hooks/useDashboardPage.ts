@@ -9,6 +9,10 @@ import type {
 import { useState } from "react"
 import { useConnection } from "../../../../features/connection"
 import { useNamespace } from "../../../../features/namespace"
+import {
+  type RowExtras,
+  useRepositoryExtras,
+} from "../../../../features/repositoryExtras"
 import { useRepositorySelection } from "../../../../features/repositorySelection"
 
 /**
@@ -40,6 +44,8 @@ export type DashboardPageState =
       kind: PlatformKind
       namespace: Namespace
       report: BulkReport<RepositorySummary>
+      /** 最新タグと直近の CI。キーは `repositoryPath()`。一覧の取得に失敗した行は持たない。 */
+      extras: ReadonlyMap<string, RowExtras>
       onResync: () => void
       selection: DashboardSelection
     }
@@ -62,6 +68,7 @@ export function useDashboardPage(): DashboardPageState {
   const selection = useRepositorySelection()
   const { list, reload } = selection
   const [onlySelected, setOnlySelected] = useState(false)
+  const extras = useRepositoryExtras(list)
 
   if (connection === undefined) return { status: "connection-required" }
   if (selected === undefined) return { status: "namespace-required" }
@@ -88,6 +95,7 @@ export function useDashboardPage(): DashboardPageState {
         status: "ready",
         ...base,
         report: list.report,
+        extras,
         onResync: reload,
         selection: {
           selectedPaths: new Set(selection.selectedPaths),

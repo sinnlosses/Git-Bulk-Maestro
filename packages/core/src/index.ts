@@ -116,6 +116,14 @@ export {
   parseRefSearchType,
 } from "./domain/refSearch"
 export type {
+  ColumnResult,
+  RepositoryExtras,
+} from "./domain/repositoryExtras"
+export {
+  loadAllRepositoryExtras,
+  loadRepositoryExtras,
+} from "./domain/repositoryExtras"
+export type {
   Branch,
   ChangeRequest,
   CiInput,

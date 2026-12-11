@@ -52,6 +52,13 @@ export async function listGithubRepositories(
     ]),
   )
 
+  const webUrls = new Map(
+    repositories.data.map((repository) => [
+      repository.name,
+      repository.html_url,
+    ]),
+  )
+
   const refs: RepositoryRef[] = repositories.data.map((repository) => ({
     namespace: namespace.path,
     name: repository.name,
@@ -81,6 +88,11 @@ export async function listGithubRepositories(
       (pull) => pull.draft !== true,
     ).length
 
-    return { repository: ref, defaultBranch, openChangeRequestCount }
+    return {
+      repository: ref,
+      defaultBranch,
+      webUrl: webUrls.get(ref.name),
+      openChangeRequestCount,
+    }
   })
 }

@@ -1,6 +1,7 @@
 import type { PlatformKind } from "@git-bulk-maestro/core"
 import { FAKE_PLATFORM_TOKEN } from "@git-bulk-maestro/fake-platform"
 import { expect, type Locator, type Page } from "@playwright/test"
+import { FAKE_PLATFORM_ORIGIN } from "./origins"
 import { TARGETS } from "./targets"
 
 export async function connectThroughScreen(
@@ -26,6 +27,18 @@ export async function connectThroughScreen(
 /** 行の状態の文言は画面幅で DOM に2つ出るので、`toContainText` で検証する。 */
 export function repositoryRow(page: Page, name: string): Locator {
   return page.getByRole("row").filter({ hasText: name })
+}
+
+/**
+ * 偽プラットフォームへの、タグ一覧の要求か(`page.route` の判定に使う)。`repository` を渡すと
+ * そのリポジトリの要求だけ、省略すると全リポジトリの要求。
+ * GitHub は `.../repos/<ns>/<repository>/tags`、GitLab は `.../<ns>%2F<repository>/repository/tags`。
+ */
+export function isTagListRequest(url: URL, repository?: string): boolean {
+  if (url.origin !== FAKE_PLATFORM_ORIGIN) return false
+  const path = decodeURIComponent(url.pathname)
+  const name = repository ?? "[^/]+"
+  return new RegExp(`/${name}/(repository/)?tags$`).test(path)
 }
 
 /** `targets` は、選択を変えたときの対象の件数。既定は全リポジトリを選択したときの 8。 */

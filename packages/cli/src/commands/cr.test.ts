@@ -38,6 +38,7 @@ function repositoriesReport(
     value: {
       repository: repo(name),
       defaultBranch: fixture.defaultBranch,
+      webUrl: undefined,
       openChangeRequestCount: 0,
     },
   }))

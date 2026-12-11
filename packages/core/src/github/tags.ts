@@ -4,6 +4,7 @@ import type { Connection } from "../platform/adapter"
 import type { BulkReport } from "../utils/bulk"
 import { runBulk } from "../utils/bulk"
 import { toGithubConnectionError, toGithubCreateError } from "./errors"
+import { repositoryUrl, treeUrl } from "./links"
 
 // 想定規模(10〜20リポジトリ、ADR-0002)であれば、1リポジトリのタグが1ページ(最大100件)に
 // 収まるとみなし、ページングは実装しない。
@@ -19,21 +20,21 @@ export async function listGithubTags(
     baseUrl: connection.endpoint.baseUrl,
   })
 
-  const tags = await client.rest.repos
-    .listTags({
+  const [tags, url] = await Promise.all([
+    client.rest.repos.listTags({
       owner: repository.namespace,
       repo: repository.name,
       per_page: PER_PAGE,
-    })
-    .catch((error) => {
-      throw toGithubConnectionError(error)
-    })
+    }),
+    repositoryUrl(client, repository),
+  ]).catch((error) => {
+    throw toGithubConnectionError(error)
+  })
 
   return tags.data.map((tag) => ({
     name: tag.name,
     commitSha: tag.commit.sha,
-    // list-tags のレスポンスにタグのページの URL は含まれないため、取得できない扱いにする。
-    webUrl: undefined,
+    webUrl: treeUrl(url, tag.name),
   }))
 }
 
@@ -106,22 +107,26 @@ async function performCreateGithubTag(
 
   // 軽量タグは ref の作成だけで作れる(`docs/glossary.md`「軽量タグ」)。タグオブジェクトを
   // 作る git.createTag() は注釈付きタグ専用の下ごしらえなので使わず、message も渡さない。
-  const createdRef = await client.rest.git
-    .createRef({
-      owner: repository.namespace,
-      repo: repository.name,
-      ref: `refs/tags/${name}`,
-      sha: branch.data.commit.sha,
-    })
-    .catch((error) => {
-      throw toGithubCreateError(error, "タグ", name)
-    })
+  const [createdRef, url] = await Promise.all([
+    client.rest.git
+      .createRef({
+        owner: repository.namespace,
+        repo: repository.name,
+        ref: `refs/tags/${name}`,
+        sha: branch.data.commit.sha,
+      })
+      .catch((error) => {
+        throw toGithubCreateError(error, "タグ", name)
+      }),
+    repositoryUrl(client, repository).catch((error) => {
+      throw toGithubConnectionError(error)
+    }),
+  ])
 
   return {
     name,
     commitSha: createdRef.data.object.sha,
-    // git/create-ref のレスポンスにタグのページの URL は含まれないため、取得できない扱いにする。
-    webUrl: undefined,
+    webUrl: treeUrl(url, name),
   }
 }
 

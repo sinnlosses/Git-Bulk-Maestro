@@ -27,6 +27,31 @@ test("プレビューが対象と対象外を区別し、事前チェックの�
   await expect(repositoryRow(page, "billing-api")).toContainText("v1.1.1")
 })
 
+test("最新タグと、作成したタグが、プラットフォーム上のページへのリンクになる", async ({
+  page,
+  target,
+}) => {
+  const { refLinkPath } = TARGETS[target]
+  const latest = repositoryRow(page, "billing-api").getByRole("link", {
+    name: "v1.1.0",
+  })
+  await expect(latest).toHaveAttribute(
+    "href",
+    new RegExp(`${refLinkPath}v1\\.1\\.0$`),
+  )
+  await expect(latest).toHaveAttribute("target", "_blank")
+
+  await page.getByRole("button", { name: "8 件にタグを作成" }).click()
+  const progress = page.getByRole("region", { name: "実行の進行状況" })
+  await expect(progress).toContainText("タグ作成が完了")
+  await progress.getByRole("button", { name: "リポジトリごとの結果" }).click()
+  const created = progress.getByRole("link", { name: "v1.1.1" })
+  await expect(created).toHaveAttribute(
+    "href",
+    new RegExp(`${refLinkPath}v1\\.1\\.1$`),
+  )
+})
+
 test("実行すると、行ごとの結果と失敗の理由を表示する", async ({
   page,
   target,

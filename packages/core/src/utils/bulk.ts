@@ -21,7 +21,7 @@ export interface RunBulkOptions<T> {
   onOutcome?: (outcome: BulkOutcome<T>) => void
 }
 
-function reasonOf(error: unknown): string {
+export function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 

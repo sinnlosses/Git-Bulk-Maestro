@@ -2,7 +2,6 @@ import {
   type BulkOutcome,
   type CiInput,
   type CiPreviewRow,
-  type CiRun,
   type CiRunStart,
   type CiStatusRow,
   type CiWorkflowRequirement,
@@ -26,6 +25,7 @@ import {
   bulkGlobalOptionsOf,
   runBulkWrite,
 } from "../bulkWrite"
+import { latestText, linkSuffix } from "../ciText"
 import { loadConnection } from "../connection"
 import {
   commandAction,
@@ -86,14 +86,6 @@ export function parseCiInputs(raw: readonly string[]): CiInput[] {
     byKey.set(key, entry.slice(separator + 1))
   }
   return [...byKey].map(([key, value]) => ({ key, value }))
-}
-
-function linkSuffix(url: string | undefined): string {
-  return url === undefined ? "" : ` (${url})`
-}
-
-function latestText(latest: CiRun | undefined): string {
-  return `${describeCiRunStatus(latest?.status)}${linkSuffix(latest?.webUrl)}`
 }
 
 function ciRunDefinition(

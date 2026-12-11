@@ -54,6 +54,7 @@ function makeAdapter(
     value: {
       repository: repo(name),
       defaultBranch: "main",
+      webUrl: undefined,
       openChangeRequestCount: 0,
     },
   }))

@@ -2,6 +2,8 @@ import {
   type BulkOutcome,
   type BulkReport,
   changeRequestLabel,
+  ciRunLabel,
+  type PlatformKind,
   type RepositorySummary,
   repositoryPath,
 } from "@git-bulk-maestro/core"
@@ -35,6 +37,8 @@ import {
 } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
+import type { RowExtras } from "../../../features/repositoryExtras"
+import { CiRunStatus } from "../../layouts/CiRunStatus"
 import { NewBadge } from "../../layouts/NewBadge"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
@@ -53,12 +57,77 @@ type ListState = Exclude<
   { status: "connection-required" | "namespace-required" }
 >
 
+function ExtrasFailure({ reason }: { reason: string }) {
+  return (
+    <span
+      className="flex min-w-0 basis-full items-center gap-1 text-xs text-destructive"
+      title={reason}
+    >
+      <CircleAlertIcon className="size-3.5 flex-none" aria-hidden="true" />
+      <span className="truncate">取得失敗: {reason}</span>
+    </span>
+  )
+}
+
+function LatestTagValue({ extras }: { extras: RowExtras | undefined }) {
+  if (extras === undefined || extras.status === "loading") {
+    return <Skeleton className="h-4 w-16" aria-label="最新タグを取得中" />
+  }
+  const result = extras.extras.latestTag
+  if (result.status === "failed")
+    return <ExtrasFailure reason={result.reason} />
+  const tag = result.value
+  if (tag === undefined) {
+    return <span className="text-muted-foreground">なし</span>
+  }
+  if (tag.webUrl === undefined) {
+    return <span className="font-mono text-xs">{tag.name}</span>
+  }
+  return (
+    <a
+      href={tag.webUrl}
+      target="_blank"
+      rel="noreferrer"
+      className="font-mono text-xs hover:underline"
+    >
+      {tag.name}
+    </a>
+  )
+}
+
+function LatestCiValue({
+  extras,
+  kind,
+}: {
+  extras: RowExtras | undefined
+  kind: PlatformKind
+}) {
+  if (extras === undefined || extras.status === "loading") {
+    return (
+      <Skeleton
+        className="h-5 w-16 rounded-full"
+        aria-label={`直近の${ciRunLabel(kind)}を取得中`}
+      />
+    )
+  }
+  const result = extras.extras.latestCi
+  if (result.status === "failed")
+    return <ExtrasFailure reason={result.reason} />
+  return (
+    <CiRunStatus status={result.value?.status} href={result.value?.webUrl} />
+  )
+}
+
 function RepositoryRow({
   outcome,
   selection,
+  extras,
+  kind,
 }: {
   outcome: BulkOutcome<RepositorySummary>
   selection: DashboardSelection
+  extras: RowExtras | undefined
+  kind: PlatformKind
 }) {
   const path = repositoryPath(outcome.repository)
   const selected = selection.selectedPaths.has(path)
@@ -83,12 +152,23 @@ function RepositoryRow({
           />
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="flex items-center gap-2">
-              <RepositoryName path={path} />
+              <RepositoryName
+                path={path}
+                href={
+                  outcome.status === "fulfilled"
+                    ? outcome.value.webUrl
+                    : undefined
+                }
+              />
               {selection.newPaths.has(path) && <NewBadge />}
             </span>
             {outcome.status === "fulfilled" && (
-              <span className="font-mono text-xs text-muted-foreground sm:hidden">
-                {outcome.value.defaultBranch}
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:hidden">
+                <span className="font-mono">{outcome.value.defaultBranch}</span>
+                <LatestTagValue extras={extras} />
+                <span className="flex basis-full">
+                  <LatestCiValue extras={extras} kind={kind} />
+                </span>
               </span>
             )}
           </span>
@@ -105,7 +185,12 @@ function RepositoryRow({
               {outcome.value.defaultBranch}
             </span>
           </TableCell>
-          <TableCell className="pr-4 text-right tabular-nums">
+          <TableCell className="max-w-44 max-sm:hidden">
+            <span className="flex min-w-0 flex-wrap items-center">
+              <LatestTagValue extras={extras} />
+            </span>
+          </TableCell>
+          <TableCell className="text-right tabular-nums">
             <span
               className={cn(
                 outcome.value.openChangeRequestCount === 0
@@ -116,9 +201,14 @@ function RepositoryRow({
               {outcome.value.openChangeRequestCount}
             </span>
           </TableCell>
+          <TableCell className="max-w-44 pr-4 max-sm:hidden">
+            <span className="flex min-w-0 flex-wrap items-center">
+              <LatestCiValue extras={extras} kind={kind} />
+            </span>
+          </TableCell>
         </>
       ) : (
-        <TableCell colSpan={2} className="max-w-0 pr-4">
+        <TableCell colSpan={4} className="max-w-0 pr-4">
           <span
             className="flex items-center justify-end gap-1.5 text-destructive"
             title={outcome.reason}
@@ -226,8 +316,12 @@ function TableFrame({
             </TableHead>
             <TableHead className="w-1/2">リポジトリ</TableHead>
             <TableHead className="max-sm:hidden">デフォルトブランチ</TableHead>
-            <TableHead className="pr-4 text-right max-sm:whitespace-normal">
+            <TableHead className="max-sm:hidden">最新タグ</TableHead>
+            <TableHead className="text-right max-sm:whitespace-normal">
               未対応の{changeRequestLabel(state.kind)}
+            </TableHead>
+            <TableHead className="pr-4 max-sm:hidden">
+              直近の{ciRunLabel(state.kind)}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -305,8 +399,14 @@ function DashboardList({ state }: { state: ListState }) {
                     <TableCell className="max-sm:hidden">
                       <Skeleton className="h-5 w-20" />
                     </TableCell>
-                    <TableCell className="pr-4">
+                    <TableCell className="max-sm:hidden">
+                      <Skeleton className="h-4 w-16" />
+                    </TableCell>
+                    <TableCell>
                       <Skeleton className="ml-auto h-4 w-6" />
+                    </TableCell>
+                    <TableCell className="pr-4 max-sm:hidden">
+                      <Skeleton className="h-5 w-16 rounded-full" />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -374,6 +474,10 @@ function DashboardList({ state }: { state: ListState }) {
                       key={repositoryPath(outcome.repository)}
                       outcome={outcome}
                       selection={state.selection}
+                      extras={state.extras.get(
+                        repositoryPath(outcome.repository),
+                      )}
+                      kind={state.kind}
                     />
                   ))}
               </TableFrame>

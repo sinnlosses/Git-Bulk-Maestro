@@ -3,6 +3,7 @@ import type { Branch, RefList, RepositoryRef, Tag } from "../domain/types"
 import { REF_LIST_LIMIT, repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import { toGitlabConnectionError } from "./errors"
+import { treeUrl, webUrlOf } from "./links"
 
 const PER_PAGE = 100
 // 上限を1件超えるかを見分けるのに要るページ数(1,001 件目まで届く最小のページ数)。
@@ -13,21 +14,6 @@ function client(connection: Connection): InstanceType<typeof Gitlab> {
     host: connection.endpoint.baseUrl,
     token: connection.token,
   })
-}
-
-// BranchSchema は Record<string, unknown> を継承しているため、web_url の型が string に
-// 絞られない。実行時に確かめてから使う。
-function webUrlOf(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined
-}
-
-function treeUrl(
-  projectWebUrl: string | undefined,
-  name: string,
-): string | undefined {
-  if (projectWebUrl === undefined) return undefined
-  const path = name.split("/").map(encodeURIComponent).join("/")
-  return `${projectWebUrl}/-/tree/${path}`
 }
 
 function limit<T extends Branch | Tag>(items: T[]): RefList<T> {
