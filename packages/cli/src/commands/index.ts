@@ -4,6 +4,7 @@ import registerCiCommands from "./ci"
 import registerChangeRequestCommands from "./cr"
 import registerDefaultBranchCommands from "./default-branch"
 import registerDiffCommands from "./diff"
+import registerRefCommands from "./ref"
 import registerRepoCommands from "./repo"
 import registerTagCommands from "./tag"
 
@@ -25,6 +26,7 @@ const registrars: ((program: Command) => void)[] = [
   registerCiCommands,
   registerDefaultBranchCommands,
   registerDiffCommands,
+  registerRefCommands,
 ]
 
 export function registerCommands(program: Command): void {

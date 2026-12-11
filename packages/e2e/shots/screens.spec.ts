@@ -14,6 +14,7 @@ import {
   previewCiRuns,
   previewDefaultBranch,
   previewTags,
+  searchRefs,
 } from "../src/steps"
 import { TARGETS } from "../src/targets"
 
@@ -231,6 +232,41 @@ const SCREENS: readonly Screen[] = [
         })
         .click()
       await expect(page.getByText("Change 8")).toBeVisible()
+    },
+  },
+  {
+    name: "search",
+    path: "/search",
+    prepare: (page) => searchRefs(page, "release"),
+  },
+  {
+    // ブランチが上限(1,000件)を1件超えるリポジトリを足し、結果が一部であることを出す。
+    name: "search-truncated",
+    path: "/search",
+    prepare: async (page) => {
+      const extra = Object.fromEntries(
+        Array.from({ length: 999 }, (_, index) => [`z/${index}`, 1]),
+      )
+      const created = await page.request.post(
+        `${FAKE_PLATFORM_ORIGIN}${CONTROL_PREFIX}/repositories`,
+        {
+          data: {
+            namespace: "acme-platform",
+            repository: {
+              name: "monorepo",
+              defaultBranch: "main",
+              history: ["init"],
+              branches: { "release/2026-09": 1, ...extra },
+            },
+          },
+        },
+      )
+      expect(created.status()).toBe(201)
+      await page.reload()
+      await searchRefs(page, "release")
+      await expect(
+        page.getByRole("row").filter({ hasText: "monorepo" }),
+      ).toContainText("上限")
     },
   },
   {

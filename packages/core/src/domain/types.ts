@@ -70,6 +70,15 @@ export interface Branch {
   webUrl: string | undefined
 }
 
+/** ref の一覧を種別ごと・1リポジトリごとに取得する件数の上限。 */
+export const REF_LIST_LIMIT = 1000
+
+/** ref(ブランチまたはタグ)の一覧の取得結果。上限に達したときは `truncated` が真で、`refs` は一部。 */
+export interface RefList<T extends Branch | Tag> {
+  refs: T[]
+  truncated: boolean
+}
+
 /** CiRun の状態。プラットフォームごとの状態をこの6つに写す(写しはアダプタの中に置く)。 */
 export type CiRunStatus =
   | "waiting"

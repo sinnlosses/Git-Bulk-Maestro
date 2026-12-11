@@ -198,3 +198,47 @@ export async function buildDiffReport(
  * 種データから数えた値で、差分あり・差分なし・比較できない(タグが無い、または semver のタグが無い)。
  */
 export const DIFF_DEFAULT_COUNTS = ["9", "1", "2"] as const
+
+export function searchResultRegion(page: Page): Locator {
+  return page.getByRole("region", { name: "検索結果" })
+}
+
+export type SearchOptions = {
+  /** 既定は部分一致。 */
+  mode?: "regex"
+  type?: "ブランチ" | "タグ"
+}
+
+/** 検索語と条件を入れて「検索」を押す。結果を待たない(誤りの確認でも使うため)。 */
+export async function submitSearch(
+  page: Page,
+  query: string,
+  options: SearchOptions = {},
+): Promise<void> {
+  if (options.mode !== undefined) {
+    await page
+      .getByRole("radiogroup", { name: "照合方法" })
+      .getByRole("radio", { name: /正規表現/ })
+      .check()
+  }
+  if (options.type !== undefined) {
+    await page
+      .getByRole("radiogroup", { name: "種別" })
+      .getByRole("radio", { name: options.type, exact: true })
+      .check()
+  }
+  await page.getByLabel("検索語").fill(query)
+  await page.getByRole("button", { name: "検索", exact: true }).click()
+}
+
+/** 検索して、結果の表が出るのを待つ。結果が出ている状態で呼ばない。 */
+export async function searchRefs(
+  page: Page,
+  query: string,
+  options: SearchOptions = {},
+): Promise<void> {
+  await submitSearch(page, query, options)
+  await expect(
+    searchResultRegion(page).getByRole("columnheader", { name: "リポジトリ" }),
+  ).toBeVisible()
+}

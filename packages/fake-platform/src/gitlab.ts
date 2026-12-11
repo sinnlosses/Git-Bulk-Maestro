@@ -400,6 +400,21 @@ function compare(request: FakeRequest, repository: Repository): FakeResponse {
   }
 }
 
+// 並びは名前の昇順。
+function listBranches(request: FakeRequest, repository: Repository) {
+  const branches = [...repository.branches.entries()].flatMap(([name, sha]) => {
+    const commit = repository.commits.get(sha)
+    return commit === undefined ? [] : [{ name, commit }]
+  })
+  branches.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+  return paginate(
+    request,
+    branches.map(({ name, commit }) =>
+      branchJson(request, repository, name, commit),
+    ),
+  )
+}
+
 function showBranch(
   request: FakeRequest,
   repository: Repository,
@@ -631,6 +646,9 @@ function handleProject(
   const [first, second, ...tail] = rest
   const { method } = request
 
+  if (method === "GET" && first === undefined) {
+    return { status: 200, body: projectJson(request, state, repository) }
+  }
   if (method === "PUT" && first === undefined) {
     return editProject(request, state, repository)
   }
@@ -656,6 +674,9 @@ function handleProject(
   }
   if (method === "GET" && second === "compare" && tail.length === 0) {
     return compare(request, repository)
+  }
+  if (method === "GET" && second === "branches" && tail.length === 0) {
+    return listBranches(request, repository)
   }
   if (method === "GET" && second === "branches" && tail.length > 0) {
     return showBranch(request, repository, tail.join("/"))

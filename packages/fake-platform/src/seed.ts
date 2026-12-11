@@ -83,6 +83,16 @@ function history(count: number): string[] {
   )
 }
 
+/** `bulk/001` 形の名前のブランチ `count` 件。すべて履歴の1件目を指す。 */
+function bulkBranches(count: number): Record<string, number> {
+  return Object.fromEntries(
+    Array.from({ length: count }, (_, index) => [
+      `bulk/${String(index + 1).padStart(3, "0")}`,
+      1,
+    ]),
+  )
+}
+
 function openChangeRequests(count: number): ChangeRequestSeed[] {
   return Array.from({ length: count }, (_, index) => ({
     title: `Improvement ${index + 1}`,
@@ -198,7 +208,7 @@ export const DEFAULT_SEED: PlatformSeed = {
           name: "admin-portal",
           defaultBranch: "main",
           history: history(6),
-          branches: { "release/2026-07": 5 },
+          branches: { "release/2026-07": 5, ...bulkBranches(101) },
           aheadBranches: {
             "release/2026-08": ["Prepare release 2026-08", "Fix release notes"],
           },

@@ -7,6 +7,7 @@ import {
   PlayIcon,
   PlugIcon,
   ReplaceIcon,
+  SearchIcon,
   TagIcon,
 } from "lucide-react"
 import type { NavGroup, NavItem } from "../types/navigation"
@@ -63,6 +64,12 @@ export const NAV_GROUPS: NavGroup[] = [
         label: "差分レポート",
         href: "/diff",
         icon: GitCompareIcon,
+      },
+      {
+        key: "search",
+        label: "ブランチ・タグ検索",
+        href: "/search",
+        icon: SearchIcon,
       },
     ],
   },

@@ -28,6 +28,8 @@ type Target = {
   ciReleaseTargets: number
   /** 差分レポートの比較のページの URL に含まれる文字列。 */
   compareLinkPath: string
+  /** ref のページの URL に含まれる文字列(この後に ref の名前が続く)。 */
+  refLinkPath: string
 }
 
 export const TARGETS: Record<PlatformKind, Target> = {
@@ -46,6 +48,7 @@ export const TARGETS: Record<PlatformKind, Target> = {
     ciTargets: 6,
     ciReleaseTargets: 1,
     compareLinkPath: "/compare/",
+    refLinkPath: "/tree/",
   },
   gitlab: {
     platformRadio: /^GitLab/,
@@ -62,6 +65,7 @@ export const TARGETS: Record<PlatformKind, Target> = {
     ciTargets: 12,
     ciReleaseTargets: 3,
     compareLinkPath: "/-/compare/",
+    refLinkPath: "/-/tree/",
   },
 }
 

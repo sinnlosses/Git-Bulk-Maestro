@@ -223,6 +223,13 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 - **差分レポートでは相対の指定を持つ**: `@default`(デフォルトブランチ)・`@latest-tag`
   (最新タグ)・`@previous-tag`(その1つ前)は、リポジトリごとに実際の名前へ解決する
   (`docs/requirements.md`「差分レポート」)。
+- **ref の検索**: 名前でブランチとタグを横断して探す読み取り操作(`docs/requirements.md`
+  「ブランチ・タグ検索」)。種別は `RefSearchType`(`branch`・`tag`・`all`)、照合方法は
+  `RefSearchMode`(`partial`・`regex`)。照合器は `createRefMatcher()`(不正な式と空の検索語は
+  `invalid` で返す)、1リポジトリぶんの結果は `RefSearchRow`(一致した ref は `RefMatch`、
+  上限に達したかは `truncated`)を `computeRefSearchRow()` で組み立てる。所在は
+  `packages/core/src/domain/refSearch.ts`。取得の上限は `REF_LIST_LIMIT`(種別ごと・1リポジトリ
+  あたり 1,000 件)。
 - **使わない語**: 参照、リファレンス、リビジョン
 
 ## プラットフォームで呼び名が違うもの

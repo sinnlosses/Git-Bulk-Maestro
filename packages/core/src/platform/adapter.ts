@@ -6,6 +6,7 @@ import type {
   CiRunStart,
   Comparison,
   Namespace,
+  RefList,
   RepositoryRef,
   RepositorySummary,
   Tag,
@@ -108,6 +109,16 @@ export interface PlatformAdapter {
     repository: RepositoryRef,
     name: string,
   ) => Promise<Branch | undefined>
+  /**
+   * ブランチの一覧を最大 1,000 件取得する。超えたら `truncated` を真にして 1,000 件に切る。
+   * 各ブランチのページのリンクはアダプタの中で導出する。
+   */
+  listBranches: (repository: RepositoryRef) => Promise<RefList<Branch>>
+  /**
+   * 検索用のタグの一覧を最大 1,000 件取得する。超えたら `truncated` を真にして 1,000 件に切る。
+   * `listTags`(先頭の100件。タグ作成の採番用)とは別の取得で、リンクはアダプタの中で導出する。
+   */
+  listAllTags: (repository: RepositoryRef) => Promise<RefList<Tag>>
   /**
    * `source`(ブランチ名)の最新コミットから `name` のブランチを作る。元ブランチが無い
    * リポジトリでは作成を実行しない(失敗として返る)。

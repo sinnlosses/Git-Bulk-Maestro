@@ -337,6 +337,123 @@ describe("契約: 読み取り", () => {
   })
 })
 
+// ref のリンクはプラットフォームごとに形が違うので、ref のページを指す(`/tree/` を含む)かだけを比べる。
+function neutralRefs(refs: readonly (Branch | Tag)[]) {
+  return refs.map((item) => ({
+    name: item.name,
+    commitSha: item.commitSha,
+    linksToRef: item.webUrl?.includes("/tree/") === true,
+  }))
+}
+
+/** 既定ブランチ `main` のほかに、ブランチ `extraBranches` 件とタグ `tags` 件を持つリポジトリを足す。 */
+async function addRefRepository(
+  name: string,
+  extraBranches: number,
+  tags: number,
+): Promise<void> {
+  const numbered = (count: number, prefix: string) =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, index) => [`${prefix}${index}`, 1]),
+    )
+  const response = await fetch(`${platform.url}/_control/repositories`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      namespace: "acme-platform",
+      repository: {
+        name,
+        defaultBranch: "main",
+        history: ["Initial commit"],
+        branches: numbered(extraBranches, "b/"),
+        tags: numbered(tags, "t"),
+      },
+    }),
+  })
+  expect(response.status).toBe(201)
+}
+
+describe("契約: ブランチとタグの一覧", () => {
+  it("ページをまたいで全件を重複なく取得し、ref のリンクを導出する", async () => {
+    const result = sameOnAll(
+      await runOnEach(async (adapter) => {
+        const branches = await adapter.listBranches(ref("admin-portal"))
+        const tags = await adapter.listAllTags(ref("admin-portal"))
+        return {
+          branches: {
+            ...branches,
+            refs: neutralRefs(branches.refs).sort((a, b) =>
+              a.name.localeCompare(b.name),
+            ),
+          },
+          tags: { ...tags, refs: neutralRefs(tags.refs) },
+        }
+      }),
+    )
+
+    const names = result.branches.refs.map((item) => item.name)
+    expect(new Set(names).size).toBe(names.length)
+    expect(names.length).toBeGreaterThan(100)
+    expect(names).toEqual(
+      expect.arrayContaining(["main", "release/2026-07", "bulk/001"]),
+    )
+    expect(result.branches.truncated).toBe(false)
+    expect(result.tags.refs.map((item) => item.name)).toEqual(["v1.4.0"])
+    expect(result.branches.refs.every((item) => item.linksToRef)).toBe(true)
+    expect(result.tags.refs.every((item) => item.linksToRef)).toBe(true)
+  })
+
+  it("上限(1,000件)ちょうどは truncated が偽、1件超えると真で1,000件に切る", async () => {
+    const limits = sameOnAll(
+      await runOnEach(async (adapter) => {
+        // 既定ブランチ `main` の分があるので、追加のブランチは上限より1件少なく数える。
+        await addRefRepository("limit-exact", 999, 1000)
+        await addRefRepository("limit-over", 1000, 1001)
+        const summarize = (list: { refs: unknown[]; truncated: boolean }) => ({
+          count: list.refs.length,
+          truncated: list.truncated,
+        })
+        return {
+          exactBranches: summarize(
+            await adapter.listBranches(ref("limit-exact")),
+          ),
+          exactTags: summarize(await adapter.listAllTags(ref("limit-exact"))),
+          overBranches: summarize(
+            await adapter.listBranches(ref("limit-over")),
+          ),
+          overTags: summarize(await adapter.listAllTags(ref("limit-over"))),
+        }
+      }),
+    )
+
+    expect(limits).toEqual({
+      exactBranches: { count: 1000, truncated: false },
+      exactTags: { count: 1000, truncated: false },
+      overBranches: { count: 1000, truncated: true },
+      overTags: { count: 1000, truncated: true },
+    })
+  })
+
+  // 既存の挙動の固定。GitHub は先頭の1ページ(100件)だけを取る。GitLab は Gitbeaker が既定で
+  // 全ページを辿るので150件すべてが返る。どちらも `webUrl` は持たない。
+  it("listTags(採番用)の取得件数とリンクが、これまでのまま", async () => {
+    const results = await runOnEach(async (adapter) => {
+      await addRefRepository("many-tags", 0, 150)
+      const tags = await adapter.listTags(ref("many-tags"))
+      return {
+        count: tags.length,
+        hasWebUrl: tags.some((tag) => tag.webUrl !== undefined),
+      }
+    })
+    expect(
+      Object.fromEntries(results.map(({ kind, value }) => [kind, value])),
+    ).toEqual({
+      github: { count: 100, hasWebUrl: false },
+      gitlab: { count: 150, hasWebUrl: false },
+    })
+  })
+})
+
 describe("契約: 書き込み", () => {
   it("createTag と createBranch が、対象ブランチの最新コミットにタグとブランチを作る", async () => {
     const created = sameOnAll(

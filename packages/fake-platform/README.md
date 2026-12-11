@@ -70,7 +70,7 @@ GBM_PLATFORM=github GBM_HOST=http://127.0.0.1:4010/github GBM_TOKEN=gbm-fake-tok
 | `payment-gateway`     | `main`       | `v3.0.0`                           | あり                   | 5              | 書き込み(タグ・ブランチ・変更リクエストの作成とデフォルトブランチの変更と CI の開始)が権限の不足で失敗する。ブランチ `release/2026-08` が `main` より先にある |
 | `inventory-api`       | `main`       | 無い                               | -                      | 0              | タグが1つも無い                                          |
 | `report-batch`        | `main`       | `nightly-20260601`・`stable`       | あり                   | 1              | semver として解釈できないタグしか無い                    |
-| `admin-portal`        | `main`       | `v1.4.0`                           | あり                   | 0              | ブランチ `release/2026-07` が既にある(`main` に取り込み済みで差分がない)。ブランチ `release/2026-08` は `main` より先にあり、変更リクエストはまだ無い |
+| `admin-portal`        | `main`       | `v1.4.0`                           | あり                   | 0              | ブランチ `release/2026-07` が既にある(`main` に取り込み済みで差分がない)。ブランチ `release/2026-08` は `main` より先にあり、変更リクエストはまだ無い。`bulk/001`〜`bulk/101` の101件のブランチも持ち、ブランチが100件を超える(ページをまたぐ取得の確かめ用) |
 | `mobile-bff`          | `develop`    | `v0.8.0`                           | あり                   | 4              | 既定ブランチが `develop` で、`main` も持つ(`develop` より遅れている)。下書き1件 |
 | `legacy-importer`     | `master`     | `v1.0.0`                           | あり                   | 0              | 既定ブランチが `master` で、`main` を持たない            |
 | `feature-flags`       | `main`       | `v1.0.0`・`v1.1.0-rc.1`            | あり                   | 2              | 最新のタグがプレリリース                                 |

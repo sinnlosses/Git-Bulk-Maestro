@@ -101,6 +101,21 @@ export {
   isTagCreationTarget,
 } from "./domain/precheck"
 export type {
+  RefMatch,
+  RefMatcherResult,
+  RefSearchMode,
+  RefSearchRow,
+  RefSearchType,
+  RefSearchTypeParseResult,
+} from "./domain/refSearch"
+export {
+  computeRefSearchRow,
+  createRefMatcher,
+  describeRefSearchStatus,
+  isRefSearchMatched,
+  parseRefSearchType,
+} from "./domain/refSearch"
+export type {
   Branch,
   ChangeRequest,
   CiInput,
@@ -112,11 +127,12 @@ export type {
   CreateTagRequest,
   DefaultBranchChange,
   Namespace,
+  RefList,
   RepositoryRef,
   RepositorySummary,
   Tag,
 } from "./domain/types"
-export { repositoryPath } from "./domain/types"
+export { REF_LIST_LIMIT, repositoryPath } from "./domain/types"
 export type {
   WriteAdapter,
   WriteArtifact,
@@ -153,6 +169,7 @@ export {
 export { compareGithubRefs } from "./github/compare"
 export { verifyGithubConnection } from "./github/connection"
 export { listGithubNamespaces } from "./github/namespaces"
+export { listAllGithubTags, listGithubBranches } from "./github/refs"
 export { listGithubRepositories } from "./github/repositories"
 export { setGithubDefaultBranch } from "./github/repositorySettings"
 export {
@@ -176,6 +193,7 @@ export {
 export { compareGitlabRefs } from "./gitlab/compare"
 export { verifyGitlabConnection } from "./gitlab/connection"
 export { listGitlabNamespaces } from "./gitlab/namespaces"
+export { listAllGitlabTags, listGitlabBranches } from "./gitlab/refs"
 export { listGitlabRepositories } from "./gitlab/repositories"
 export { setGitlabDefaultBranch } from "./gitlab/repositorySettings"
 export {

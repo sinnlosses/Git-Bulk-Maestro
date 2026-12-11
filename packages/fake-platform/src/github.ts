@@ -447,6 +447,22 @@ function compare(
   }
 }
 
+// short-branch。並びは名前の昇順。
+function listBranches(request: FakeRequest, repository: Repository) {
+  const urls = repositoryUrls(request, repository)
+  const branches = [...repository.branches.entries()].sort(([a], [b]) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  )
+  return paginate(
+    request,
+    branches.map(([name, sha]) => ({
+      name,
+      commit: { sha, url: `${urls.api}/commits/${sha}` },
+      protected: false,
+    })),
+  )
+}
+
 // branch-with-protection
 function getBranch(
   request: FakeRequest,
@@ -720,6 +736,13 @@ function handleRepository(
   }
   if (request.method === "GET" && resource === "compare" && tail.length > 0) {
     return compare(request, repository, tail.join("/"))
+  }
+  if (
+    request.method === "GET" &&
+    resource === "branches" &&
+    tail.length === 0
+  ) {
+    return listBranches(request, repository)
   }
   if (request.method === "GET" && resource === "branches" && tail.length > 0) {
     return getBranch(request, repository, tail.join("/"))

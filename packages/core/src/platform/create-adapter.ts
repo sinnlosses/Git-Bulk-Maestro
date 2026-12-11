@@ -12,6 +12,7 @@ import {
 import { compareGithubRefs } from "../github/compare"
 import { verifyGithubConnection } from "../github/connection"
 import { listGithubNamespaces } from "../github/namespaces"
+import { listAllGithubTags, listGithubBranches } from "../github/refs"
 import { listGithubRepositories } from "../github/repositories"
 import { setGithubDefaultBranch } from "../github/repositorySettings"
 import {
@@ -33,6 +34,7 @@ import {
 import { compareGitlabRefs } from "../gitlab/compare"
 import { verifyGitlabConnection } from "../gitlab/connection"
 import { listGitlabNamespaces } from "../gitlab/namespaces"
+import { listAllGitlabTags, listGitlabBranches } from "../gitlab/refs"
 import { listGitlabRepositories } from "../gitlab/repositories"
 import { setGitlabDefaultBranch } from "../gitlab/repositorySettings"
 import {
@@ -60,6 +62,8 @@ export function createPlatformAdapter(
   | "hasCommitsSince"
   | "createTag"
   | "findBranch"
+  | "listBranches"
+  | "listAllTags"
   | "createBranch"
   | "createChangeRequest"
   | "findOpenChangeRequest"
@@ -86,6 +90,9 @@ export function createPlatformAdapter(
           createGithubTag(connection, repository, name, ref),
         findBranch: (repository, name) =>
           findGithubBranch(connection, repository, name),
+        listBranches: (repository) =>
+          listGithubBranches(connection, repository),
+        listAllTags: (repository) => listAllGithubTags(connection, repository),
         createBranch: (repository, name, source) =>
           createGithubBranch(connection, repository, name, source),
         createChangeRequest: (repository, request) =>
@@ -118,6 +125,9 @@ export function createPlatformAdapter(
           createGitlabTag(connection, repository, name, ref),
         findBranch: (repository, name) =>
           findGitlabBranch(connection, repository, name),
+        listBranches: (repository) =>
+          listGitlabBranches(connection, repository),
+        listAllTags: (repository) => listAllGitlabTags(connection, repository),
         createBranch: (repository, name, source) =>
           createGitlabBranch(connection, repository, name, source),
         createChangeRequest: (repository, request) =>
