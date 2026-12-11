@@ -18,6 +18,7 @@ export async function forEachConcurrently<T>(
     }
   }
 
-  const workerCount = Math.min(Math.max(1, concurrency), items.length)
+  const limit = Number.isNaN(concurrency) ? 1 : Math.max(1, concurrency)
+  const workerCount = Math.min(limit, items.length)
   await Promise.all(Array.from({ length: workerCount }, () => worker()))
 }

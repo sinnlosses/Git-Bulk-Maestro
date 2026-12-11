@@ -80,7 +80,12 @@ function makeAdapter(options: AdapterOptions = {}): RepoListAdapter {
 }
 
 function params(overrides: Partial<RepoListParams> = {}): RepoListParams {
-  return { namespacePath: "acme", json: false, ...overrides }
+  return {
+    namespacePath: "acme",
+    reposOption: undefined,
+    json: false,
+    ...overrides,
+  }
 }
 
 let logSpy: ReturnType<typeof vi.spyOn>
@@ -196,6 +201,56 @@ describe("runRepoList の表", () => {
     expect(rowOf("broken")).toContain("取得失敗: 一覧の取得に失敗")
     expect(adapter.listTags).toHaveBeenCalledTimes(1)
     expect(printed()).toContain("成功: 1 件 / 失敗: 1 件")
+  })
+
+  it("--repos で絞り込み、無い名前を警告し、追加の取得も件数も絞ったあとの行で決める", async () => {
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined)
+    const adapter = makeAdapter({
+      names: ["widgets", "gadgets"],
+      rejected: ["broken"],
+    })
+
+    const code = await runRepoList(
+      adapter,
+      "github",
+      params({ reposOption: "widgets,nothing" }),
+    )
+
+    expect(code).toBe(0)
+    expect(printed()).toContain("acme/widgets")
+    expect(printed()).not.toContain("gadgets")
+    expect(printed()).not.toContain("broken")
+    expect(printed()).toContain("成功: 1 件 / 失敗: 0 件")
+    expect(adapter.listTags).toHaveBeenCalledTimes(1)
+    expect(errorSpy).toHaveBeenCalledWith(
+      "--repos に指定した次の名前は Namespace 内に見つかりません: nothing",
+    )
+  })
+
+  it("--repos の結果が 0 件なら「対象リポジトリがありません。」を出し、--json は行が空", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined)
+
+    const code = await runRepoList(
+      makeAdapter(),
+      "github",
+      params({ reposOption: "nothing" }),
+    )
+    expect(code).toBe(0)
+    expect(printed()).toContain("対象リポジトリがありません。")
+
+    logSpy.mockClear()
+    await runRepoList(
+      makeAdapter(),
+      "github",
+      params({ reposOption: "nothing", json: true }),
+    )
+    expect(lastLoggedJson()).toMatchObject({
+      succeeded: 0,
+      failed: 0,
+      repositories: [],
+    })
   })
 
   it("GitLab では列の見出しがプラットフォームの語になる", async () => {

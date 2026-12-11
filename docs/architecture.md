@@ -269,7 +269,9 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
    `BulkWriteDefinition`(プレビューの1行・対象の判定・1件の実行・表の列・`--json` の形)だけを書いて
    `runBulkWrite()` に渡す。action は `commandAction()` で包む。`commands/index.ts` の
    `registrars` に登録関数を足す。リポジトリのデフォルトブランチが要る操作は、`previewRow` の
-   第3引数で受ける(`RepositoryRef` は持たない)
+   第3引数で受ける(`RepositoryRef` は持たない)。空の値と `--concurrency` の検証は
+   `createProgram()`(`packages/cli/src/program.ts`)の `preAction` フックが全コマンドに掛けるので、
+   コマンドのファイルには書かない
    - 漏れたとき: `BulkWriteDefinition` の欄が欠けると型エラー(TS2741)。action が終了コードを
      返さないと `commandAction()` の呼び出しが型エラー。`registrars` への登録漏れと、ファイル名と
      コマンド名の不一致は `commands/index.test.ts` が失敗する
@@ -340,7 +342,8 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
    `selectTargetRepositories()`(`packages/cli/src/repositories.ts`)で決め、リポジトリごとの読み取りは
    `runBulk()` で行い、終了コードは `exitCodeForFailures()`(`packages/cli/src/exitCode.ts`)で
    取得の失敗の件数から決める。入力の誤り(不正な正規表現など)は `UsageError` を投げて
-   終了コード 1 にする。`registrars` に登録関数を足す
+   終了コード 1 にする。空の値と `--concurrency` の検証は `createProgram()` の `preAction` フックが
+   全コマンドに掛けるので、コマンドのファイルには書かない。`registrars` に登録関数を足す
    - 漏れたとき: action が終了コードを返さないと型エラー。登録漏れは `commands/index.test.ts` が失敗する
 5. **Web の画面**: ページのフックで `useBulkRead()`(`features/bulkRead`)を呼び、`start()` に
    入力の控えと1行の計算を渡す。古い応答の無視と、接続・Namespace の変更での破棄は `useBulkRead()` が

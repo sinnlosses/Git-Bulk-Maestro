@@ -56,6 +56,10 @@ describe("createRefMatcher", () => {
   it("不正な正規表現と空の検索語は例外にせず invalid を返す", () => {
     expect(createRefMatcher("(", "regex").status).toBe("invalid")
     expect(createRefMatcher("", "partial").status).toBe("invalid")
+    expect(createRefMatcher("   ", "partial").status).toBe("invalid")
+    expect(createRefMatcher("   ", "regex").status).toBe("invalid")
+    expect(matcherOf(" a", "partial")("x a")).toBe(true)
+    expect(matcherOf(" a", "partial")("xa")).toBe(false)
     expect(createRefMatcher("(", "partial").status).toBe("valid")
   })
 })

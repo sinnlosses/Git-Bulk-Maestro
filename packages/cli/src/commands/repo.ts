@@ -19,6 +19,7 @@ import { latestText } from "../ciText"
 import { loadConnection } from "../connection"
 import { commandAction, type ExitCode, exitCodeForFailures } from "../exitCode"
 import { resolveNamespace } from "../namespace"
+import { filterByRepos } from "../repositories"
 import { printTable } from "../table"
 
 /** 一覧の行ごとの、追加の取得の結果。一覧の取得に失敗した行は持たない。 */
@@ -171,6 +172,7 @@ export default function registerRepoCommands(program: Command): void {
           connection.endpoint.kind,
           {
             namespacePath: bulkGlobalOptionsOf(program).namespacePath,
+            reposOption: bulkGlobalOptionsOf(program).reposOption,
             json: options.json,
           },
         )
@@ -178,8 +180,29 @@ export default function registerRepoCommands(program: Command): void {
     )
 }
 
+/** `--repos` に挙げたリポジトリの行だけを残し、件数も絞ったあとの行で数え直す。 */
+function narrowReport(
+  report: BulkReport<RepositorySummary>,
+  reposOption: string | undefined,
+): BulkReport<RepositorySummary> {
+  const kept = new Set(
+    filterByRepos(
+      report.outcomes.map((outcome) => outcome.repository),
+      reposOption,
+    ),
+  )
+  const outcomes = report.outcomes.filter((outcome) =>
+    kept.has(outcome.repository),
+  )
+  const failed = outcomes.filter(
+    (outcome) => outcome.status === "rejected",
+  ).length
+  return { outcomes, succeeded: outcomes.length - failed, failed }
+}
+
 export interface RepoListParams {
   namespacePath: string | undefined
+  reposOption: string | undefined
   json: boolean
 }
 
@@ -201,7 +224,10 @@ export async function runRepoList(
   )
 
   if (!params.json) console.log("取得中...")
-  const report = await adapter.listRepositories(namespace)
+  const report = narrowReport(
+    await adapter.listRepositories(namespace),
+    params.reposOption,
+  )
 
   const extras = new Map<string, RepositoryExtras>()
   await loadAllRepositoryExtras(
@@ -215,6 +241,8 @@ export async function runRepoList(
   const totals = totalsOf(report, extras)
   if (params.json) {
     console.log(JSON.stringify(toJson(namespace, report, extras, totals)))
+  } else if (report.outcomes.length === 0) {
+    console.log("対象リポジトリがありません。")
   } else {
     printHumanReadable(kind, report, extras, totals)
   }

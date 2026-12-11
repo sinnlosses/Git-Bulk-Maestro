@@ -22,6 +22,16 @@ describe("forEachConcurrently", () => {
     ])
   })
 
+  it("同時実行数が NaN でも全件を処理する", async () => {
+    const seen: number[] = []
+
+    await forEachConcurrently(numbers(4), Number.NaN, async (item) => {
+      seen.push(item)
+    })
+
+    expect(seen.sort()).toEqual([0, 1, 2, 3])
+  })
+
   it("同時実行数を超えない", async () => {
     let running = 0
     let peak = 0

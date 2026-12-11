@@ -39,7 +39,7 @@ export function createRefMatcher(
   text: string,
   mode: RefSearchMode,
 ): RefMatcherResult {
-  if (text === "") {
+  if (text.trim() === "") {
     return { status: "invalid", message: "検索語を入力してください" }
   }
   switch (mode) {

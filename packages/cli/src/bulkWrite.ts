@@ -12,6 +12,7 @@ import {
 } from "@git-bulk-maestro/core"
 import type { Command } from "commander"
 import { type ExitCode, exitCodeForFailures } from "./exitCode"
+import { parseConcurrency } from "./optionValues"
 import { selectTargetRepositories } from "./repositories"
 import { printTable } from "./table"
 
@@ -32,9 +33,9 @@ export function bulkGlobalOptionsOf(program: Command): BulkGlobalOptions {
     reposOption: typeof options.repos === "string" ? options.repos : undefined,
     dryRun: options.dryRun === true,
     concurrency:
-      typeof options.concurrency === "number"
-        ? options.concurrency
-        : DEFAULT_CONCURRENCY,
+      (typeof options.concurrency === "string"
+        ? parseConcurrency(options.concurrency)
+        : undefined) ?? DEFAULT_CONCURRENCY,
   }
 }
 
@@ -224,6 +225,10 @@ export async function runBulkWrite<Row, Artifact>(
     printPreview(definition, previewReport)
     if (resultReport === undefined) return
     console.log()
+    if (resultReport.outcomes.length === 0) {
+      console.log("実行の対象がありません。")
+      return
+    }
     printResult(definition, resultReport)
   }
 

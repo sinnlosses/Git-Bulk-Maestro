@@ -149,6 +149,23 @@ describe("runBulkWrite", () => {
     expect(code).toBe(0)
   })
 
+  it("本実行で実行の対象が 0 件なら、空の結果の表と件数の代わりに「実行の対象がありません。」を出す", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
+
+    const code = await exitCodeOf(() =>
+      runBulkWrite(adapter(), params(), {
+        ...definition(),
+        isTarget: () => false,
+      }),
+    )
+
+    const output = logSpy.mock.calls.map((args) => String(args[0]))
+    expect(code).toBe(0)
+    expect(output).toContain("実行の対象がありません。")
+    expect(output.some((line) => line.startsWith("成功:"))).toBe(false)
+    expect(output.some((line) => line.includes("結果"))).toBe(false)
+  })
+
   it("--repos の未知の名前は警告して続行し、終了コードは他の行の結果に従う", async () => {
     const code = await exitCodeOf(() =>
       runBulkWrite(adapter(), params({ reposOption: "a,ghost" }), definition()),
