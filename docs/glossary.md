@@ -108,7 +108,7 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 
 ### 選択
 
-- **英語識別子**: `RepositorySelection`(予定。使うタスクで定義する)
+- **英語識別子**: `RepositorySelection`(Web の `features/repositorySelection`。選択したリポジトリと、確認済みのリポジトリを持つ)
 - **定義**: 選択中の Namespace のリポジトリのうち、一括操作の対象として選んだ部分。
   すべての一括操作の画面に適用される。
 - **Namespace ごとにブラウザに記憶する**: 名前を付けて保存する機能ではない(下の

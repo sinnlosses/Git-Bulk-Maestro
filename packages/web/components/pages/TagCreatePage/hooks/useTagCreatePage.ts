@@ -17,6 +17,7 @@ import {
 import { useCallback, useEffect, useState } from "react"
 import type {
   BulkReadResult,
+  BulkReadSelection,
   BulkReadState,
 } from "../../../../features/bulkRead"
 import { useConnection } from "../../../../features/connection"
@@ -118,6 +119,8 @@ export type TagCreatePageState =
       canBuildPreview: boolean
       buildPreview: () => void
       preview: TagPreviewState
+      /** 対象リポジトリの選択。プレビューを作れるかと、作ったあとの変更。 */
+      selection: BulkReadSelection
       /** プレビューの判定(`isTagCreationTarget()`)で対象になった件数。 */
       targetCount: number
       canExecute: boolean
@@ -273,6 +276,7 @@ export function useTagCreatePage(): TagCreatePageState {
 
   const canBuildPreview =
     preview.status !== "loading" &&
+    operation.selection.blockedReason === undefined &&
     ref.trim().length > 0 &&
     (mode === "individual" || pattern.trim().length > 0)
 
@@ -296,6 +300,7 @@ export function useTagCreatePage(): TagCreatePageState {
     canBuildPreview,
     buildPreview,
     preview,
+    selection: operation.selection,
     targetCount: operation.targetCount,
     canExecute,
     execute: operation.execute,

@@ -8,6 +8,8 @@ import type { RowRunStatus } from "../../../features/execution"
  * - `warning`: 対象だが、実行すると失敗する見込みがある(対象ブランチが見つからない、など)
  * - `excluded`: 対象外。理由は既定で淡く、`severity` が `error` なら赤くする
  * - `failed`: 事前チェックの情報そのものが取れなかった
+ * - `outside`: 選択していないリポジトリ
+ * - `unread`: プレビューを作った後に選択に加えて、まだ事前チェックしていない
  * - `pending`: 実行の結果待ち(待機中と実行中をまとめたもの)
  * - `succeeded` / `run-failed`: 実行の結果
  */
@@ -19,6 +21,8 @@ export type RowStatusTone =
   | "pending"
   | "succeeded"
   | "run-failed"
+  | "outside"
+  | "unread"
 
 export interface RowStatusProps {
   tone: RowStatusTone
@@ -38,6 +42,8 @@ const LABEL: Readonly<Record<RowStatusTone, string>> = {
   pending: "処理中",
   succeeded: "作成済み",
   "run-failed": "失敗",
+  outside: "選択外",
+  unread: "未取得",
 }
 
 const PILL: Readonly<Record<RowStatusTone, string>> = {
@@ -48,6 +54,8 @@ const PILL: Readonly<Record<RowStatusTone, string>> = {
   pending: "bg-primary/12 text-foreground",
   succeeded: "bg-success/12 text-success",
   "run-failed": "bg-destructive/12 text-destructive",
+  outside: "border text-muted-foreground",
+  unread: "border text-muted-foreground",
 }
 
 const DOT: Readonly<Record<RowStatusTone, string>> = {
@@ -58,6 +66,8 @@ const DOT: Readonly<Record<RowStatusTone, string>> = {
   pending: "bg-primary animate-pulse motion-reduce:animate-none",
   succeeded: "bg-success",
   "run-failed": "bg-destructive",
+  outside: "border border-muted-foreground bg-transparent",
+  unread: "border border-muted-foreground bg-transparent",
 }
 
 const WRAPPED_REASON: ReadonlySet<RowStatusTone> = new Set([

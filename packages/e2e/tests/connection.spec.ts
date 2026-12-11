@@ -1,5 +1,5 @@
 import { expect, test } from "../src/fixtures"
-import { connectThroughScreen } from "../src/steps"
+import { connectThroughScreen, selectionPill } from "../src/steps"
 import { TARGETS } from "../src/targets"
 
 test("接続設定の画面から接続テストに成功し、保存できる", async ({
@@ -14,9 +14,7 @@ test("接続設定の画面から接続テストに成功し、保存できる",
   await expect(alert).toContainText("demo-user")
   await expect(alert).toContainText(TARGETS[target].scopes)
   await expect(alert).toContainText("2027-12-31T00:00:00.000Z")
-  await expect(
-    page.getByRole("combobox", { name: TARGETS[target].namespaceLabel }),
-  ).toBeVisible()
+  await expect(selectionPill(page)).toBeVisible()
 })
 
 test("保存した接続が、再読み込みの後も接続設定のフォームに表示される", async ({

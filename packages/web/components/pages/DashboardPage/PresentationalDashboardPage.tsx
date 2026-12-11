@@ -1,5 +1,6 @@
 import {
   type BulkOutcome,
+  type BulkReport,
   changeRequestLabel,
   type RepositorySummary,
   repositoryPath,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react"
 import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import {
   Empty,
   EmptyContent,
@@ -31,11 +33,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
+import { NewBadge } from "../../layouts/NewBadge"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
 import { RepositoryName } from "../../layouts/RepositoryName"
-import type { DashboardPageState } from "./hooks/useDashboardPage"
+import type {
+  DashboardPageState,
+  DashboardSelection,
+} from "./hooks/useDashboardPage"
 
 export interface PresentationalDashboardPageProps {
   state: DashboardPageState
@@ -48,21 +55,37 @@ type ListState = Exclude<
 
 function RepositoryRow({
   outcome,
+  selection,
 }: {
   outcome: BulkOutcome<RepositorySummary>
+  selection: DashboardSelection
 }) {
   const path = repositoryPath(outcome.repository)
+  const selected = selection.selectedPaths.has(path)
 
   return (
-    <TableRow>
-      <TableCell className="pl-4">
+    <TableRow
+      className={cn(!selected && "text-muted-foreground")}
+      data-selected={selected}
+    >
+      <TableCell className="w-10 pl-4">
+        <Checkbox
+          checked={selected}
+          onCheckedChange={() => selection.onToggle(path)}
+          aria-label={`${path} を選択`}
+        />
+      </TableCell>
+      <TableCell>
         <span className="flex items-center gap-2.5">
           <FolderGit2Icon
             className="size-4 flex-none text-muted-foreground max-sm:hidden"
             aria-hidden="true"
           />
           <span className="flex min-w-0 flex-col gap-0.5">
-            <RepositoryName path={path} />
+            <span className="flex items-center gap-2">
+              <RepositoryName path={path} />
+              {selection.newPaths.has(path) && <NewBadge />}
+            </span>
             {outcome.status === "fulfilled" && (
               <span className="font-mono text-xs text-muted-foreground sm:hidden">
                 {outcome.value.defaultBranch}
@@ -109,24 +132,101 @@ function RepositoryRow({
   )
 }
 
+function SelectionToolbar({
+  report,
+  selection,
+}: {
+  report: BulkReport<RepositorySummary>
+  selection: DashboardSelection
+}) {
+  const total = report.outcomes.length
+  const added = report.outcomes
+    .map((outcome) => outcome.repository)
+    .filter((repository) => selection.newPaths.has(repositoryPath(repository)))
+    .map((repository) => repository.name)
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3 text-sm">
+      <ToggleGroup
+        type="single"
+        variant="outline"
+        size="sm"
+        value={selection.onlySelected ? "selected" : "all"}
+        onValueChange={(value) => {
+          if (value !== "") selection.onChangeOnlySelected(value === "selected")
+        }}
+        aria-label="表示するリポジトリ"
+      >
+        <ToggleGroupItem value="selected" className="tabular-nums">
+          選択中 {selection.selectedPaths.size}
+        </ToggleGroupItem>
+        <ToggleGroupItem value="all" className="tabular-nums">
+          すべて {total}
+        </ToggleGroupItem>
+      </ToggleGroup>
+      {added.length > 0 && (
+        <span className="min-w-0 flex-1 text-xs text-muted-foreground">
+          {added.join("・")} は前回の選択以降に増えたため、選択していません
+        </span>
+      )}
+      <span className="ml-auto flex items-center gap-1">
+        <Button variant="ghost" size="xs" onClick={selection.onSelectAll}>
+          すべて選択
+        </Button>
+        <Button variant="ghost" size="xs" onClick={selection.onDeselectAll}>
+          すべて解除
+        </Button>
+      </span>
+    </div>
+  )
+}
+
 function TableFrame({
   state,
   children,
+  toolbar,
+  selection,
+  total,
 }: {
   state: ListState
   children: ReactNode
+  toolbar?: ReactNode
+  selection?: DashboardSelection
+  total?: number
 }) {
+  const selectedCount = selection?.selectedPaths.size ?? 0
+  const headChecked =
+    selectedCount === 0
+      ? false
+      : selectedCount === total
+        ? true
+        : ("indeterminate" as const)
+
   return (
     <section
       className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-xs"
       aria-label="リポジトリの一覧"
     >
+      {toolbar}
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="w-1/2 pl-4">リポジトリ</TableHead>
+            <TableHead className="w-10 pl-4">
+              {selection !== undefined && (
+                <Checkbox
+                  checked={headChecked}
+                  onCheckedChange={() =>
+                    selectedCount === total
+                      ? selection.onDeselectAll()
+                      : selection.onSelectAll()
+                  }
+                  aria-label="すべてのリポジトリを選択または解除"
+                />
+              )}
+            </TableHead>
+            <TableHead className="w-1/2">リポジトリ</TableHead>
             <TableHead className="max-sm:hidden">デフォルトブランチ</TableHead>
-            <TableHead className="pr-4 text-right">
+            <TableHead className="pr-4 text-right max-sm:whitespace-normal">
               未対応の{changeRequestLabel(state.kind)}
             </TableHead>
           </TableRow>
@@ -196,7 +296,10 @@ function DashboardList({ state }: { state: ListState }) {
                 {Array.from({ length: 8 }, (_, index) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: 並びが変わらない待ち表示の行
                   <TableRow key={index} className="hover:bg-transparent">
-                    <TableCell className="pl-4">
+                    <TableCell className="w-10 pl-4">
+                      <Skeleton className="size-4" />
+                    </TableCell>
+                    <TableCell>
                       <Skeleton className="h-4 w-56" />
                     </TableCell>
                     <TableCell className="max-sm:hidden">
@@ -247,13 +350,32 @@ function DashboardList({ state }: { state: ListState }) {
             )
           case "ready":
             return (
-              <TableFrame state={state}>
-                {state.report.outcomes.map((outcome) => (
-                  <RepositoryRow
-                    key={repositoryPath(outcome.repository)}
-                    outcome={outcome}
+              <TableFrame
+                state={state}
+                selection={state.selection}
+                total={state.report.outcomes.length}
+                toolbar={
+                  <SelectionToolbar
+                    report={state.report}
+                    selection={state.selection}
                   />
-                ))}
+                }
+              >
+                {state.report.outcomes
+                  .filter(
+                    (outcome) =>
+                      !state.selection.onlySelected ||
+                      state.selection.selectedPaths.has(
+                        repositoryPath(outcome.repository),
+                      ),
+                  )
+                  .map((outcome) => (
+                    <RepositoryRow
+                      key={repositoryPath(outcome.repository)}
+                      outcome={outcome}
+                      selection={state.selection}
+                    />
+                  ))}
               </TableFrame>
             )
         }

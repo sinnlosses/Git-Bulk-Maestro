@@ -16,6 +16,7 @@ import {
 import { useCallback, useEffect, useState } from "react"
 import type {
   BulkReadResult,
+  BulkReadSelection,
   BulkReadState,
 } from "../../../../features/bulkRead"
 import { useConnection } from "../../../../features/connection"
@@ -104,6 +105,8 @@ export type BranchCreatePageState =
       canBuildPreview: boolean
       buildPreview: () => void
       preview: BranchPreviewState
+      /** 対象リポジトリの選択。プレビューを作れるかと、作ったあとの変更。 */
+      selection: BulkReadSelection
       targetCount: number
       canExecute: boolean
       execute: () => void
@@ -250,6 +253,7 @@ export function useBranchCreatePage(): BranchCreatePageState {
 
   const canBuildPreview =
     preview.status !== "loading" &&
+    operation.selection.blockedReason === undefined &&
     source.trim().length > 0 &&
     (mode === "individual" || pattern.trim().length > 0)
 
@@ -271,6 +275,7 @@ export function useBranchCreatePage(): BranchCreatePageState {
     canBuildPreview,
     buildPreview,
     preview,
+    selection: operation.selection,
     targetCount: operation.targetCount,
     canExecute,
     execute: operation.execute,

@@ -1,22 +1,15 @@
 "use client"
 
-import {
-  type BulkReport,
-  ConnectionError,
-  createPlatformAdapter,
-  type Namespace,
-  type PlatformKind,
-  type RepositorySummary,
+import type {
+  BulkReport,
+  Namespace,
+  PlatformKind,
+  RepositorySummary,
 } from "@git-bulk-maestro/core"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { useConnection } from "../../../../features/connection"
 import { useNamespace } from "../../../../features/namespace"
-
-/** リポジトリ一覧の取得状態。接続と Namespace が揃っている前提で持つ内部状態。 */
-type RepositoryListState =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; report: BulkReport<RepositorySummary> }
+import { useRepositorySelection } from "../../../../features/repositorySelection"
 
 /**
  * `DashboardPage` の表示状態。
@@ -48,95 +41,63 @@ export type DashboardPageState =
       namespace: Namespace
       report: BulkReport<RepositorySummary>
       onResync: () => void
+      selection: DashboardSelection
     }
+
+/** ダッシュボードの選択の列と切り替え。ヘッダーのパネルと同じ選択を読み書きする。 */
+export interface DashboardSelection {
+  selectedPaths: ReadonlySet<string>
+  /** 前回の選択以降に増えて、まだ確認していないリポジトリ。 */
+  newPaths: ReadonlySet<string>
+  onlySelected: boolean
+  onChangeOnlySelected: (only: boolean) => void
+  onToggle: (path: string) => void
+  onSelectAll: () => void
+  onDeselectAll: () => void
+}
 
 export function useDashboardPage(): DashboardPageState {
   const { connection } = useConnection()
   const { selected } = useNamespace()
-
-  const [list, setList] = useState<RepositoryListState>({ status: "loading" })
-  // 進行中の取得だけを反映するための通し番号(再同期や対象変更で古い応答を無視する)。
-  const requestIdRef = useRef(0)
-
-  const fetchRepositories = useCallback(
-    (kind: PlatformKind, host: string, token: string, namespace: Namespace) => {
-      const requestId = requestIdRef.current + 1
-      requestIdRef.current = requestId
-      setList({ status: "loading" })
-
-      const adapter = createPlatformAdapter({
-        endpoint: { kind, baseUrl: host },
-        token,
-      })
-
-      adapter
-        .listRepositories(namespace)
-        .then((report) => {
-          if (requestIdRef.current !== requestId) return
-          setList({ status: "ready", report })
-        })
-        .catch((error: unknown) => {
-          if (requestIdRef.current !== requestId) return
-          const message =
-            error instanceof ConnectionError ? error.message : String(error)
-          setList({ status: "error", message })
-        })
-    },
-    [],
-  )
-
-  useEffect(() => {
-    if (connection === undefined || selected === undefined) {
-      // 進行中の取得があれば、その応答が届いても無視させる
-      requestIdRef.current += 1
-      return
-    }
-    fetchRepositories(
-      connection.kind,
-      connection.host,
-      connection.token,
-      selected,
-    )
-  }, [connection, selected, fetchRepositories])
+  const selection = useRepositorySelection()
+  const { list, reload } = selection
+  const [onlySelected, setOnlySelected] = useState(false)
 
   if (connection === undefined) return { status: "connection-required" }
   if (selected === undefined) return { status: "namespace-required" }
 
-  const reload = () => {
-    fetchRepositories(
-      connection.kind,
-      connection.host,
-      connection.token,
-      selected,
-    )
-  }
+  const base = { kind: connection.kind, namespace: selected }
 
   switch (list.status) {
+    case "connection-required":
+    case "namespace-required":
     case "loading":
-      return { status: "loading", kind: connection.kind, namespace: selected }
+      return { status: "loading", ...base }
     case "error":
       return {
         status: "error",
-        kind: connection.kind,
-        namespace: selected,
+        ...base,
         message: list.message,
         onRetry: reload,
       }
     case "ready":
       if (list.report.outcomes.length === 0) {
-        return {
-          status: "empty",
-          kind: connection.kind,
-          namespace: selected,
-          onResync: reload,
-        }
+        return { status: "empty", ...base, onResync: reload }
       }
       return {
         status: "ready",
-        kind: connection.kind,
-        namespace: selected,
+        ...base,
         report: list.report,
         onResync: reload,
+        selection: {
+          selectedPaths: new Set(selection.selectedPaths),
+          newPaths: new Set(selection.newPaths),
+          onlySelected,
+          onChangeOnlySelected: setOnlySelected,
+          onToggle: selection.toggle,
+          onSelectAll: () => selection.select(selection.paths),
+          onDeselectAll: () => selection.deselect(selection.paths),
+        },
       }
   }
 }

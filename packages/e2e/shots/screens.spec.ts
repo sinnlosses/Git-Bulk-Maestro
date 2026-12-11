@@ -1,7 +1,14 @@
 import { fileURLToPath } from "node:url"
+import { CONTROL_PREFIX } from "@git-bulk-maestro/fake-platform"
 import type { Page } from "@playwright/test"
 import { expect, test } from "../src/fixtures"
-import { previewBranches, previewTags } from "../src/steps"
+import { FAKE_PLATFORM_ORIGIN } from "../src/origins"
+import {
+  closeSelectionPanel,
+  openSelectionPanel,
+  previewBranches,
+  previewTags,
+} from "../src/steps"
 import { TARGETS } from "../src/targets"
 
 type Screen = {
@@ -10,11 +17,85 @@ type Screen = {
   prepare: (page: Page) => Promise<void>
 }
 
+async function deselect(page: Page, name: string): Promise<void> {
+  const panel = await openSelectionPanel(page)
+  await panel.getByRole("checkbox", { name: new RegExp(`^${name} `) }).uncheck()
+  await closeSelectionPanel(page)
+}
+
 const SCREENS: readonly Screen[] = [
   {
     name: "dashboard",
     path: "/",
-    prepare: (page) => expect(page.getByText("12 リポジトリ")).toBeVisible(),
+    prepare: (page) =>
+      expect(page.getByText("12 リポジトリ", { exact: true })).toBeVisible(),
+  },
+  {
+    name: "dashboard-selection",
+    path: "/",
+    prepare: async (page) => {
+      await deselect(page, "search-indexer")
+      await deselect(page, "admin-portal")
+      const created = await page.request.post(
+        `${FAKE_PLATFORM_ORIGIN}${CONTROL_PREFIX}/repositories`,
+        {
+          data: {
+            namespace: "acme-platform",
+            repository: {
+              name: "release-tools",
+              defaultBranch: "main",
+              history: ["init"],
+            },
+          },
+        },
+      )
+      expect(created.status()).toBe(201)
+      await page.reload()
+      await expect(
+        page.getByText("13 リポジトリ", { exact: true }),
+      ).toBeVisible()
+    },
+  },
+  {
+    name: "selection-panel",
+    path: "/tag",
+    prepare: async (page) => {
+      await deselect(page, "search-indexer")
+      await openSelectionPanel(page)
+    },
+  },
+  {
+    name: "selection-namespaces",
+    path: "/tag",
+    prepare: async (page) => {
+      const panel = await openSelectionPanel(page)
+      await panel.getByRole("button", { name: /を切り替える$/ }).click()
+      await panel.getByRole("textbox").fill("acme")
+    },
+  },
+  {
+    name: "tag-stale",
+    path: "/tag",
+    prepare: async (page) => {
+      await deselect(page, "search-indexer")
+      await previewTags(page, 7)
+      const panel = await openSelectionPanel(page)
+      await panel.getByRole("checkbox", { name: /^search-indexer / }).check()
+      await closeSelectionPanel(page)
+      await expect(page.getByText("選択が変わりました")).toBeVisible()
+    },
+  },
+  {
+    name: "branch-stale",
+    path: "/branch",
+    prepare: async (page) => {
+      await deselect(page, "search-indexer")
+      await previewBranches(page, 9)
+      const panel = await openSelectionPanel(page)
+      await panel.getByRole("checkbox", { name: /^search-indexer / }).check()
+      await closeSelectionPanel(page)
+      await expect(page.getByText("選択が変わりました")).toBeVisible()
+    },
   },
   { name: "tag", path: "/tag", prepare: previewTags },
   { name: "branch", path: "/branch", prepare: previewBranches },

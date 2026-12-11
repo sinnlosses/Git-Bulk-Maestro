@@ -31,6 +31,13 @@ import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
 import { type PreviewCounts, PreviewPanel } from "../../layouts/PreviewPanel"
 import { PreviewPlaceholder } from "../../layouts/PreviewPlaceholder"
+import {
+  ExcludedNote,
+  interleaveUnread,
+  OutsideRows,
+  SelectionBlockedNote,
+  UnreadRow,
+} from "../../layouts/PreviewSelection"
 import { PreviousRunPanel } from "../../layouts/PreviousRunPanel"
 import { RepositoryName } from "../../layouts/RepositoryName"
 import {
@@ -317,26 +324,36 @@ function PreviewSection({ state }: { state: ReadyState }) {
         preview.report.outcomes,
         state.includeUnchanged,
       )
+      const counts = countPreview(
+        preview.report.outcomes,
+        state.includeUnchanged,
+      )
       return (
         <PreviewPanel
           summary={{
-            counts: countPreview(
-              preview.report.outcomes,
-              state.includeUnchanged,
-            ),
+            counts: { ...counts, outside: state.selection.outside.length },
             fixedAt: preview.now,
           }}
           onRebuild={state.buildPreview}
+          staleNotice={state.selection.changeNotice}
           footer={
             <ExecuteBar
               description={
                 <>
-                  <code className="font-mono text-[13px]">{preview.ref}</code>{" "}
-                  の最新コミットに、
+                  <strong className="font-semibold">
+                    {state.namespace.label}
+                  </strong>{" "}
+                  の選択{" "}
+                  <span className="tabular-nums">
+                    {state.selection.selectedCount} 件
+                  </span>
+                  のうち{" "}
                   <strong className="font-semibold tabular-nums">
                     {state.targetCount} 件
                   </strong>
-                  のタグを作成します。
+                  に、
+                  <code className="font-mono text-[13px]">{preview.ref}</code>{" "}
+                  の最新コミットへタグを作成します。
                   {missingBranch > 0 && (
                     <span className="text-warning">
                       うち{" "}
@@ -346,6 +363,11 @@ function PreviewSection({ state }: { state: ReadyState }) {
                       は対象ブランチが見つかりません。
                     </span>
                   )}
+                  <ExcludedNote
+                    outside={state.selection.outside.length}
+                    excluded={counts.excluded}
+                    verb="作成しません"
+                  />
                 </>
               }
               notice={state.executeNotice}
@@ -374,25 +396,48 @@ function PreviewSection({ state }: { state: ReadyState }) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {preview.report.outcomes.map((outcome) => (
-                <PreviewRow
-                  key={repositoryPath(outcome.repository)}
-                  outcome={outcome}
-                  preview={preview}
-                  mode={state.mode}
-                  includeUnchanged={state.includeUnchanged}
-                  individualValue={
-                    state.individualNames[repositoryPath(outcome.repository)] ??
-                    ""
-                  }
-                  onChangeIndividualValue={(value) =>
-                    state.setIndividualName(outcome.repository, value)
-                  }
-                  runStatus={
-                    state.rowRunStatuses[repositoryPath(outcome.repository)]
-                  }
-                />
-              ))}
+              {interleaveUnread(
+                preview.report.outcomes,
+                (outcome) => repositoryPath(outcome.repository),
+                state.selection.change?.added ?? [],
+                state.selection.listOrder,
+              ).map((item) =>
+                item.kind === "unread" ? (
+                  <UnreadRow
+                    key={item.path}
+                    path={item.path}
+                    valueColumns={[
+                      { hiddenOnNarrow: true },
+                      { hiddenOnNarrow: false },
+                    ]}
+                  />
+                ) : (
+                  <PreviewRow
+                    key={repositoryPath(item.outcome.repository)}
+                    outcome={item.outcome}
+                    preview={preview}
+                    mode={state.mode}
+                    includeUnchanged={state.includeUnchanged}
+                    individualValue={
+                      state.individualNames[
+                        repositoryPath(item.outcome.repository)
+                      ] ?? ""
+                    }
+                    onChangeIndividualValue={(value) =>
+                      state.setIndividualName(item.outcome.repository, value)
+                    }
+                    runStatus={
+                      state.rowRunStatuses[
+                        repositoryPath(item.outcome.repository)
+                      ]
+                    }
+                  />
+                ),
+              )}
+              <OutsideRows
+                repositories={state.selection.outside}
+                columnCount={4}
+              />
             </TableBody>
           </Table>
         </PreviewPanel>
@@ -477,6 +522,9 @@ function TagCreateForm({ state }: { state: ReadyState }) {
             </span>
           </div>
         </div>
+        {state.selection.blockedReason !== undefined && (
+          <SelectionBlockedNote reason={state.selection.blockedReason} />
+        )}
         <Button
           type="submit"
           variant={

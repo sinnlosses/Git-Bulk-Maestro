@@ -10,7 +10,7 @@ test("選択中の Namespace のリポジトリと、未対応の変更リクエ
 }) => {
   await page.goto("/")
 
-  await expect(page.getByText("12 リポジトリ")).toBeVisible()
+  await expect(page.getByText("12 リポジトリ", { exact: true })).toBeVisible()
   await expect(
     page.getByRole("columnheader", {
       name: TARGETS[target].changeRequestColumn,

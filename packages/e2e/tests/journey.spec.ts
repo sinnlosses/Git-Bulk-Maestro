@@ -1,5 +1,6 @@
 import { expect, test } from "../src/fixtures"
 import {
+  chooseNamespace,
   connectThroughScreen,
   previewBranches,
   previewTags,
@@ -12,13 +13,10 @@ test("接続設定からブランチ作成まで、画面の操作だけで到�
 }) => {
   await connectThroughScreen(page, target)
 
-  await page
-    .getByRole("combobox", { name: TARGETS[target].namespaceLabel })
-    .click()
-  await page.getByRole("option", { name: "acme-platform", exact: true }).click()
+  await chooseNamespace(page, target, "acme-platform")
 
   await page.getByRole("link", { name: "ダッシュボード", exact: true }).click()
-  await expect(page.getByText("12 リポジトリ")).toBeVisible()
+  await expect(page.getByText("12 リポジトリ", { exact: true })).toBeVisible()
   await expect(
     page.getByRole("columnheader", {
       name: TARGETS[target].changeRequestColumn,

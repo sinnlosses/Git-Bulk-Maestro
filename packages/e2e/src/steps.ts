@@ -28,20 +28,57 @@ export function repositoryRow(page: Page, name: string): Locator {
   return page.getByRole("row").filter({ hasText: name })
 }
 
-export async function previewTags(page: Page): Promise<void> {
+/** `targets` は、選択を変えたときの対象の件数。既定は全リポジトリを選択したときの 8。 */
+export async function previewTags(page: Page, targets = 8): Promise<void> {
   await page.getByLabel("対象ブランチ").fill("main")
   await page.getByLabel("タグ名のパターン").fill("v{next-patch}")
   await page.getByRole("button", { name: "プレビューを作成" }).click()
   await expect(
-    page.getByRole("button", { name: "8 件にタグを作成" }),
+    page.getByRole("button", { name: `${targets} 件にタグを作成` }),
   ).toBeVisible()
 }
 
-export async function previewBranches(page: Page): Promise<void> {
+/** ヘッダーの対象のピル。名前は「対象の選択: <Namespace> 8 / 12 リポジトリ」の形。 */
+export function selectionPill(page: Page): Locator {
+  return page.getByRole("button", { name: /^対象の選択:/ })
+}
+
+export function selectionPanel(page: Page): Locator {
+  return page.getByRole("dialog", { name: "リポジトリの選択" })
+}
+
+export async function openSelectionPanel(page: Page): Promise<Locator> {
+  await selectionPill(page).click()
+  const panel = selectionPanel(page)
+  await expect(panel).toBeVisible()
+  return panel
+}
+
+export async function closeSelectionPanel(page: Page): Promise<void> {
+  await selectionPanel(page).getByRole("button", { name: "完了" }).click()
+  await expect(selectionPanel(page)).toBeHidden()
+}
+
+export async function chooseNamespace(
+  page: Page,
+  target: PlatformKind,
+  name: string,
+): Promise<void> {
+  const panel = await openSelectionPanel(page)
+  await panel
+    .getByRole("button", {
+      name: `${TARGETS[target].namespaceLabel}を切り替える`,
+    })
+    .click()
+  await panel.getByRole("button", { name: new RegExp(`^${name} `) }).click()
+  await closeSelectionPanel(page)
+}
+
+export async function previewBranches(page: Page, targets = 10): Promise<void> {
   await page.getByLabel("元ブランチ").fill("main")
   await page.getByLabel("ブランチ名のパターン").fill("release/2026-07")
   await page.getByRole("button", { name: "プレビューを作成" }).click()
   await expect(
-    page.getByRole("button", { name: "10 件にブランチを作成" }),
+    page.getByRole("button", { name: `${targets} 件にブランチを作成` }),
   ).toBeVisible()
 }

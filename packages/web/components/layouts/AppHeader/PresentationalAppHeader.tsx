@@ -4,7 +4,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { ThemeToggleButton } from "../../../features/theme"
-import { NamespaceSelect } from "./components/NamespaceSelect/NamespaceSelect"
+import { RepositorySelectionPanel } from "./components/RepositorySelectionPanel/RepositorySelectionPanel"
 import type { HeaderLocation } from "./hooks/useAppHeader"
 
 export interface PresentationalAppHeaderProps {
@@ -51,7 +51,7 @@ export function PresentationalAppHeader({
             />
           </>
         )}
-        <NamespaceSelect />
+        <RepositorySelectionPanel />
       </div>
 
       <div className="flex flex-none items-center gap-1.5">

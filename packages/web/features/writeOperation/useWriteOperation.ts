@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react"
 import {
   type BulkReadRequest,
   type BulkReadResult,
+  type BulkReadSelection,
   type BulkReadState,
   useBulkRead,
 } from "../bulkRead"
@@ -39,6 +40,8 @@ export interface WriteOperation<Row, Snapshot extends object> {
   /** 操作の名前(画面の見出し・進行状況・履歴の操作名)。 */
   label: string
   preview: BulkReadState<BulkReadResult<Row, Snapshot>>
+  /** 対象リポジトリの選択。プレビューを作れるかと、作ったあとの変更。 */
+  selection: BulkReadSelection
   buildPreview: (request: BulkReadRequest<Row, Snapshot>) => void
   /** 出ているプレビューを捨てる。入力の決め方を変えたときに使う。 */
   discardPreview: () => void
@@ -65,6 +68,8 @@ export interface WriteOperation<Row, Snapshot extends object> {
 
 const EXECUTED_NOTICE =
   "このプレビューでは実行済みです。もう一度作るにはプレビューを作り直してください。"
+const STALE_SELECTION_NOTICE =
+  "選択の変更がプレビューに反映されていません。作り直してから実行してください。"
 
 /**
  * 書き込み操作の画面に共通の状態。読み取りの土台(`useBulkRead`)の上に、実行の開始・
@@ -148,24 +153,28 @@ export function useWriteOperation<Row, Snapshot extends object>(
       read.state.status === "ready" &&
       items.length > 0 &&
       !executedPreview &&
+      read.selection.change === undefined &&
       pendingNotice === undefined &&
       execution.status !== "running",
     executeNotice:
       startRejection ??
       (executedPreview
         ? EXECUTED_NOTICE
-        : (pendingNotice ??
-          (execution.status === "running"
-            ? describeWriteRunRejection({
-                status: "blocked",
-                runningOperationLabel: execution.run.operationLabel,
-              })
-            : undefined))),
+        : read.selection.change !== undefined
+          ? STALE_SELECTION_NOTICE
+          : (pendingNotice ??
+            (execution.status === "running"
+              ? describeWriteRunRejection({
+                  status: "blocked",
+                  runningOperationLabel: execution.run.operationLabel,
+                })
+              : undefined))),
   })
 
   return {
     label,
     preview: read.state,
+    selection: read.selection,
     buildPreview: read.start,
     discardPreview: read.discard,
     targetCount: items.length,

@@ -11,6 +11,7 @@ export interface PreviewCounts {
   target: number
   excluded: number
   failed: number
+  outside?: number
 }
 
 export interface PreviewPanelProps {
@@ -18,6 +19,8 @@ export interface PreviewPanelProps {
   summary?: { counts: PreviewCounts; fixedAt: Date }
   /** プレビューを作り直す。プレビューが出ているときだけ渡す。 */
   onRebuild?: () => void
+  /** プレビューの作成後に選択が変わったときの帯の文。渡すと表の上に出す。 */
+  staleNotice?: string | undefined
   /** 表の下端に貼り付ける実行バー(`ExecuteBar`)。 */
   footer?: ReactNode
   children: ReactNode
@@ -39,6 +42,7 @@ function formatFixedAt(date: Date): string {
 export function PreviewPanel({
   summary,
   onRebuild,
+  staleNotice,
   footer,
   children,
 }: PreviewPanelProps) {
@@ -73,6 +77,19 @@ export function PreviewPanel({
                 {summary.counts.excluded}
               </dd>
             </div>
+            {summary.counts.outside !== undefined &&
+              summary.counts.outside > 0 && (
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="size-2 rounded-full border border-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <dt className="text-muted-foreground">選択外</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {summary.counts.outside}
+                  </dd>
+                </div>
+              )}
             {summary.counts.failed > 0 && (
               <div className="flex items-center gap-1.5">
                 <span
@@ -101,7 +118,7 @@ export function PreviewPanel({
               </TooltipContent>
             </Tooltip>
           )}
-          {onRebuild !== undefined && (
+          {onRebuild !== undefined && staleNotice === undefined && (
             <Button variant="ghost" size="sm" onClick={onRebuild}>
               <RotateCwIcon aria-hidden="true" />
               作り直す
@@ -109,6 +126,22 @@ export function PreviewPanel({
           )}
         </div>
       </div>
+      {staleNotice !== undefined && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-warning/10 px-4 py-2.5 text-sm text-warning">
+          <p role="status">{staleNotice}</p>
+          {onRebuild !== undefined && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-auto text-foreground"
+              onClick={onRebuild}
+            >
+              <RotateCwIcon aria-hidden="true" />
+              作り直す
+            </Button>
+          )}
+        </div>
+      )}
       {children}
       {footer}
     </section>

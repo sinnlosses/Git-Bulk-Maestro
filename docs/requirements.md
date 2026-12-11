@@ -29,7 +29,7 @@
 | 接続テスト                   | 設定               | `/connection` の中   | 実装済み   | `gbm connection test`    | 未実装     |
 | Namespace の選択             | 設定               | ヘッダー             | 実装済み   | `--namespace`            | 実装済み   |
 | Namespace の一覧             | 読み取り           | ヘッダー             | 実装済み   | `gbm namespace list`     | 未実装     |
-| 対象リポジトリの選択         | 設定               | ヘッダー             | 未実装     | `--repos`                | 実装済み   |
+| 対象リポジトリの選択         | 設定               | ヘッダー             | 実装済み   | `--repos`                | 実装済み   |
 | ダッシュボード               | 読み取り           | `/`                  | 実装済み   | `gbm repo list`          | 実装済み   |
 | ダッシュボードの最新タグと直近の CI | 読み取り    | `/`                  | 未実装     | `gbm repo list`          | 未実装     |
 | タグ作成                     | 書き込み           | `/tag`               | 実装済み   | `gbm tag create`         | 実装済み   |
