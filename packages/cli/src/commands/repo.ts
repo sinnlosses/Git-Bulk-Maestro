@@ -1,16 +1,18 @@
 import {
   type BulkOutcome,
   type BulkReport,
-  ConnectionError,
   changeRequestLabel,
   createPlatformAdapter,
   type Namespace,
+  type PlatformAdapter,
   type PlatformKind,
   type RepositorySummary,
   repositoryPath,
 } from "@git-bulk-maestro/core"
 import type { Command } from "commander"
-import { loadConnectionOrExit } from "../connection"
+import { bulkGlobalOptionsOf } from "../bulkWrite"
+import { loadConnection } from "../connection"
+import { commandAction, type ExitCode, exitCodeForFailures } from "../exitCode"
 import { resolveNamespace } from "../namespace"
 import { printTable } from "../table"
 
@@ -75,38 +77,44 @@ export default function registerRepoCommands(program: Command): void {
         "(デフォルトブランチと未対応の変更リクエスト件数。ダッシュボード相当)",
     )
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
-    .action(async (options: { json: boolean }) => {
-      const globalOptions = program.opts()
-      const namespacePath =
-        typeof globalOptions.namespace === "string"
-          ? globalOptions.namespace
-          : undefined
-
-      const connection = loadConnectionOrExit()
-      const adapter = createPlatformAdapter(connection)
-
-      try {
-        const namespace = await resolveNamespace(
-          adapter.listNamespaces,
-          namespacePath,
+    .action(
+      commandAction(async (options: { json: boolean }) => {
+        const connection = loadConnection()
+        return runRepoList(
+          createPlatformAdapter(connection),
+          connection.endpoint.kind,
+          {
+            namespacePath: bulkGlobalOptionsOf(program).namespacePath,
+            json: options.json,
+          },
         )
+      }),
+    )
+}
 
-        if (!options.json) console.log("取得中...")
-        const report = await adapter.listRepositories(namespace)
+export interface RepoListParams {
+  namespacePath: string | undefined
+  json: boolean
+}
 
-        if (options.json) {
-          console.log(JSON.stringify(toJson(namespace, report)))
-        } else {
-          printHumanReadable(connection.endpoint.kind, report)
-        }
-      } catch (error) {
-        // 接続自体の失敗(認証切れ・到達不可)はプラットフォームAPI呼び出しの中で起きる。
-        // ConnectionConfigError と同じく、スタックトレースではなく理由だけを見せて終了する。
-        if (error instanceof ConnectionError) {
-          console.error(error.message)
-          process.exit(1)
-        }
-        throw error
-      }
-    })
+/** `gbm repo list` の本体。1件でも取得に失敗したら終了コード 2(読み取り操作の取得の失敗)。 */
+export async function runRepoList(
+  adapter: Pick<PlatformAdapter, "listNamespaces" | "listRepositories">,
+  kind: PlatformKind,
+  params: RepoListParams,
+): Promise<ExitCode> {
+  const namespace = await resolveNamespace(
+    adapter.listNamespaces,
+    params.namespacePath,
+  )
+
+  if (!params.json) console.log("取得中...")
+  const report = await adapter.listRepositories(namespace)
+
+  if (params.json) {
+    console.log(JSON.stringify(toJson(namespace, report)))
+  } else {
+    printHumanReadable(kind, report)
+  }
+  return exitCodeForFailures(report.failed)
 }

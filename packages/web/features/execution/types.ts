@@ -1,49 +1,21 @@
 import type {
-  Branch,
   BulkOutcome,
   RepositoryRef,
-  Tag,
+  WriteArtifact,
+  WriteItemInput,
 } from "@git-bulk-maestro/core"
 
 /**
- * 書き込み操作1リポジトリ分の入力。
- *
- * プレビューで固定した値をそのまま持つ(タグ名は `{date}` などを解決し終えた文字列)。
- * 失敗分のみの再実行はこの値を再利用するため、2回目も同じ名前が使われる
- * (`docs/requirements.md`「タグ作成 / 日時」)。
- *
- * 書き込み操作を足すときはここに種別を足す。`kind` で分けているのは、実行の記録に
- * 「何を渡したか」を型のまま残すため(操作ごとに別の入れ物を作ると、実行の状態も
- * 操作ごとに分かれてしまう)。
+ * 実行の対象1件と、その入力。入力は種別を型のまま持つ(操作ごとに別の入れ物を作ると、
+ * 実行の状態も操作ごとに分かれてしまう)。
  */
-export type WriteRunItemInput =
-  | {
-      kind: "create-tag"
-      /** タグを打つ対象ブランチ。 */
-      ref: string
-      /** 解決済みのタグ名。実行時に作り直さない。 */
-      name: string
-    }
-  | {
-      kind: "create-branch"
-      /** 作成元のブランチ。 */
-      source: string
-      /** 解決済みのブランチ名。実行時に作り直さない。 */
-      name: string
-    }
-
 export interface WriteRunItem {
   repository: RepositoryRef
-  input: WriteRunItemInput
+  input: WriteItemInput
 }
 
-/** 書き込み操作が作ったもの。操作を足すときはここに種別を足す。 */
-export type RunArtifact =
-  | { kind: "tag"; tag: Tag }
-  | { kind: "branch"; branch: Branch }
-
 /** 1リポジトリ分の結果。成否と、失敗の理由または作られたものを持つ。 */
-export type WriteRunOutcome = BulkOutcome<RunArtifact>
+export type WriteRunOutcome = BulkOutcome<WriteArtifact>
 
 /**
  * 書き込み操作を1回走らせた単位(`docs/glossary.md`「実行」)。

@@ -251,3 +251,124 @@ describe("runTagCreate", () => {
     )
   })
 })
+
+// 対象の行・差分なしで対象外の行・対象ブランチが無い行・タグの取得に失敗する行と、
+// 一覧の取得に失敗した行(出力には現れない)を1回で出す。
+function mixedAdapter(): TagCreateAdapter {
+  const report = repositoriesReport(["widgets", "stale", "nobranch", "broken"])
+  return {
+    listNamespaces: vi.fn(async () => [namespace()]),
+    listRepositories: vi.fn(async () => ({
+      outcomes: [
+        ...report.outcomes,
+        {
+          status: "rejected" as const,
+          repository: repo("hidden"),
+          reason: "500 Internal Server Error",
+        },
+      ],
+      succeeded: report.succeeded,
+      failed: 1,
+    })),
+    listTags: vi.fn(async (repository: RepositoryRef) => {
+      if (repository.name === "broken") throw new Error("403 Forbidden")
+      return [tag("v1.0.0")]
+    }),
+    hasCommitsSince: vi.fn(async (repository: RepositoryRef) => {
+      if (repository.name === "nobranch") throw new Error("404 Not Found")
+      return repository.name !== "stale"
+    }),
+    createTag: vi.fn(async (repository: RepositoryRef, name: string) => {
+      if (repository.name === "nobranch") {
+        throw new Error("対象ブランチがありません")
+      }
+      return { name, commitSha: "new-sha", webUrl: undefined }
+    }),
+  }
+}
+
+function loggedText(): string {
+  return logSpy.mock.calls.map((args: unknown[]) => args.join(" ")).join("\n")
+}
+
+describe("runTagCreate の出力", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-07-02T03:04:05.000Z"))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("--dry-run の表は、プレビューの各行と集計を出す", async () => {
+    await runTagCreate(
+      mixedAdapter(),
+      baseParams({ dryRun: true, json: false }),
+    )
+
+    expect(loggedText()).toMatchInlineSnapshot(`
+      "取得中...
+      リポジトリ                              最新タグ  新しいタグ  状態                   
+      acme/widgets                            v1.0.0    v1.0.1      問題なし               
+      acme/stale                              v1.0.0    v1.0.1      差分がありません       
+      acme/nobranch [警告: 対象ブランチなし]  v1.0.0    v1.0.1      問題なし               
+      acme/broken                             -         -           取得失敗: 403 Forbidden
+
+      対象: 2 件 / 除外: 1 件 / 取得失敗: 1 件"
+    `)
+  })
+
+  it("本実行の表は、プレビューに続けて結果と集計を出す", async () => {
+    await runTagCreate(
+      mixedAdapter(),
+      baseParams({ dryRun: false, json: false }),
+    )
+
+    expect(loggedText()).toMatchInlineSnapshot(`
+      "取得中...
+      リポジトリ                              最新タグ  新しいタグ  状態                   
+      acme/widgets                            v1.0.0    v1.0.1      問題なし               
+      acme/stale                              v1.0.0    v1.0.1      差分がありません       
+      acme/nobranch [警告: 対象ブランチなし]  v1.0.0    v1.0.1      問題なし               
+      acme/broken                             -         -           取得失敗: 403 Forbidden
+
+      対象: 2 件 / 除外: 1 件 / 取得失敗: 1 件
+
+      リポジトリ     結果                          
+      acme/widgets   作成: v1.0.1                  
+      acme/nobranch  失敗: 対象ブランチがありません
+
+      成功: 1 件 / 失敗: 1 件"
+    `)
+  })
+
+  it("--dry-run の --json は、result を null にした全文を出す", async () => {
+    await runTagCreate(mixedAdapter(), baseParams({ dryRun: true }))
+
+    expect(loggedText()).toMatchInlineSnapshot(
+      `"{"namespace":{"kind":"organization","path":"acme","label":"Acme"},"ref":"release/2026-07-02","pattern":"v{next-patch}","now":"2026-07-02T03:04:05.000Z","includeUnchanged":false,"preview":{"succeeded":3,"failed":1,"rows":[{"status":"fulfilled","repository":{"namespace":"acme","name":"widgets"},"latestTag":{"name":"v1.0.0","commitSha":"sha-v1.0.0"},"newTagResolution":{"status":"resolved","value":"v1.0.1"},"hasTargetBranch":true,"precheck":{"status":"clear","description":"問題なし"},"isTarget":true,"isTargetIncludingUnchanged":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"stale"},"latestTag":{"name":"v1.0.0","commitSha":"sha-v1.0.0"},"newTagResolution":{"status":"resolved","value":"v1.0.1"},"hasTargetBranch":true,"precheck":{"status":"no-commits-since-latest-tag","description":"差分がありません"},"isTarget":false,"isTargetIncludingUnchanged":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"nobranch"},"latestTag":{"name":"v1.0.0","commitSha":"sha-v1.0.0"},"newTagResolution":{"status":"resolved","value":"v1.0.1"},"hasTargetBranch":false,"precheck":{"status":"clear","description":"問題なし"},"isTarget":true,"isTargetIncludingUnchanged":true},{"status":"rejected","repository":{"namespace":"acme","name":"broken"},"reason":"403 Forbidden"}]},"result":null}"`,
+    )
+  })
+
+  it("本実行の --json は、作成結果を含む全文を出す", async () => {
+    await runTagCreate(mixedAdapter(), baseParams({ dryRun: false }))
+
+    expect(loggedText()).toMatchInlineSnapshot(
+      `"{"namespace":{"kind":"organization","path":"acme","label":"Acme"},"ref":"release/2026-07-02","pattern":"v{next-patch}","now":"2026-07-02T03:04:05.000Z","includeUnchanged":false,"preview":{"succeeded":3,"failed":1,"rows":[{"status":"fulfilled","repository":{"namespace":"acme","name":"widgets"},"latestTag":{"name":"v1.0.0","commitSha":"sha-v1.0.0"},"newTagResolution":{"status":"resolved","value":"v1.0.1"},"hasTargetBranch":true,"precheck":{"status":"clear","description":"問題なし"},"isTarget":true,"isTargetIncludingUnchanged":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"stale"},"latestTag":{"name":"v1.0.0","commitSha":"sha-v1.0.0"},"newTagResolution":{"status":"resolved","value":"v1.0.1"},"hasTargetBranch":true,"precheck":{"status":"no-commits-since-latest-tag","description":"差分がありません"},"isTarget":false,"isTargetIncludingUnchanged":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"nobranch"},"latestTag":{"name":"v1.0.0","commitSha":"sha-v1.0.0"},"newTagResolution":{"status":"resolved","value":"v1.0.1"},"hasTargetBranch":false,"precheck":{"status":"clear","description":"問題なし"},"isTarget":true,"isTargetIncludingUnchanged":true},{"status":"rejected","repository":{"namespace":"acme","name":"broken"},"reason":"403 Forbidden"}]},"result":{"succeeded":1,"failed":1,"outcomes":[{"status":"fulfilled","repository":{"namespace":"acme","name":"widgets"},"tag":{"name":"v1.0.1","commitSha":"new-sha"}},{"status":"rejected","repository":{"namespace":"acme","name":"nobranch"},"reason":"対象ブランチがありません"}]}}"`,
+    )
+  })
+
+  it("対象が 0 件なら、表は案内の1行、--json は空のプレビューを出す", async () => {
+    const adapter = makeAdapter({ repositoryNames: [] })
+
+    await runTagCreate(adapter, baseParams({ json: false }))
+    await runTagCreate(adapter, baseParams({ json: true }))
+
+    expect(loggedText()).toMatchInlineSnapshot(`
+      "取得中...
+      対象リポジトリがありません。
+      {"namespace":{"kind":"organization","path":"acme","label":"Acme"},"ref":"release/2026-07-02","pattern":"v{next-patch}","now":"2026-07-02T03:04:05.000Z","includeUnchanged":false,"preview":{"succeeded":0,"failed":0,"rows":[]},"result":null}"
+    `)
+  })
+})

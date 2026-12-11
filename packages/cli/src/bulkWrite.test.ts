@@ -1,0 +1,259 @@
+import {
+  type BulkReport,
+  ConnectionError,
+  type Namespace,
+  type RepositoryRef,
+  type RepositorySummary,
+} from "@git-bulk-maestro/core"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  type BulkWriteDefinition,
+  type BulkWriteParams,
+  runBulkWrite,
+} from "./bulkWrite"
+import { runRepoList } from "./commands/repo"
+import { ConnectionConfigError } from "./connection"
+import { exitCodeOf } from "./exitCode"
+
+function repo(name: string): RepositoryRef {
+  return { namespace: "acme", name }
+}
+
+const NAMESPACE: Namespace = {
+  kind: "organization",
+  path: "acme",
+  label: "Acme",
+}
+
+interface ListingOptions {
+  names?: readonly string[]
+  rejected?: readonly string[]
+}
+
+function listing(options: ListingOptions = {}): BulkReport<RepositorySummary> {
+  const names = options.names ?? ["a", "b"]
+  const rejected = options.rejected ?? []
+  return {
+    outcomes: [
+      ...names.map((name) => ({
+        status: "fulfilled" as const,
+        repository: repo(name),
+        value: {
+          repository: repo(name),
+          defaultBranch: "main",
+          openChangeRequestCount: 0,
+        },
+      })),
+      ...rejected.map((name) => ({
+        status: "rejected" as const,
+        repository: repo(name),
+        reason: "500 Internal Server Error",
+      })),
+    ],
+    succeeded: names.length,
+    failed: rejected.length,
+  }
+}
+
+function adapter(options: ListingOptions = {}) {
+  return {
+    listNamespaces: vi.fn(async () => [NAMESPACE]),
+    listRepositories: vi.fn(async () => listing(options)),
+  }
+}
+
+interface FailureOptions {
+  previewFails?: readonly string[]
+  executeFails?: readonly string[]
+}
+
+// 名前で指定したリポジトリのプレビューか実行を失敗させる、最小の書き込み操作。
+function definition(
+  options: FailureOptions = {},
+): BulkWriteDefinition<RepositoryRef, string> {
+  return {
+    previewRow: async (repository) => {
+      if (options.previewFails?.includes(repository.name)) {
+        throw new Error("403 Forbidden")
+      }
+      return repository
+    },
+    isTarget: () => true,
+    execute: async (repository) => {
+      if (options.executeFails?.includes(repository.name)) {
+        throw new Error("権限がありません")
+      }
+      return repository.name
+    },
+    previewHeader: ["リポジトリ", "状態"],
+    previewCells: (repository) => [repository.name, "問題なし"],
+    resultCell: (name) => `作成: ${name}`,
+    jsonHeader: () => ({}),
+    jsonPreviewRow: () => ({}),
+    jsonArtifactKey: "name",
+  }
+}
+
+function params(overrides: Partial<BulkWriteParams> = {}): BulkWriteParams {
+  return {
+    namespacePath: "acme",
+    reposOption: undefined,
+    dryRun: false,
+    concurrency: 8,
+    json: false,
+    ...overrides,
+  }
+}
+
+let errorSpy: ReturnType<typeof vi.spyOn>
+
+beforeEach(() => {
+  vi.spyOn(console, "log").mockImplementation(() => undefined)
+  errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined)
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+function errorLines(): string[] {
+  return errorSpy.mock.calls.map((args: unknown[]) => args.join(" "))
+}
+
+describe("runBulkWrite", () => {
+  it("本実行で全件が成功したら終了コード 0", async () => {
+    const code = await exitCodeOf(() =>
+      runBulkWrite(adapter(), params(), definition()),
+    )
+
+    expect(code).toBe(0)
+  })
+
+  it("--dry-run で取得の失敗が無ければ終了コード 0", async () => {
+    const code = await exitCodeOf(() =>
+      runBulkWrite(adapter(), params({ dryRun: true }), definition()),
+    )
+
+    expect(code).toBe(0)
+  })
+
+  it("対象が 0 件でも終了コード 0", async () => {
+    const code = await exitCodeOf(() =>
+      runBulkWrite(adapter({ names: [] }), params(), definition()),
+    )
+
+    expect(code).toBe(0)
+  })
+
+  it("--repos の未知の名前は警告して続行し、終了コードは他の行の結果に従う", async () => {
+    const code = await exitCodeOf(() =>
+      runBulkWrite(adapter(), params({ reposOption: "a,ghost" }), definition()),
+    )
+
+    expect(code).toBe(0)
+    expect(errorLines()).toEqual([
+      "--repos に指定した次の名前は Namespace 内に見つかりません: ghost",
+    ])
+  })
+
+  it("--namespace が無ければ候補を出して終了コード 1", async () => {
+    const code = await exitCodeOf(() =>
+      runBulkWrite(
+        adapter(),
+        params({ namespacePath: undefined }),
+        definition(),
+      ),
+    )
+
+    expect(code).toBe(1)
+    expect(errorLines()).toEqual([
+      "--namespace を指定してください。指定できる Namespace:\n  - acme(Acme)",
+    ])
+  })
+
+  it("該当しない --namespace は終了コード 1", async () => {
+    const code = await exitCodeOf(() =>
+      runBulkWrite(
+        adapter(),
+        params({ namespacePath: "nowhere" }),
+        definition(),
+      ),
+    )
+
+    expect(code).toBe(1)
+  })
+
+  it("接続に失敗したら理由だけを出して終了コード 1", async () => {
+    const failing = adapter()
+    failing.listNamespaces.mockRejectedValue(
+      new ConnectionError("認証に失敗しました", "unauthorized"),
+    )
+
+    const code = await exitCodeOf(() =>
+      runBulkWrite(failing, params(), definition()),
+    )
+
+    expect(code).toBe(1)
+    expect(errorLines()).toEqual(["認証に失敗しました"])
+  })
+
+  it("接続設定が足りなければ終了コード 1", async () => {
+    const code = await exitCodeOf(async () => {
+      throw new ConnectionConfigError("接続情報を解決できません")
+    })
+
+    expect(code).toBe(1)
+  })
+
+  it("本実行で1件でも失敗したら終了コード 2", async () => {
+    const code = await exitCodeOf(() =>
+      runBulkWrite(adapter(), params(), definition({ executeFails: ["b"] })),
+    )
+
+    expect(code).toBe(2)
+  })
+
+  it("--dry-run でもプレビューの取得に失敗した行があれば終了コード 2", async () => {
+    const code = await exitCodeOf(() =>
+      runBulkWrite(
+        adapter(),
+        params({ dryRun: true }),
+        definition({ previewFails: ["b"] }),
+      ),
+    )
+
+    expect(code).toBe(2)
+  })
+
+  it("一覧の取得に失敗して外した行があれば、標準エラーに理由を出して終了コード 2", async () => {
+    const code = await exitCodeOf(() =>
+      runBulkWrite(adapter({ rejected: ["hidden"] }), params(), definition()),
+    )
+
+    expect(code).toBe(2)
+    expect(errorLines()).toEqual([
+      "一覧の取得に失敗したため対象から外しました: acme/hidden: 500 Internal Server Error",
+    ])
+  })
+})
+
+describe("runRepoList", () => {
+  it("1件でも取得に失敗したら終了コード 2", async () => {
+    const code = await exitCodeOf(() =>
+      runRepoList(adapter({ rejected: ["hidden"] }), "github", {
+        namespacePath: "acme",
+        json: true,
+      }),
+    )
+
+    expect(code).toBe(2)
+  })
+
+  it("全件を取得できたら終了コード 0", async () => {
+    const code = await exitCodeOf(() =>
+      runRepoList(adapter(), "github", { namespacePath: "acme", json: true }),
+    )
+
+    expect(code).toBe(0)
+  })
+})

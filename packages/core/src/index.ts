@@ -25,8 +25,13 @@ export {
   parsePattern,
   resolvePattern,
 } from "./domain/pattern"
-export type { TagPrecheckInput, TagPrecheckResult } from "./domain/precheck"
+export type {
+  TagPrecheckInput,
+  TagPrecheckResult,
+  TagPreviewRow,
+} from "./domain/precheck"
 export {
+  computeTagPreviewRow,
   describeTagPrecheck,
   evaluateTagPrecheck,
   isTagCreationTarget,
@@ -40,6 +45,21 @@ export type {
   Tag,
 } from "./domain/types"
 export { repositoryPath } from "./domain/types"
+export type {
+  WriteAdapter,
+  WriteArtifact,
+  WriteArtifactSummary,
+  WriteItemInput,
+  WriteOperationKind,
+} from "./domain/writeOperation"
+export {
+  describeWriteArtifact,
+  performCreateBranch,
+  performCreateTag,
+  performWriteItem,
+  WRITE_OPERATION_LABELS,
+  writeOperationLabel,
+} from "./domain/writeOperation"
 export { createGithubBranch, findGithubBranch } from "./github/branches"
 export { verifyGithubConnection } from "./github/connection"
 export { listGithubNamespaces } from "./github/namespaces"

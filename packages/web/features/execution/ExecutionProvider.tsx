@@ -2,7 +2,7 @@
 
 import {
   createPlatformAdapter,
-  type PlatformAdapter,
+  performWriteItem,
   type RepositoryRef,
   repositoryPath,
   runBulk,
@@ -20,7 +20,6 @@ import { type StoredConnection, useConnection } from "../connection"
 import { appendWriteRunHistory } from "./historyStorage"
 import type {
   ExecutionState,
-  RunArtifact,
   StartWriteRunRequest,
   StartWriteRunResult,
   WriteRun,
@@ -44,33 +43,6 @@ interface ExecutionContextValue {
 const ExecutionContext = createContext<ExecutionContextValue | undefined>(
   undefined,
 )
-
-// 種別ごとの書き込みをここ1箇所に集める。画面はプラットフォームの分岐を持たず、
-// `PlatformAdapter` 越しにしか触らない(`CLAUDE.md`)。`switch` に `default` を
-// 置かないのは、入力の種別を足したときに型エラーで気づけるようにするため。
-async function performItem(
-  adapter: Pick<PlatformAdapter, "createTag" | "createBranch">,
-  item: WriteRunItem,
-): Promise<RunArtifact> {
-  switch (item.input.kind) {
-    case "create-tag": {
-      const tag = await adapter.createTag(
-        item.repository,
-        item.input.name,
-        item.input.ref,
-      )
-      return { kind: "tag", tag }
-    }
-    case "create-branch": {
-      const branch = await adapter.createBranch(
-        item.repository,
-        item.input.name,
-        item.input.source,
-      )
-      return { kind: "branch", branch }
-    }
-  }
-}
 
 export function ExecutionProvider({ children }: { children: ReactNode }) {
   const { connection } = useConnection()
@@ -146,7 +118,7 @@ export function ExecutionProvider({ children }: { children: ReactNode }) {
               ),
             )
           }
-          return performItem(adapter, item)
+          return performWriteItem(adapter, item.repository, item.input)
         },
         {
           onOutcome: (outcome) => {

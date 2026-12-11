@@ -1,4 +1,6 @@
+import type { PlatformAdapter } from "../platform/adapter"
 import type { PatternResolution } from "./pattern"
+import { latestReleaseTag } from "./pattern"
 import type { RepositoryRef, Tag } from "./types"
 
 /**
@@ -101,4 +103,62 @@ export function describeTagPrecheck(precheck: TagPrecheckResult): string {
     case "cannot-resolve-name":
       return precheck.reason
   }
+}
+
+/** タグ作成のプレビュー1行。CLI と Web が同じ形を使う。 */
+export interface TagPreviewRow {
+  repository: RepositoryRef
+  latestTag: Tag | undefined
+  newTagResolution: PatternResolution
+  hasTargetBranch: boolean
+  precheck: TagPrecheckResult
+}
+
+/**
+ * 1リポジトリぶんの事前チェックを組み立てる。CLI と Web が同じ手順を使うため `core` に置く。
+ *
+ * タグ名の決め方(パターンか個別入力か)は呼び出し側が `resolveName` で渡す。既存タグを
+ * 取得してからでないと `{next-patch}` などを解決できないため、解決済みの名前ではなく関数で受け取る。
+ *
+ * 対象ブランチの有無だけを読み取り専用で確かめる手段がアダプタに無い(`hasCommitsSince` は
+ * 比較対象のタグが必須)。既存タグがある場合に限り `hasCommitsSince` を試し、失敗を
+ * 「対象ブランチが無い」とみなす。既存タグが無いリポジトリではこの判定自体ができない
+ * (実行時に `createTag` が同じ理由で失敗する)。
+ */
+export async function computeTagPreviewRow(
+  adapter: Pick<PlatformAdapter, "listTags" | "hasCommitsSince">,
+  repository: RepositoryRef,
+  ref: string,
+  resolveName: (
+    repository: RepositoryRef,
+    existingTags: readonly Tag[],
+  ) => PatternResolution,
+): Promise<TagPreviewRow> {
+  const existingTags = await adapter.listTags(repository)
+  const latestTag = latestReleaseTag(existingTags)
+  const newTagResolution = resolveName(repository, existingTags)
+
+  let hasTargetBranch = true
+  let hasCommitsSinceLatestTag = true
+  if (latestTag !== undefined) {
+    try {
+      hasCommitsSinceLatestTag = await adapter.hasCommitsSince(
+        repository,
+        latestTag,
+        ref,
+      )
+    } catch {
+      hasTargetBranch = false
+    }
+  }
+
+  const precheck = evaluateTagPrecheck({
+    repository,
+    existingTags,
+    nameResolution: newTagResolution,
+    hasTargetBranch,
+    hasCommitsSinceLatestTag,
+  })
+
+  return { repository, latestTag, newTagResolution, hasTargetBranch, precheck }
 }

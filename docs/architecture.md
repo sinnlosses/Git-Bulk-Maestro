@@ -196,6 +196,87 @@ project は `github` と `gitlab` で、同じシナリオを接続先を替え�
 
 画面を足すときは `SCREENS` に名前・パス・撮影前の準備を足す。撮影は目視用で、画素の比較はしない。
 
+## 一括操作の追加手順
+
+一括操作は、`core` の定義 → アダプタ → 偽プラットフォーム → CLI → Web → E2E → 文書の順に足す。
+CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッド)を使うので、`core` を先に足す。
+書き込み操作は手順1で操作名を足した時点から手順7でナビの項目を足すまで `lib/navGroups.test.ts` が
+失敗するので、`pnpm check` は最後まで足してから通す。
+各手順の「漏れたとき」は、その手順を飛ばしたときに失敗する箇所。機械で検出しない手順は
+「検出なし」と書く。
+
+### 書き込み操作
+
+1. **種別**: `packages/core/src/domain/writeOperation.ts` の `WriteOperationTypes` に、種別のキーと
+   1件の入力(`input`)・作成物(`artifact`)の型を足す。同じファイルに1件の実行
+   (`performCreateTag()` と同じ形の `perform<操作>()`)を足し、`performWriteItem()` と
+   `describeWriteArtifact()` の `switch` に `case` を、`WRITE_OPERATION_LABELS` に操作名を足す。
+   作成物の表示は保存済みの履歴と同じ名前とリンクの組(`WriteArtifactSummary`)に落とす
+   - 漏れたとき: `performWriteItem()`・`describeWriteArtifact()` が型エラー(TS2366。`default` が
+     無いため)、`WRITE_OPERATION_LABELS` が型エラー(TS2741。すべての種別をキーに持つため)
+2. **判定の規則と表示語**: プレビューの1行の型と計算(`computeBranchPreviewRow()` と同じ形)、
+   事前チェックの結果の型・判定・対象にするか・短い文(`describeBranchPrecheck()` と同じ形。
+   `switch` に `default` を置かない)を `packages/core/src/domain/` に置き、`src/index.ts` から
+   export する
+   - 漏れたとき: 検出なし(CLI と Web が同じ判定を別々に書けてしまう。レビューで見る)
+3. **アダプタのメソッド**: `packages/core/src/platform/adapter.ts` の `PlatformAdapter` にメソッドを
+   足し、1件の実行が使うメソッドを `WriteAdapter` の `Pick` に足す
+   - 漏れたとき: `WriteAdapter` に足すと `packages/web/features/execution/ExecutionProvider.tsx` が
+     型エラー(`createPlatformAdapter()` の戻り値が満たさない)。`create-adapter.ts` の `Pick` に
+     足すと、GitHub と GitLab の実装の片方でも欠けた側が型エラー(TS2741)
+4. **偽プラットフォームと契約テスト**: 「偽プラットフォーム」の「エンドポイントを足す手順」に従う
+   - 漏れたとき: 契約テストのシナリオを足していれば `src/contract.test.ts` が失敗する。シナリオ
+     自体の足し忘れは検出なし
+5. **CLI のコマンド**: `packages/cli/src/commands/<コマンド名>.ts` を足し、オプションの解釈と
+   `BulkWriteDefinition`(プレビューの1行・対象の判定・1件の実行・表の列・`--json` の形)だけを書いて
+   `runBulkWrite()` に渡す。action は `commandAction()` で包む。`commands/index.ts` の
+   `registrars` に登録関数を足す
+   - 漏れたとき: `BulkWriteDefinition` の欄が欠けると型エラー(TS2741)。action が終了コードを
+     返さないと `commandAction()` の呼び出しが型エラー。`registrars` への登録漏れと、ファイル名と
+     コマンド名の不一致は `commands/index.test.ts` が失敗する
+6. **Web の画面**: `packages/web/components/pages/<Name>/` を「Web のコンポーネント規約」に従って
+   置く。ページのフックには入力欄の状態と、`useWriteOperation()`(`features/writeOperation`)に渡す
+   種別と `itemsOf`(プレビューから実行の対象と1件の入力を組み立てる)だけを書く。プレビューは
+   `buildPreview()` に、入力の控え(`snapshot`)と1行の計算(`readRow`)を渡して作る
+   - 漏れたとき: `itemsOf` が返す1件の入力の形が種別と食い違うと型エラー
+7. **ルートとナビ**: 「ナビゲーションの追加手順」に従い、`app/<route>/page.tsx` と `NAV_GROUPS` の
+   項目を足す。項目は「一括操作」の群に置き、項目名を `WRITE_OPERATION_LABELS` の操作名と同じにする
+   (進行状況がこの一致で操作の画面を見分ける)
+   - 漏れたとき: `lib/navGroups.test.ts` が失敗する(リンク先の画面が無い・画面がナビに無い・
+     操作名が「一括操作」の項目名に無い・操作名が重なる)
+8. **E2E と撮影**: 「シナリオの足し方」に従って `packages/e2e/tests/<画面>.spec.ts` を足し、
+   「撮影の入口」に従って `SCREENS` に画面を足す
+   - 漏れたとき: 検出なし
+9. **文書**: `docs/requirements.md`「画面と CLI の対応」の状態の欄を更新し、新しい語と識別子を
+   `docs/glossary.md` に載せる
+   - 漏れたとき: 検出なし
+
+### 読み取り操作
+
+読み取り操作は同時実行の制限も履歴も持たない(`docs/requirements.md`「実行の共通仕様」)ので、
+書き込み操作の手順1(種別)と、Web の `useWriteOperation()` は使わない。
+
+1. **判定の規則と表示語**: 1リポジトリぶんの読み取りの結果の型と計算、状態の短い文を
+   `packages/core/src/domain/` に置き、`src/index.ts` から export する
+   - 漏れたとき: 検出なし
+2. **アダプタのメソッド**: 書き込み操作の手順3と同じ。`create-adapter.ts` の `Pick` に足す
+   - 漏れたとき: GitHub と GitLab の実装の片方でも欠けた側が型エラー(TS2741)
+3. **偽プラットフォームと契約テスト**: 書き込み操作の手順4と同じ
+4. **CLI のコマンド**: `packages/cli/src/commands/<コマンド名>.ts` を足す。対象は
+   `selectTargetRepositories()`(`packages/cli/src/repositories.ts`)で決め、リポジトリごとの読み取りは
+   `runBulk()` で行い、終了コードは `exitCodeForFailures()`(`packages/cli/src/exitCode.ts`)で
+   取得の失敗の件数から決める。入力の誤り(不正な正規表現など)は `UsageError` を投げて
+   終了コード 1 にする。`registrars` に登録関数を足す
+   - 漏れたとき: action が終了コードを返さないと型エラー。登録漏れは `commands/index.test.ts` が失敗する
+5. **Web の画面**: ページのフックで `useBulkRead()`(`features/bulkRead`)を呼び、`start()` に
+   入力の控えと1行の計算を渡す。古い応答の無視と、接続・Namespace の変更での破棄は `useBulkRead()` が
+   持つので、ページのフックには書かない
+   - 漏れたとき: 検出なし
+6. **ルートとナビ**: 「ナビゲーションの追加手順」に従う
+   - 漏れたとき: `lib/navGroups.test.ts` が失敗する(リンク先の画面が無い・画面がナビに無い)
+7. **E2E と撮影**・**文書**: 書き込み操作の手順8・9と同じ
+   - 漏れたとき: 検出なし
+
 ## 決まった要件
 
 提供する一括操作の仕様と完成の定義は [requirements.md](requirements.md) にある(下敷きにした

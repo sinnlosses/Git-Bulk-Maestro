@@ -22,24 +22,14 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-export interface PreviousRunPanelRow {
-  repository: string
-  succeeded: boolean
-  reason: string | undefined
-  artifactName: string | undefined
-  artifactUrl: string | undefined
-}
+import type {
+  PreviousRunResultRow,
+  PreviousRunState,
+} from "../../../features/writeOperation"
 
-export type PreviousRunPanelState =
-  | { status: "none" }
-  | {
-      status: "available"
-      startedAt: Date
-      targetCount: number
-      succeededCount: number
-      failedCount: number
-      rows: readonly PreviousRunPanelRow[]
-    }
+export type PreviousRunPanelRow = PreviousRunResultRow
+
+export type PreviousRunPanelState = PreviousRunState
 
 export interface PreviousRunPanelProps {
   previousRun: PreviousRunPanelState

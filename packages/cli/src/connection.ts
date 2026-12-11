@@ -172,19 +172,3 @@ export function loadConnection(): Connection {
     },
   })
 }
-
-/**
- * `loadConnection()` を呼び、失敗したら案内メッセージを表示してプロセスを終了する。
- * CLI は対話プロンプトを持たないため、コマンド側でこの関数を使えば接続不足時の扱いが揃う。
- */
-export function loadConnectionOrExit(): Connection {
-  try {
-    return loadConnection()
-  } catch (error) {
-    if (error instanceof ConnectionConfigError) {
-      console.error(error.message)
-      process.exit(1)
-    }
-    throw error
-  }
-}

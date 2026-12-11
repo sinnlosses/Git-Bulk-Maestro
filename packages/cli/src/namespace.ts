@@ -1,4 +1,5 @@
 import type { Namespace } from "@git-bulk-maestro/core"
+import { UsageError } from "./exitCode"
 
 function formatNamespaceCandidates(namespaces: readonly Namespace[]): string {
   return namespaces
@@ -7,7 +8,7 @@ function formatNamespaceCandidates(namespaces: readonly Namespace[]): string {
 }
 
 // `--namespace` は文字列1つなので、実体は `listNamespaces()` の結果を `path` で名前引きして
-// 求める。見つからない場合は候補を出して終了する(対話プロンプトは持たない、CLIの方針)。
+// 求める。見つからない場合は候補を添えた `UsageError` を投げる(対話プロンプトは持たない、CLIの方針)。
 export async function resolveNamespace(
   listNamespaces: () => Promise<Namespace[]>,
   namespacePath: string | undefined,
@@ -15,26 +16,24 @@ export async function resolveNamespace(
   const namespaces = await listNamespaces()
 
   if (namespacePath === undefined) {
-    console.error(
+    throw new UsageError(
       [
         "--namespace を指定してください。指定できる Namespace:",
         formatNamespaceCandidates(namespaces),
       ].join("\n"),
     )
-    process.exit(1)
   }
 
   const namespace = namespaces.find(
     (candidate) => candidate.path === namespacePath,
   )
   if (namespace === undefined) {
-    console.error(
+    throw new UsageError(
       [
         `Namespace "${namespacePath}" が見つかりません。指定できる Namespace:`,
         formatNamespaceCandidates(namespaces),
       ].join("\n"),
     )
-    process.exit(1)
   }
 
   return namespace

@@ -1,269 +1,24 @@
 import {
-  type BulkOutcome,
-  type BulkReport,
-  ConnectionError,
+  computeTagPreviewRow,
   createPlatformAdapter,
   describeTagPrecheck,
-  evaluateTagPrecheck,
   isTagCreationTarget,
-  latestReleaseTag,
-  type Namespace,
-  type PatternResolution,
   type PlatformAdapter,
-  type RepositoryRef,
+  performCreateTag,
   repositoryPath,
   resolvePattern,
-  runBulk,
   type Tag,
-  type TagPrecheckResult,
+  type TagPreviewRow,
 } from "@git-bulk-maestro/core"
 import type { Command } from "commander"
-import { loadConnectionOrExit } from "../connection"
-import { resolveNamespace } from "../namespace"
-import { filterByRepos, fulfilledRowsOfRepositories } from "../repositories"
-import { printTable } from "../table"
-
-// `tag create` が読み取りに使うメソッドだけを型として要求する。書き込み(createTag)は
-// 別に絞って受け取るため、関数ごとに必要な最小限だけを Pick する。
-type ReadAdapter = Pick<PlatformAdapter, "listTags" | "hasCommitsSince">
-type WriteAdapter = Pick<PlatformAdapter, "createTag">
-
-// タグ作成の対象1リポジトリぶんのプレビュー行。
-interface TagPreviewRow {
-  repository: RepositoryRef
-  latestTag: Tag | undefined
-  newTagResolution: PatternResolution
-  hasTargetBranch: boolean
-  precheck: TagPrecheckResult
-}
-
-// `PlatformAdapter` には対象ブランチの有無だけを読み取り専用で確かめる手段が無い
-// (`hasCommitsSince` は比較対象のタグが必須で、書き込み時の存在確認は `createTag` の中に
-// しか無い)。ここでは既存タグがある場合に限り `hasCommitsSince` を試し、失敗を
-// 「対象ブランチが無い」とみなす。既存タグが無いリポジトリではこの判定自体ができない
-// (実行時に `createTag` が同じ理由で失敗する)。
-async function computeRow(
-  adapter: ReadAdapter,
-  repository: RepositoryRef,
-  ref: string,
-  pattern: string,
-  now: Date,
-): Promise<TagPreviewRow> {
-  const existingTags = await adapter.listTags(repository)
-  const latestTag = latestReleaseTag(existingTags)
-  const newTagResolution = resolvePattern(
-    pattern,
-    repository,
-    existingTags,
-    now,
-  )
-
-  let hasTargetBranch = true
-  let hasCommitsSinceLatestTag = true
-  if (latestTag !== undefined) {
-    try {
-      hasCommitsSinceLatestTag = await adapter.hasCommitsSince(
-        repository,
-        latestTag,
-        ref,
-      )
-    } catch {
-      hasTargetBranch = false
-    }
-  }
-
-  const precheck = evaluateTagPrecheck({
-    repository,
-    existingTags,
-    nameResolution: newTagResolution,
-    hasTargetBranch,
-    hasCommitsSinceLatestTag,
-  })
-
-  return { repository, latestTag, newTagResolution, hasTargetBranch, precheck }
-}
-
-function loadPreviewReport(
-  adapter: ReadAdapter,
-  repositories: readonly RepositoryRef[],
-  ref: string,
-  pattern: string,
-  now: Date,
-  concurrency: number,
-): Promise<BulkReport<TagPreviewRow>> {
-  return runBulk(
-    repositories,
-    (repository) => computeRow(adapter, repository, ref, pattern, now),
-    { concurrency },
-  )
-}
-
-type FulfilledOutcome<T> = Extract<BulkOutcome<T>, { status: "fulfilled" }>
-type RejectedOutcome<T> = Extract<BulkOutcome<T>, { status: "rejected" }>
-
-function isFulfilled<T>(
-  outcome: BulkOutcome<T>,
-): outcome is FulfilledOutcome<T> {
-  return outcome.status === "fulfilled"
-}
-
-function fulfilledRows(report: BulkReport<TagPreviewRow>): TagPreviewRow[] {
-  return report.outcomes.filter(isFulfilled).map((outcome) => outcome.value)
-}
-
-function repositoryCell(row: TagPreviewRow): string {
-  const path = repositoryPath(row.repository)
-  return row.hasTargetBranch ? path : `${path} [警告: 対象ブランチなし]`
-}
-
-function previewRowCells(row: TagPreviewRow): string[] {
-  return [
-    repositoryCell(row),
-    row.latestTag?.name ?? "-",
-    row.newTagResolution.status === "resolved"
-      ? row.newTagResolution.value
-      : "-",
-    describeTagPrecheck(row.precheck),
-  ]
-}
-
-function rejectedRowCells(outcome: RejectedOutcome<TagPreviewRow>): string[] {
-  return [
-    repositoryPath(outcome.repository),
-    "-",
-    "-",
-    `取得失敗: ${outcome.reason}`,
-  ]
-}
-
-function printPreview(
-  report: BulkReport<TagPreviewRow>,
-  includeUnchanged: boolean,
-): void {
-  const header = ["リポジトリ", "最新タグ", "新しいタグ", "状態"]
-  const rows = report.outcomes.map((outcome) =>
-    outcome.status === "fulfilled"
-      ? previewRowCells(outcome.value)
-      : rejectedRowCells(outcome),
-  )
-  printTable([header, ...rows])
-
-  const rowsOnly = fulfilledRows(report)
-  const targetCount = rowsOnly.filter((row) =>
-    isTagCreationTarget(row.precheck, includeUnchanged),
-  ).length
-  const excludedCount = rowsOnly.length - targetCount
-
-  console.log()
-  console.log(
-    `対象: ${targetCount} 件 / 除外: ${excludedCount} 件 / 取得失敗: ${report.failed} 件`,
-  )
-}
-
-function printCreateResult(report: BulkReport<Tag>): void {
-  const header = ["リポジトリ", "結果"]
-  const rows = report.outcomes.map((outcome) =>
-    outcome.status === "fulfilled"
-      ? [repositoryPath(outcome.repository), `作成: ${outcome.value.name}`]
-      : [repositoryPath(outcome.repository), `失敗: ${outcome.reason}`],
-  )
-  printTable([header, ...rows])
-  console.log()
-  console.log(`成功: ${report.succeeded} 件 / 失敗: ${report.failed} 件`)
-}
-
-function precheckToJson(result: TagPrecheckResult) {
-  return { ...result, description: describeTagPrecheck(result) }
-}
-
-function previewRowToJson(row: TagPreviewRow) {
-  return {
-    status: "fulfilled" as const,
-    repository: row.repository,
-    latestTag: row.latestTag ?? null,
-    newTagResolution: row.newTagResolution,
-    hasTargetBranch: row.hasTargetBranch,
-    precheck: precheckToJson(row.precheck),
-    isTarget: isTagCreationTarget(row.precheck, false),
-    isTargetIncludingUnchanged: isTagCreationTarget(row.precheck, true),
-  }
-}
-
-function toJson(
-  namespace: Namespace,
-  ref: string,
-  pattern: string,
-  now: Date,
-  includeUnchanged: boolean,
-  previewReport: BulkReport<TagPreviewRow>,
-  createReport: BulkReport<Tag> | undefined,
-) {
-  return {
-    namespace,
-    ref,
-    pattern,
-    now: now.toISOString(),
-    includeUnchanged,
-    preview: {
-      succeeded: previewReport.succeeded,
-      failed: previewReport.failed,
-      rows: previewReport.outcomes.map((outcome) =>
-        outcome.status === "fulfilled"
-          ? previewRowToJson(outcome.value)
-          : {
-              status: outcome.status,
-              repository: outcome.repository,
-              reason: outcome.reason,
-            },
-      ),
-    },
-    result:
-      createReport === undefined
-        ? null
-        : {
-            succeeded: createReport.succeeded,
-            failed: createReport.failed,
-            outcomes: createReport.outcomes.map((outcome) =>
-              outcome.status === "fulfilled"
-                ? {
-                    status: outcome.status,
-                    repository: outcome.repository,
-                    tag: outcome.value,
-                  }
-                : {
-                    status: outcome.status,
-                    repository: outcome.repository,
-                    reason: outcome.reason,
-                  },
-            ),
-          },
-  }
-}
-
-// 対象行にタグを作る。名前は事前チェックを通った(= 解決済みの)行だけを渡す前提。
-async function createTagsForRows(
-  adapter: WriteAdapter,
-  ref: string,
-  rows: readonly TagPreviewRow[],
-  concurrency: number,
-): Promise<BulkReport<Tag>> {
-  const repositories = rows.map((row) => row.repository)
-  const resolutions = new Map(
-    rows.map((row) => [row.repository.name, row.newTagResolution]),
-  )
-
-  return runBulk(
-    repositories,
-    async (repository) => {
-      const resolution = resolutions.get(repository.name)
-      if (resolution === undefined || resolution.status !== "resolved") {
-        throw new Error(`作成するタグ名が決まっていません: ${repository.name}`)
-      }
-      return adapter.createTag(repository, resolution.value, ref)
-    },
-    { concurrency },
-  )
-}
+import {
+  type BulkWriteDefinition,
+  type BulkWriteParams,
+  bulkGlobalOptionsOf,
+  runBulkWrite,
+} from "../bulkWrite"
+import { loadConnection } from "../connection"
+import { commandAction, type ExitCode } from "../exitCode"
 
 // `PlatformAdapter` のうち `tag create` が使うメソッドをまとめた型。テストでは
 // commander や実接続を介さず、この型を満たすフェイクを直接渡して検証する。
@@ -276,15 +31,75 @@ export type TagCreateAdapter = Pick<
   | "createTag"
 >
 
-export interface TagCreateParams {
-  namespacePath: string | undefined
-  reposOption: string | undefined
+export interface TagCreateParams extends BulkWriteParams {
   ref: string
   pattern: string
-  json: boolean
   includeUnchanged: boolean
-  dryRun: boolean
-  concurrency: number
+}
+
+function repositoryCell(row: TagPreviewRow): string {
+  const path = repositoryPath(row.repository)
+  return row.hasTargetBranch ? path : `${path} [警告: 対象ブランチなし]`
+}
+
+function tagCreateDefinition(
+  adapter: TagCreateAdapter,
+  params: TagCreateParams,
+): BulkWriteDefinition<TagPreviewRow, Tag> {
+  return {
+    previewRow: (repository, now) =>
+      computeTagPreviewRow(
+        adapter,
+        repository,
+        params.ref,
+        (target, existingTags) =>
+          resolvePattern(params.pattern, target, existingTags, now),
+      ),
+    isTarget: (row) =>
+      isTagCreationTarget(row.precheck, params.includeUnchanged),
+    // 名前は事前チェックを通った(= 解決済みの)行だけに渡ってくる前提。
+    execute: async (row) => {
+      if (row.newTagResolution.status !== "resolved") {
+        throw new Error(
+          `作成するタグ名が決まっていません: ${row.repository.name}`,
+        )
+      }
+      return performCreateTag(adapter, row.repository, {
+        ref: params.ref,
+        name: row.newTagResolution.value,
+      })
+    },
+
+    previewHeader: ["リポジトリ", "最新タグ", "新しいタグ", "状態"],
+    previewCells: (row) => [
+      repositoryCell(row),
+      row.latestTag?.name ?? "-",
+      row.newTagResolution.status === "resolved"
+        ? row.newTagResolution.value
+        : "-",
+      describeTagPrecheck(row.precheck),
+    ],
+    resultCell: (tag) => `作成: ${tag.name}`,
+
+    jsonHeader: (now) => ({
+      ref: params.ref,
+      pattern: params.pattern,
+      now: now.toISOString(),
+      includeUnchanged: params.includeUnchanged,
+    }),
+    jsonPreviewRow: (row) => ({
+      latestTag: row.latestTag ?? null,
+      newTagResolution: row.newTagResolution,
+      hasTargetBranch: row.hasTargetBranch,
+      precheck: {
+        ...row.precheck,
+        description: describeTagPrecheck(row.precheck),
+      },
+      isTarget: isTagCreationTarget(row.precheck, false),
+      isTargetIncludingUnchanged: isTagCreationTarget(row.precheck, true),
+    }),
+    jsonArtifactKey: "tag",
+  }
 }
 
 /**
@@ -292,107 +107,11 @@ export interface TagCreateParams {
  * 呼び出し側(`registerTagCommands`)が済ませ、ここでは `PlatformAdapter` 越しにしか
  * プラットフォームへ触らない。`--dry-run` のときは `adapter.createTag` を一切呼ばずに返る。
  */
-export async function runTagCreate(
+export function runTagCreate(
   adapter: TagCreateAdapter,
   params: TagCreateParams,
-): Promise<void> {
-  const namespace = await resolveNamespace(
-    adapter.listNamespaces,
-    params.namespacePath,
-  )
-
-  if (!params.json) console.log("取得中...")
-  const repositoriesReport = await adapter.listRepositories(namespace)
-  const listedRepositories = fulfilledRowsOfRepositories(repositoriesReport)
-  const targetRepositories = filterByRepos(
-    listedRepositories,
-    params.reposOption,
-  )
-
-  if (targetRepositories.length === 0) {
-    if (params.json) {
-      console.log(
-        JSON.stringify(
-          toJson(
-            namespace,
-            params.ref,
-            params.pattern,
-            new Date(),
-            params.includeUnchanged,
-            { outcomes: [], succeeded: 0, failed: 0 },
-            undefined,
-          ),
-        ),
-      )
-    } else {
-      console.log("対象リポジトリがありません。")
-    }
-    return
-  }
-
-  // 一覧にプレビューを出す時点の日時をここで1回だけ作り、実行まで同じ値を使う
-  // (`docs/requirements.md`「タグ作成 / 日時」。--dry-run と本実行で値が揺れないため)。
-  const now = new Date()
-
-  const previewReport = await loadPreviewReport(
-    adapter,
-    targetRepositories,
-    params.ref,
-    params.pattern,
-    now,
-    params.concurrency,
-  )
-
-  if (params.dryRun) {
-    if (params.json) {
-      console.log(
-        JSON.stringify(
-          toJson(
-            namespace,
-            params.ref,
-            params.pattern,
-            now,
-            params.includeUnchanged,
-            previewReport,
-            undefined,
-          ),
-        ),
-      )
-    } else {
-      printPreview(previewReport, params.includeUnchanged)
-    }
-    return
-  }
-
-  const rowsToCreate = fulfilledRows(previewReport).filter((row) =>
-    isTagCreationTarget(row.precheck, params.includeUnchanged),
-  )
-  const createReport = await createTagsForRows(
-    adapter,
-    params.ref,
-    rowsToCreate,
-    params.concurrency,
-  )
-
-  if (params.json) {
-    console.log(
-      JSON.stringify(
-        toJson(
-          namespace,
-          params.ref,
-          params.pattern,
-          now,
-          params.includeUnchanged,
-          previewReport,
-          createReport,
-        ),
-      ),
-    )
-  } else {
-    printPreview(previewReport, params.includeUnchanged)
-    console.log()
-    printCreateResult(createReport)
-  }
+): Promise<ExitCode> {
+  return runBulkWrite(adapter, params, tagCreateDefinition(adapter, params))
 }
 
 interface TagCreateOptions {
@@ -421,44 +140,15 @@ export default function registerTagCommands(program: Command): void {
       "最新タグ以降にコミットが無いリポジトリも対象に含める",
       false,
     )
-    .action(async (options: TagCreateOptions) => {
-      const globalOptions = program.opts()
-      const namespacePath =
-        typeof globalOptions.namespace === "string"
-          ? globalOptions.namespace
-          : undefined
-      const reposOption =
-        typeof globalOptions.repos === "string"
-          ? globalOptions.repos
-          : undefined
-      const dryRun = globalOptions.dryRun === true
-      const concurrency =
-        typeof globalOptions.concurrency === "number"
-          ? globalOptions.concurrency
-          : 8
-
-      const connection = loadConnectionOrExit()
-      const adapter = createPlatformAdapter(connection)
-
-      try {
-        await runTagCreate(adapter, {
-          namespacePath,
-          reposOption,
+    .action(
+      commandAction(async (options: TagCreateOptions) =>
+        runTagCreate(createPlatformAdapter(loadConnection()), {
+          ...bulkGlobalOptionsOf(program),
           ref: options.ref,
           pattern: options.pattern,
           json: options.json,
           includeUnchanged: options.includeUnchanged,
-          dryRun,
-          concurrency,
-        })
-      } catch (error) {
-        // 接続自体の失敗(認証切れ・到達不可)はプラットフォームAPI呼び出しの中で起きる。
-        // ConnectionConfigError と同じく、スタックトレースではなく理由だけを見せて終了する。
-        if (error instanceof ConnectionError) {
-          console.error(error.message)
-          process.exit(1)
-        }
-        throw error
-      }
-    })
+        }),
+      ),
+    )
 }

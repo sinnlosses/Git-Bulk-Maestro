@@ -1,10 +1,9 @@
 "use client"
 
-import { repositoryPath } from "@git-bulk-maestro/core"
+import { describeWriteArtifact, repositoryPath } from "@git-bulk-maestro/core"
 import { usePathname } from "next/navigation"
 import { useCallback, useState } from "react"
 import {
-  artifactCells,
   describeWriteRunRejection,
   summarizeRun,
   useExecution,
@@ -62,7 +61,7 @@ function toRow(outcome: WriteRunOutcome): ExecutionResultRow {
       artifactUrl: undefined,
     }
   }
-  const { name, url } = artifactCells(outcome.value)
+  const { name, url } = describeWriteArtifact(outcome.value)
   return {
     path,
     succeeded: true,

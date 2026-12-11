@@ -194,12 +194,26 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 | タグ作成の対象にするかの判定                 | `domain/precheck.ts` の `isTagCreationTarget()`               |
 | 事前チェックの結果を表す短い文               | `domain/precheck.ts` の `describeTagPrecheck()`               |
 | ホスト URL の例・必要なトークンのスコープ    | `platform/labels.ts` の `hostExample()` / `requiredScopes()`  |
+| タグ作成のプレビューの1行の計算              | `domain/precheck.ts` の `computeTagPreviewRow()`              |
+| 書き込み操作の1件の実行と作成物の表示        | `domain/writeOperation.ts` の `performWriteItem()` / `describeWriteArtifact()` |
+| 書き込み操作の操作名                         | `domain/writeOperation.ts` の `WRITE_OPERATION_LABELS`        |
 
 **表示の組み立ては呼び出し側の責務のまま**(テーブルを組む・要素を並べるのは `cli` / `web`)。
 `core` に置くのは「何と呼ぶか」「どれを選ぶか」だけ。
 
 `PlatformKind` の一覧を `Readonly<Record<PlatformKind, true>>` で持つのは、種別を増やしたときに
 **型エラーで気づける**ようにするため。`readonly PlatformKind[]` は要素が欠けていても型が通る。
+
+## 一括操作を始められない前提の不備
+
+接続が無い・Namespace が決まらないといった前提の不備は、1リポジトリ分の失敗(`runBulk()` の
+`rejected`)とは分けて扱う。
+
+- CLI は型付きの例外(`UsageError`・`ConnectionConfigError`・`ConnectionError`)で投げ、
+  `packages/cli/src/exitCode.ts` の `exitCodeOf()` が1箇所で受けて、理由を標準エラーに出し終了コード 1 にする。
+  `process.exit()` を各所で呼ばない(テストがプロセスを終了させずに終了コードを確かめるため)
+- 対象が0件は不備ではなく成功として扱う(CLI は終了コード 0、Web は「対象なし」の表示)
+- Web は不備を画面の状態(`connection-required`・`namespace-required`)で返し、例外にしない
 
 ## 依存の置き場
 
@@ -238,7 +252,6 @@ grep -rnE "T-[0-9]{3}" --exclude-dir=node_modules --exclude-dir=.next --exclude-
 | 論点                                                             | 現状                                                                                                                     |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | オプショナルプロパティ(`?:`)を許すか                             | `RunBulkOptions` が `concurrency?: number` / `onOutcome?:` で使っている。`exactOptionalPropertyTypes` は無効              |
-| 一括操作を始められない前提の不備(接続が無い・対象が0件)の扱い     | 例外か戻り値かを決めていない。`runBulk()` が扱うのは「1リポジトリ分の操作」の失敗だけ                                    |
 | ファイル内の関数の並び順                                         | `bulk.ts` は非公開の `reasonOf()` が先、公開の `runBulk()` が後。「外から使うものを上」とは逆なので、どちらに寄せるか未決 |
 | プラットフォーム API のエラーを `reason` の文字列にどう落とすか           | ステータスコードや理由の文面の整え方が未決。API クライアントの選定と一緒に決まる                                          |
-| Web 側のテストをどこまで書くか                                   | E2E の置き場は決定済み(`packages/e2e`)。`packages/web` の単体テストは `features/execution/` の2件。未決は部品とフックの単体テストの範囲                                               |
+| Web 側のテストをどこまで書くか                                   | E2E の置き場は決定済み(`packages/e2e`)。`packages/web` の単体テストは、React を import しない純粋なモジュール(`features/execution/` の履歴と行の状態、`features/bulkRead/readState.ts`、`lib/navGroups.ts`)に限っている(DOM の環境と `@/` の別名を用意していないため)。未決は部品とフックの単体テストの範囲 |

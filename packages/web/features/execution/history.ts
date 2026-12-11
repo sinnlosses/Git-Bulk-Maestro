@@ -1,16 +1,14 @@
-import type { RepositoryRef } from "@git-bulk-maestro/core"
-import type { RunArtifact, WriteRun } from "./types"
+import {
+  describeWriteArtifact,
+  type RepositoryRef,
+  type WriteArtifactSummary,
+} from "@git-bulk-maestro/core"
+import type { WriteRun } from "./types"
 import { summarizeRun } from "./types"
 
 // 履歴として保持する期間。「直近30日」(`docs/requirements.md`「実行の共通仕様」)。
 const RETENTION_DAYS = 30
 const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000
-
-/** 作成物の表示情報。リンクはプラットフォームが URL を返した場合だけ持つ。 */
-export interface HistoryArtifactInfo {
-  name: string
-  url: string | undefined
-}
 
 /** 履歴1件が持つ、リポジトリ1件分の結果。 */
 export interface WriteRunHistoryResult {
@@ -18,8 +16,11 @@ export interface WriteRunHistoryResult {
   succeeded: boolean
   /** 失敗の理由。成功した行では undefined。 */
   reason: string | undefined
-  /** 作られたものの情報。失敗した行では undefined。 */
-  artifact: HistoryArtifactInfo | undefined
+  /**
+   * 作られたものの名前とリンク。失敗した行では undefined。保存済みの記録を読めるよう、
+   * 種別ごとの値ではなく名前とリンクだけを持つ。
+   */
+  artifact: WriteArtifactSummary | undefined
 }
 
 /**
@@ -37,17 +38,6 @@ export interface WriteRunHistoryEntry {
   succeededCount: number
   failedCount: number
   results: readonly WriteRunHistoryResult[]
-}
-
-// 作られたものの見せ方。`RunArtifact` の種別を足したときに型エラーで気づけるよう
-// `default` を置かない(`ExecutionProgress` の表示と同じ規則)。
-export function artifactCells(artifact: RunArtifact): HistoryArtifactInfo {
-  switch (artifact.kind) {
-    case "tag":
-      return { name: artifact.tag.name, url: artifact.tag.webUrl }
-    case "branch":
-      return { name: artifact.branch.name, url: artifact.branch.webUrl }
-  }
 }
 
 /** 終わった実行から履歴レコードを作る。件数は `summarizeRun()` の値をそのまま使う。 */
@@ -72,7 +62,7 @@ export function toHistoryEntry(run: WriteRun): WriteRunHistoryEntry {
             repository: outcome.repository,
             succeeded: true,
             reason: undefined,
-            artifact: artifactCells(outcome.value),
+            artifact: describeWriteArtifact(outcome.value),
           },
     ),
   }
@@ -100,7 +90,7 @@ function parseRepository(value: unknown): RepositoryRef | undefined {
   return { namespace, name }
 }
 
-function parseArtifact(value: unknown): HistoryArtifactInfo | undefined {
+function parseArtifact(value: unknown): WriteArtifactSummary | undefined {
   if (value === undefined) return undefined
   if (!isRecord(value)) return undefined
   const { name, url } = value

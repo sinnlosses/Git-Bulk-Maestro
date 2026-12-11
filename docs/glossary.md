@@ -132,7 +132,11 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 
 ### 書き込み操作 / 読み取り操作
 
-- **英語識別子**: なし(区別は要件と UI の制約として存在する)
+- **英語識別子**: 書き込み操作の種別は `WriteOperationKind`、操作名は `WRITE_OPERATION_LABELS`
+  (`packages/core/src/domain/writeOperation.ts`)。書き込み操作の画面の共通部分は
+  `useWriteOperation()`(`packages/web/features/writeOperation/`)、CLI は `runBulkWrite()`
+  (`packages/cli/src/bulkWrite.ts`)。読み取りの土台は `useBulkRead()`
+  (`packages/web/features/bulkRead/`)で、書き込み操作のプレビューもこれを通る
 - **定義**: 書き込み操作はプラットフォームの状態を変える一括操作(タグ作成・ブランチ作成・
   変更リクエスト作成・CI実行・デフォルトブランチ変更)。読み取り操作は変えないもの
   (ダッシュボードの同期・CI の状態の確認・ブランチ/タグ検索・差分レポート)。
@@ -150,7 +154,8 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 ### 実行
 
 - **英語識別子**: `WriteRun`・`WriteRunItem`・`WriteRunOutcome`
-  (`packages/web/features/execution/types.ts`)。書き込み操作の実行だけがこの単位を持つ
+  (`packages/web/features/execution/types.ts`)。1件の入力は `WriteItemInput`、作成物は
+  `WriteArtifact`(`packages/core/src/domain/writeOperation.ts`)。書き込み操作の実行だけがこの単位を持つ
   (読み取り操作は同時実行の制限も履歴も持たないため)
 - **定義**: 一括操作を1回走らせた単位。対象リポジトリごとの成否をまとめて持つ。
 - **1件ごとの入力を実行に持たせる**: 失敗分のみの再実行が同じ入力(対象ブランチ・解決済みの
@@ -171,7 +176,9 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 
 ### 事前チェック
 
-- **英語識別子**: `Precheck`(予定。使うタスクで定義する)
+- **英語識別子**: 操作ごとに `<操作>PrecheckResult` と `evaluate<操作>Precheck()`。タグ作成は
+  `TagPrecheckResult`(`packages/core/src/domain/precheck.ts`)、ブランチ作成は
+  `BranchPrecheckResult`(`packages/core/src/domain/branch.ts`)
 - **定義**: 実行前に、**追加のリクエストなしで分かる範囲**で判定した各リポジトリの可否。
   タグ作成では「同名のタグが既にある」「差分がない」「自動採番できない」。ブランチ作成では
   「名前が決まらない」「元ブランチが無い」「同名のブランチが既にある」(`BranchPrecheckResult`)。
@@ -182,7 +189,9 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 
 ### パターン
 
-- **英語識別子**: `Pattern`(予定。使うタスクで定義する)
+- **英語識別子**: 型としては持たず、文字列で扱う。分解は `parsePattern()`、解決は `resolvePattern()`・
+  `resolveBranchPattern()` で、結果は `PatternResolution`(`packages/core/src/domain/pattern.ts`・
+  `branch.ts`)
 - **定義**: タグ名やブランチ名を一括で決めるための雛形。リポジトリごとにプレースホルダを
   置換して実際の名前になる。
 - **個別入力とは排他**: 1件だけ違う名前を付けたい場合は、選択を分けて2回実行する

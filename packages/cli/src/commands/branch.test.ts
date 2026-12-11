@@ -186,3 +186,142 @@ describe("runBranchCreate", () => {
     })
   })
 })
+
+// 対象の行(URL を返す行と返さない行、作成に失敗する行)・元ブランチが無い行・同名がある行・
+// 取得に失敗する行と、一覧の取得に失敗した行(出力には現れない)を1回で出す。
+function mixedAdapter(): BranchCreateAdapter {
+  const branchesByRepository: Record<string, readonly string[]> = {
+    widgets: ["main"],
+    gadgets: ["main"],
+    denied: ["main"],
+    orphan: ["develop"],
+    gizmos: ["main", "feature/gizmos"],
+    broken: [],
+  }
+  const report = repositoriesReport(Object.keys(branchesByRepository))
+  return {
+    listNamespaces: vi.fn(async () => [namespace()]),
+    listRepositories: vi.fn(async () => ({
+      outcomes: [
+        ...report.outcomes,
+        {
+          status: "rejected" as const,
+          repository: repo("hidden"),
+          reason: "500 Internal Server Error",
+        },
+      ],
+      succeeded: report.succeeded,
+      failed: 1,
+    })),
+    findBranch: vi.fn(async (repository: RepositoryRef, name: string) => {
+      if (repository.name === "broken") throw new Error("403 Forbidden")
+      return branchesByRepository[repository.name]?.includes(name)
+        ? branch(name)
+        : undefined
+    }),
+    createBranch: vi.fn(async (repository: RepositoryRef, name: string) => {
+      if (repository.name === "denied") {
+        throw new Error("ブランチを作成する権限がありません")
+      }
+      return {
+        name,
+        commitSha: "new-sha",
+        webUrl:
+          repository.name === "widgets"
+            ? `https://example.com/acme/widgets/tree/${name}`
+            : undefined,
+      }
+    }),
+  }
+}
+
+function loggedText(): string {
+  return logSpy.mock.calls.map((args: unknown[]) => args.join(" ")).join("\n")
+}
+
+describe("runBranchCreate の出力", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date("2026-07-02T03:04:05.000Z"))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("--dry-run の表は、プレビューの各行と集計を出す", async () => {
+    await runBranchCreate(
+      mixedAdapter(),
+      baseParams({ dryRun: true, json: false }),
+    )
+
+    expect(loggedText()).toMatchInlineSnapshot(`
+      "取得中...
+      リポジトリ    作成されるブランチ  事前チェック                            
+      acme/widgets  feature/widgets     問題なし                                
+      acme/gadgets  feature/gadgets     問題なし                                
+      acme/denied   feature/denied      問題なし                                
+      acme/orphan   feature/orphan      元ブランチがありません: main            
+      acme/gizmos   feature/gizmos      同名のブランチがあります: feature/gizmos
+      acme/broken   -                   取得失敗: 403 Forbidden                 
+
+      対象: 3 件 / 除外: 2 件 / 取得失敗: 1 件"
+    `)
+  })
+
+  it("本実行の表は、プレビューに続けて結果と集計を出す", async () => {
+    await runBranchCreate(
+      mixedAdapter(),
+      baseParams({ dryRun: false, json: false }),
+    )
+
+    expect(loggedText()).toMatchInlineSnapshot(`
+      "取得中...
+      リポジトリ    作成されるブランチ  事前チェック                            
+      acme/widgets  feature/widgets     問題なし                                
+      acme/gadgets  feature/gadgets     問題なし                                
+      acme/denied   feature/denied      問題なし                                
+      acme/orphan   feature/orphan      元ブランチがありません: main            
+      acme/gizmos   feature/gizmos      同名のブランチがあります: feature/gizmos
+      acme/broken   -                   取得失敗: 403 Forbidden                 
+
+      対象: 3 件 / 除外: 2 件 / 取得失敗: 1 件
+
+      リポジトリ    結果                                                                         
+      acme/widgets  作成: feature/widgets (https://example.com/acme/widgets/tree/feature/widgets)
+      acme/gadgets  作成: feature/gadgets                                                        
+      acme/denied   失敗: ブランチを作成する権限がありません                                     
+
+      成功: 2 件 / 失敗: 1 件"
+    `)
+  })
+
+  it("--dry-run の --json は、result を null にした全文を出す", async () => {
+    await runBranchCreate(mixedAdapter(), baseParams({ dryRun: true }))
+
+    expect(loggedText()).toMatchInlineSnapshot(
+      `"{"namespace":{"kind":"organization","path":"acme","label":"Acme"},"source":"main","pattern":"feature/{repo}","now":"2026-07-02T03:04:05.000Z","preview":{"succeeded":5,"failed":1,"rows":[{"status":"fulfilled","repository":{"namespace":"acme","name":"widgets"},"newBranchResolution":{"status":"resolved","value":"feature/widgets"},"precheck":{"status":"clear","description":"問題なし"},"isTarget":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"gadgets"},"newBranchResolution":{"status":"resolved","value":"feature/gadgets"},"precheck":{"status":"clear","description":"問題なし"},"isTarget":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"denied"},"newBranchResolution":{"status":"resolved","value":"feature/denied"},"precheck":{"status":"clear","description":"問題なし"},"isTarget":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"orphan"},"newBranchResolution":{"status":"resolved","value":"feature/orphan"},"precheck":{"status":"missing-source-branch","source":"main","description":"元ブランチがありません: main"},"isTarget":false},{"status":"fulfilled","repository":{"namespace":"acme","name":"gizmos"},"newBranchResolution":{"status":"resolved","value":"feature/gizmos"},"precheck":{"status":"duplicate-branch-name","name":"feature/gizmos","description":"同名のブランチがあります: feature/gizmos"},"isTarget":false},{"status":"rejected","repository":{"namespace":"acme","name":"broken"},"reason":"403 Forbidden"}]},"result":null}"`,
+    )
+  })
+
+  it("本実行の --json は、作成結果を含む全文を出す", async () => {
+    await runBranchCreate(mixedAdapter(), baseParams({ dryRun: false }))
+
+    expect(loggedText()).toMatchInlineSnapshot(
+      `"{"namespace":{"kind":"organization","path":"acme","label":"Acme"},"source":"main","pattern":"feature/{repo}","now":"2026-07-02T03:04:05.000Z","preview":{"succeeded":5,"failed":1,"rows":[{"status":"fulfilled","repository":{"namespace":"acme","name":"widgets"},"newBranchResolution":{"status":"resolved","value":"feature/widgets"},"precheck":{"status":"clear","description":"問題なし"},"isTarget":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"gadgets"},"newBranchResolution":{"status":"resolved","value":"feature/gadgets"},"precheck":{"status":"clear","description":"問題なし"},"isTarget":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"denied"},"newBranchResolution":{"status":"resolved","value":"feature/denied"},"precheck":{"status":"clear","description":"問題なし"},"isTarget":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"orphan"},"newBranchResolution":{"status":"resolved","value":"feature/orphan"},"precheck":{"status":"missing-source-branch","source":"main","description":"元ブランチがありません: main"},"isTarget":false},{"status":"fulfilled","repository":{"namespace":"acme","name":"gizmos"},"newBranchResolution":{"status":"resolved","value":"feature/gizmos"},"precheck":{"status":"duplicate-branch-name","name":"feature/gizmos","description":"同名のブランチがあります: feature/gizmos"},"isTarget":false},{"status":"rejected","repository":{"namespace":"acme","name":"broken"},"reason":"403 Forbidden"}]},"result":{"succeeded":2,"failed":1,"outcomes":[{"status":"fulfilled","repository":{"namespace":"acme","name":"widgets"},"branch":{"name":"feature/widgets","commitSha":"new-sha","webUrl":"https://example.com/acme/widgets/tree/feature/widgets"}},{"status":"fulfilled","repository":{"namespace":"acme","name":"gadgets"},"branch":{"name":"feature/gadgets","commitSha":"new-sha"}},{"status":"rejected","repository":{"namespace":"acme","name":"denied"},"reason":"ブランチを作成する権限がありません"}]}}"`,
+    )
+  })
+
+  it("対象が 0 件なら、表は案内の1行、--json は空のプレビューを出す", async () => {
+    const adapter = makeAdapter({})
+
+    await runBranchCreate(adapter, baseParams({ json: false }))
+    await runBranchCreate(adapter, baseParams({ json: true }))
+
+    expect(loggedText()).toMatchInlineSnapshot(`
+      "取得中...
+      対象リポジトリがありません。
+      {"namespace":{"kind":"organization","path":"acme","label":"Acme"},"source":"main","pattern":"feature/{repo}","now":"2026-07-02T03:04:05.000Z","preview":{"succeeded":0,"failed":0,"rows":[]},"result":null}"
+    `)
+  })
+})

@@ -1,4 +1,4 @@
-import type { BulkOutcome } from "@git-bulk-maestro/core"
+import type { BulkOutcome, TagPreviewRow } from "@git-bulk-maestro/core"
 import {
   describeTagPrecheck,
   isTagCreationTarget,
@@ -19,6 +19,12 @@ import {
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 import type { RowRunStatus } from "../../../features/execution"
+import {
+  DATE_FORMAT_OPTIONS,
+  DATETIME_FORMAT_OPTIONS,
+  isDateFormat,
+  isDateTimeFormat,
+} from "../../../lib/patternFormats"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
 import { NamePatternFields } from "../../layouts/NamePatternFields"
 import { PageHeader } from "../../layouts/PageHeader"
@@ -33,13 +39,8 @@ import {
   rowStatusOfRun,
 } from "../../layouts/RowStatus"
 import {
-  DATE_FORMAT_OPTIONS,
-  DATETIME_FORMAT_OPTIONS,
-  isDateFormat,
-  isDateTimeFormat,
   TAG_CREATE_OPERATION_LABEL,
   type TagCreatePageState,
-  type TagPreviewRow,
 } from "./hooks/useTagCreatePage"
 
 export interface PresentationalTagCreatePageProps {

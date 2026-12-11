@@ -30,8 +30,8 @@ const succeeded: WriteRunOutcome = {
   status: "fulfilled",
   repository: repo1,
   value: {
-    kind: "tag",
-    tag: { name: "v1.0.0", commitSha: "abc", webUrl: undefined },
+    kind: "create-tag",
+    value: { name: "v1.0.0", commitSha: "abc", webUrl: undefined },
   },
 }
 

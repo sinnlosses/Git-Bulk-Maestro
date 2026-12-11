@@ -109,6 +109,74 @@ describe("parseWriteRunHistory", () => {
   })
 })
 
+// `gbm:write-run-history` に保存済みの値。型から組み立てると型の変更に入力が追随して
+// しまうため、保存されている文字列そのものを入力にする。
+const STORED_TAG_RECORD = `{"id":"1789000000000-1","operationLabel":"タグ作成","startedAt":"2026-09-13T00:00:00.000Z","targetCount":3,"succeededCount":2,"failedCount":1,"results":[{"repository":{"namespace":"acme","name":"repo-1"},"succeeded":true,"artifact":{"name":"v1.0.0","url":"https://example.com/tags/v1.0.0"}},{"repository":{"namespace":"acme","name":"repo-2"},"succeeded":true,"artifact":{"name":"v1.0.0"}},{"repository":{"namespace":"acme","name":"repo-3"},"succeeded":false,"reason":"権限がありません"}]}`
+const STORED_BRANCH_RECORD = `{"id":"1788990000000-2","operationLabel":"ブランチ作成","startedAt":"2026-09-12T00:00:00.000Z","targetCount":1,"succeededCount":1,"failedCount":0,"results":[{"repository":{"namespace":"acme","name":"widgets"},"succeeded":true,"artifact":{"name":"release/x","url":"https://example.com/tree/release/x"}}]}`
+
+describe("parseWriteRunHistory(保存済みの値)", () => {
+  it("変更前の形のタグ作成の記録を、成功と失敗の行ごとに読める", () => {
+    const [record] = parseWriteRunHistory(`[${STORED_TAG_RECORD}]`, NOW_MS)
+
+    expect(record).toEqual({
+      id: "1789000000000-1",
+      operationLabel: "タグ作成",
+      startedAt: "2026-09-13T00:00:00.000Z",
+      targetCount: 3,
+      succeededCount: 2,
+      failedCount: 1,
+      results: [
+        {
+          repository: { namespace: "acme", name: "repo-1" },
+          succeeded: true,
+          reason: undefined,
+          artifact: { name: "v1.0.0", url: "https://example.com/tags/v1.0.0" },
+        },
+        {
+          repository: { namespace: "acme", name: "repo-2" },
+          succeeded: true,
+          reason: undefined,
+          artifact: { name: "v1.0.0", url: undefined },
+        },
+        {
+          repository: { namespace: "acme", name: "repo-3" },
+          succeeded: false,
+          reason: "権限がありません",
+          artifact: undefined,
+        },
+      ],
+    })
+  })
+
+  it("変更前の形のブランチ作成の記録を、操作名で引ける", () => {
+    const entries = parseWriteRunHistory(
+      `[${STORED_TAG_RECORD},${STORED_BRANCH_RECORD}]`,
+      NOW_MS,
+    )
+
+    expect(latestMatchingEntry(entries, "ブランチ作成")).toEqual({
+      id: "1788990000000-2",
+      operationLabel: "ブランチ作成",
+      startedAt: "2026-09-12T00:00:00.000Z",
+      targetCount: 1,
+      succeededCount: 1,
+      failedCount: 0,
+      results: [
+        {
+          repository: { namespace: "acme", name: "widgets" },
+          succeeded: true,
+          reason: undefined,
+          artifact: {
+            name: "release/x",
+            url: "https://example.com/tree/release/x",
+          },
+        },
+      ],
+    })
+    expect(latestMatchingEntry(entries, "タグ作成")?.id).toBe("1789000000000-1")
+  })
+})
+
 describe("toHistoryEntry", () => {
   it("アクセストークンを含まず、件数と結果を run から作る", () => {
     const run: WriteRun = {
@@ -130,8 +198,8 @@ describe("toHistoryEntry", () => {
           status: "fulfilled",
           repository: { namespace: "acme", name: "repo-1" },
           value: {
-            kind: "tag",
-            tag: {
+            kind: "create-tag",
+            value: {
               name: "v1.0.0",
               commitSha: "abc",
               webUrl: "https://example.com/tags/v1.0.0",
@@ -190,8 +258,8 @@ describe("toHistoryEntry(ブランチ作成)", () => {
           status: "fulfilled",
           repository: { namespace: "acme", name: "widgets" },
           value: {
-            kind: "branch",
-            branch: {
+            kind: "create-branch",
+            value: {
               name: "release/x",
               commitSha: "sha",
               webUrl: "https://example.com/tree/release/x",

@@ -1,5 +1,4 @@
-import { repositoryPath } from "@git-bulk-maestro/core"
-import { artifactCells } from "./history"
+import { describeWriteArtifact, repositoryPath } from "@git-bulk-maestro/core"
 import type { WriteRun } from "./types"
 
 /**
@@ -39,7 +38,7 @@ export function mergeRowRunStatuses(
       next[path] = { status: "failed", reason: outcome.reason }
       continue
     }
-    const { name, url } = artifactCells(outcome.value)
+    const { name, url } = describeWriteArtifact(outcome.value)
     next[path] = { status: "succeeded", artifactName: name, artifactUrl: url }
   }
   return next
