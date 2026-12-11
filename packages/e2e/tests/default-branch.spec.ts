@@ -84,7 +84,10 @@ test("確認のタイプ入力が一致するまで実行できず、一致す�
   await expect(
     page.getByRole("region", { name: "実行の進行状況" }),
   ).toContainText("デフォルトブランチ変更が完了")
-  await expect(repositoryRow(page, "mobile-bff")).toContainText("作成済み")
+  await expect(repositoryRow(page, "mobile-bff")).toContainText("変更済み")
+  await expect(page.locator("[data-execute-bar]")).toContainText(
+    "もう一度実行するには",
+  )
   expect(await defaultBranchOf(adapter, "mobile-bff")).toBe("main")
 
   await page.goto("/")

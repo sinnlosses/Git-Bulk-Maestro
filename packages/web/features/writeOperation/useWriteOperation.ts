@@ -67,7 +67,7 @@ export interface WriteOperation<Row, Snapshot extends object> {
 }
 
 const EXECUTED_NOTICE =
-  "このプレビューでは実行済みです。もう一度作るにはプレビューを作り直してください。"
+  "このプレビューでは実行済みです。もう一度実行するにはプレビューを作り直してください。"
 const STALE_SELECTION_NOTICE =
   "選択の変更がプレビューに反映されていません。作り直してから実行してください。"
 

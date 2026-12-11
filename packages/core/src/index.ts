@@ -90,6 +90,7 @@ export {
   performCreateTag,
   performWriteItem,
   WRITE_OPERATION_CONFIRMATIONS,
+  WRITE_OPERATION_DONE_LABELS,
   WRITE_OPERATION_LABELS,
   writeOperationLabel,
 } from "./domain/writeOperation"

@@ -213,13 +213,16 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
 1. **種別**: `packages/core/src/domain/writeOperation.ts` の `WriteOperationTypes` に、種別のキーと
    1件の入力(`input`)・作成物(`artifact`)の型を足す。同じファイルに1件の実行
    (`performCreateTag()` と同じ形の `perform<操作>()`)を足し、`performWriteItem()` と
-   `describeWriteArtifact()` の `switch` に `case` を、`WRITE_OPERATION_LABELS` に操作名を足す。
+   `describeWriteArtifact()` の `switch` に `case` を、`WRITE_OPERATION_LABELS` に操作名を、
+   `WRITE_OPERATION_DONE_LABELS` に成功した行の状態の語(「作成済み」「変更済み」など)を足す。
+   Web の行は `mergeRowRunStatuses()` がこの語を種別から引いて `RowRunStatus` に持たせるので、
+   ページのフックとページの部品には語も操作の種別での分岐も書かない。
    作成物の表示は保存済みの履歴と同じ名前とリンクの組(`WriteArtifactSummary`)に落とす。
    確認の要否は `WRITE_OPERATION_CONFIRMATIONS` に、要らない操作も `undefined` と書いて決める
    (危険操作の足し方は下の「危険操作を足すとき」)
    - 漏れたとき: `performWriteItem()`・`describeWriteArtifact()`・`describeWriteChange()` が型エラー
-     (TS2366。`default` が無いため)、`WRITE_OPERATION_LABELS`・`WRITE_OPERATION_CONFIRMATIONS` が
-     型エラー(TS2741。すべての種別をキーに持つため)
+     (TS2366。`default` が無いため)、`WRITE_OPERATION_LABELS`・`WRITE_OPERATION_DONE_LABELS`・
+     `WRITE_OPERATION_CONFIRMATIONS` が型エラー(TS2741。すべての種別をキーに持つため)
 2. **判定の規則と表示語**: プレビューの1行の型と計算(`computeBranchPreviewRow()` と同じ形)、
    事前チェックの結果の型・判定・対象にするか・短い文(`describeBranchPrecheck()` と同じ形。
    `switch` に `default` を置かない)を `packages/core/src/domain/` に置き、`src/index.ts` から

@@ -99,6 +99,20 @@ export const WRITE_OPERATION_LABELS: Readonly<
 }
 
 /**
+ * 実行が成功した行の状態の語。操作が行うこと(作成・変更)に合わせる。
+ *
+ * すべての種別をキーに持つので、種別を足して語を決め忘れると型エラーになる。
+ */
+export const WRITE_OPERATION_DONE_LABELS: Readonly<
+  Record<WriteOperationKind, string>
+> = {
+  "create-tag": "作成済み",
+  "create-branch": "作成済み",
+  "create-change-request": "作成済み",
+  "change-default-branch": "変更済み",
+}
+
+/**
  * 実行の前に利用者へ確認を求める操作の定義。危険操作だけが `phrase`(タイプ入力で一致させる
  * 操作名)と `caution`(影響を伝える1文)を持ち、確認の要らない操作は `undefined`。
  *

@@ -4,7 +4,7 @@ import type { RowRunStatus } from "../../../features/execution"
 /**
  * プレビューの1行の状態。事前チェックの結果と、実行を始めたあとの結果を同じ場所で切り替える。
  *
- * - `target`: 作成の対象
+ * - `target`: 実行の対象
  * - `warning`: 対象だが、実行すると失敗する見込みがある(対象ブランチが見つからない、など)
  * - `excluded`: 対象外。理由は既定で淡く、`severity` が `error` なら赤くする
  * - `failed`: 事前チェックの情報そのものが取れなかった
@@ -26,6 +26,8 @@ export type RowStatusTone =
 
 export interface RowStatusProps {
   tone: RowStatusTone
+  /** ピルの語。省略すると `tone` ごとの既定の語。実行の結果は操作の定義が持つ語を渡す。 */
+  label?: string | undefined
   /** ラベルの横に出す補足(理由・作ったものの名前)。 */
   reason?: string | undefined
   /** 補足をリンクにする先。作ったものの URL を渡す。 */
@@ -40,7 +42,7 @@ const LABEL: Readonly<Record<RowStatusTone, string>> = {
   excluded: "対象外",
   failed: "取得失敗",
   pending: "処理中",
-  succeeded: "作成済み",
+  succeeded: "完了",
   "run-failed": "失敗",
   outside: "選択外",
   unread: "未取得",
@@ -95,6 +97,7 @@ function reasonColor(
 
 export function RowStatus({
   tone,
+  label,
   reason,
   href,
   severity = "info",
@@ -115,7 +118,7 @@ export function RowStatus({
           )}
           aria-hidden="true"
         />
-        {LABEL[tone]}
+        {label ?? LABEL[tone]}
       </span>
       {reason !== undefined && (
         <span
@@ -156,9 +159,10 @@ export function rowStatusOfRun(status: RowRunStatus): RowStatusProps {
     case "succeeded":
       // 作ったものの名前は隣の列に出ているので、リンクにできるときだけ繰り返す。
       return status.artifactUrl === undefined
-        ? { tone: "succeeded" }
+        ? { tone: "succeeded", label: status.doneLabel }
         : {
             tone: "succeeded",
+            label: status.doneLabel,
             reason: status.artifactName,
             href: status.artifactUrl,
           }

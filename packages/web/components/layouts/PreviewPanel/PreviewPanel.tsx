@@ -114,7 +114,7 @@ export function PreviewPanel({
                 </span>
               </TooltipTrigger>
               <TooltipContent className="max-w-xs">
-                日付と日時のプレースホルダはこの時点の値で解決済みです。作り直すまで変わらず、表示どおりに作成されます
+                プレビューはこの時点の状態で固定されています。日付と日時のプレースホルダも解決済みで、作り直すまで変わらず、表示どおりに実行されます
               </TooltipContent>
             </Tooltip>
           )}

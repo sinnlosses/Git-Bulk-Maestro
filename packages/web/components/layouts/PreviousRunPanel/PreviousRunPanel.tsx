@@ -151,7 +151,7 @@ export function PreviousRunPanel({
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="pl-4">リポジトリ</TableHead>
                   <TableHead>結果</TableHead>
-                  <TableHead>作成物 / 失敗の理由</TableHead>
+                  <TableHead>内容 / 失敗の理由</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="[&_td:first-child]:pl-4">

@@ -42,10 +42,29 @@ describe("mergeRowRunStatuses", () => {
     expect(result).toEqual({
       "acme/repo-1": {
         status: "succeeded",
+        doneLabel: "作成済み",
         artifactName: "v1.0.0",
         artifactUrl: undefined,
       },
       "acme/repo-2": { status: "pending" },
+    })
+  })
+
+  it("成功した行の語は、結果の種別の操作が決める", () => {
+    const changed: WriteRunOutcome = {
+      status: "fulfilled",
+      repository: repo1,
+      value: {
+        kind: "change-default-branch",
+        value: { previous: "develop", current: "main" },
+      },
+    }
+
+    const result = mergeRowRunStatuses({}, run([repo1], [changed]))
+
+    expect(result["acme/repo-1"]).toMatchObject({
+      status: "succeeded",
+      doneLabel: "変更済み",
     })
   })
 

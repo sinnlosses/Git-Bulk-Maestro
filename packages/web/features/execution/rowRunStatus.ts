@@ -1,4 +1,8 @@
-import { describeWriteArtifact, repositoryPath } from "@git-bulk-maestro/core"
+import {
+  describeWriteArtifact,
+  repositoryPath,
+  WRITE_OPERATION_DONE_LABELS,
+} from "@git-bulk-maestro/core"
 import type { WriteRun } from "./types"
 
 /**
@@ -11,6 +15,8 @@ export type RowRunStatus =
   | { status: "pending" }
   | {
       status: "succeeded"
+      /** ピルに出す語。操作の定義が種別ごとに持つ。 */
+      doneLabel: string
       artifactName: string
       artifactUrl: string | undefined
     }
@@ -39,7 +45,12 @@ export function mergeRowRunStatuses(
       continue
     }
     const { name, url } = describeWriteArtifact(outcome.value)
-    next[path] = { status: "succeeded", artifactName: name, artifactUrl: url }
+    next[path] = {
+      status: "succeeded",
+      doneLabel: WRITE_OPERATION_DONE_LABELS[outcome.value.kind],
+      artifactName: name,
+      artifactUrl: url,
+    }
   }
   return next
 }

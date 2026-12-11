@@ -246,7 +246,7 @@ function PreviewSection({ state }: { state: ReadyState }) {
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="w-[30%] pl-4">リポジトリ</TableHead>
-                <TableHead className="w-[30%]">現在 → 新しい名前</TableHead>
+                <TableHead className="w-[30%]">現在 → 変更後</TableHead>
                 <TableHead className="max-sm:hidden">事前チェック</TableHead>
               </TableRow>
             </TableHeader>

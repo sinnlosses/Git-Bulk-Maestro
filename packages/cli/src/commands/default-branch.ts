@@ -50,7 +50,7 @@ function defaultBranchSetDefinition(
         current: row.current,
       }),
 
-    previewHeader: ["リポジトリ", "変更(現在 → 新しい名前)", "事前チェック"],
+    previewHeader: ["リポジトリ", "変更(現在 → 変更後)", "事前チェック"],
     previewCells: (row) => [
       repositoryPath(row.repository),
       `${row.current} → ${row.branch}`,
