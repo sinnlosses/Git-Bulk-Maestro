@@ -7,7 +7,7 @@ import type {
 } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection, StartCiRunInput } from "../platform/adapter"
-import { toGitlabConnectionError, toGitlabCreateError } from "./errors"
+import { toGitlabCiStartError, toGitlabConnectionError } from "./errors"
 
 function client(connection: Connection): InstanceType<typeof Gitlab> {
   return new Gitlab({
@@ -57,7 +57,7 @@ export async function startGitlabCiRun(
       variables: request.inputs.map(({ key, value }) => ({ key, value })),
     })
     .catch((error) => {
-      throw toGitlabCreateError(error, "CI", request.ref, "開始")
+      throw toGitlabCiStartError(error, request.ref)
     })
   return { ref: request.ref, webUrl: webUrlOf(created.web_url) }
 }

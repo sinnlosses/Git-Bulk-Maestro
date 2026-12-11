@@ -93,7 +93,7 @@ function makeAdapter(
     }),
     startCiRun: vi.fn(async (repository: RepositoryRef, request) => {
       if (fixtures[repository.name]?.failsToStart) {
-        throw new Error("CIを開始する権限がありません")
+        throw new Error("CI の実行を開始する権限がありません")
       }
       return {
         ref: request.ref,

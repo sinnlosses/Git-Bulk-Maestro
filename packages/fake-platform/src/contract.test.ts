@@ -749,9 +749,7 @@ describe("契約: CI 実行", () => {
           missingBranch: withoutDetail(
             await failureOf(start("billing-api", "no-such-branch")),
           ),
-          dispatchDisabled: withoutDetail(
-            await failureOf(start("inventory-api")),
-          ),
+          dispatchDisabled: await failureOf(start("inventory-api")),
           readOnly: await failureOf(start("payment-gateway")),
           readOnlyLatest: neutralRun(
             await adapter.findLatestCiRun(ref("payment-gateway"), "main"),
@@ -761,10 +759,11 @@ describe("契約: CI 実行", () => {
     )
 
     expect(failures).toEqual({
-      missingBranch: "CIを開始できません(原文)",
-      dispatchDisabled: "CIを開始できません(原文)",
+      missingBranch: "CI の実行を開始できません(原文)",
+      dispatchDisabled:
+        "CI の実行を開始できません(CI の設定が手動での開始を許可していません)",
       readOnly:
-        "CIを開始する権限がありません(トークンの権限を確認してください)",
+        "CI の実行を開始する権限がありません(トークンの権限を確認してください)",
       readOnlyLatest: { status: "succeeded", hasWebUrl: true },
     })
   })

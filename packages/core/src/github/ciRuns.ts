@@ -6,7 +6,7 @@ import type {
   RepositoryRef,
 } from "../domain/types"
 import type { Connection, StartCiRunInput } from "../platform/adapter"
-import { toGithubConnectionError, toGithubCreateError } from "./errors"
+import { toGithubCiStartError, toGithubConnectionError } from "./errors"
 
 function client(connection: Connection): Octokit {
   return new Octokit({
@@ -74,7 +74,7 @@ export async function startGithubCiRun(
       ),
     })
     .catch((error) => {
-      throw toGithubCreateError(error, "CI", request.ref, "開始")
+      throw toGithubCiStartError(error, request.ref)
     })
 
   const query = encodeURIComponent(`branch:${request.ref}`)

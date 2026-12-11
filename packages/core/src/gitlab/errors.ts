@@ -5,6 +5,7 @@ import {
 } from "@gitbeaker/rest"
 import { ConnectionError } from "../platform/errors"
 import {
+  type RejectionCause,
   type WriteFailureKind,
   writeFailureError,
 } from "../platform/write-failure"
@@ -35,6 +36,44 @@ export function toGitlabCreateError(
   }
   if (kind === undefined) return toGitlabConnectionError(error)
   return writeFailureError({ kind, target, action, name, detail })
+}
+
+const CI_RUN_TARGET = "CI の実行"
+const CI_START_ACTION = "開始"
+
+/**
+ * CI の実行の開始の失敗を `core` の日本語の理由に変換する。400 で本文に `No stages / jobs` か
+ * `rules configuration prevented` を含めば手動での開始を許可していない拒否、`Missing CI config` を
+ * 含めば CI の設定が無い拒否。それ以外は `toGitlabCreateError()` の分類。
+ */
+export function toGitlabCiStartError(error: unknown, ref: string): Error {
+  const status =
+    error instanceof GitbeakerRequestError
+      ? error.cause?.response.status
+      : undefined
+  const detail = error instanceof Error ? error.message : ""
+  let cause: RejectionCause | undefined
+  if (status === 400) {
+    if (
+      detail.includes("No stages / jobs") ||
+      detail.includes("rules configuration prevented")
+    ) {
+      cause = "dispatchDisabled"
+    } else if (detail.includes("Missing CI config")) {
+      cause = "ciConfigMissing"
+    }
+  }
+  if (cause === undefined) {
+    return toGitlabCreateError(error, CI_RUN_TARGET, ref, CI_START_ACTION)
+  }
+  return writeFailureError({
+    kind: "rejected",
+    cause,
+    target: CI_RUN_TARGET,
+    action: CI_START_ACTION,
+    name: ref,
+    detail,
+  })
 }
 
 /**

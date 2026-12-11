@@ -165,10 +165,10 @@ test("実行すると開始した CiRun へのリンクを表示し、CiInput �
     new RegExp(ciStartLinkPath),
   )
   await expect(repositoryRow(page, "payment-gateway")).toContainText(
-    "CIを開始する権限がありません(トークンの権限を確認してください)",
+    "CI の実行を開始する権限がありません(トークンの権限を確認してください)",
   )
   await expect(repositoryRow(page, "inventory-api")).toContainText(
-    "CIを開始できません",
+    "CI の実行を開始できません(CI の設定が手動での開始を許可していません)",
   )
 
   expect(

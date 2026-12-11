@@ -5,8 +5,21 @@
  */
 export type WriteFailureKind = "forbidden" | "conflict" | "rejected"
 
+/**
+ * `rejected` の既知の原因。`dispatchDisabled` は CI の設定が手動での開始を許可していない、
+ * `ciConfigMissing` は CI の設定ファイルが無い。
+ */
+export type RejectionCause = "dispatchDisabled" | "ciConfigMissing"
+
+const REJECTION_CAUSE_REASONS: Record<RejectionCause, string> = {
+  dispatchDisabled: "CI の設定が手動での開始を許可していません",
+  ciConfigMissing: "CI の設定ファイルがありません",
+}
+
 export interface WriteFailure {
   kind: WriteFailureKind
+  /** `rejected` の既知の原因。あれば文面の括弧に原文の代わりにその日本語を入れる。 */
+  cause?: RejectionCause
   /** 操作の対象の呼び名(「タグ」「ブランチ」)。 */
   target: string
   /** 操作の動作(「作成」)。 */
@@ -25,7 +38,11 @@ export function writeFailureReason(failure: WriteFailure): string {
     case "forbidden":
       return `${failure.target}を${failure.action}する権限がありません(トークンの権限を確認してください)`
     case "rejected":
-      return `${failure.target}を${failure.action}できません(${failure.detail})`
+      return `${failure.target}を${failure.action}できません(${
+        failure.cause === undefined
+          ? failure.detail
+          : REJECTION_CAUSE_REASONS[failure.cause]
+      })`
   }
 }
 

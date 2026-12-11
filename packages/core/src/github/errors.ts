@@ -28,6 +28,30 @@ export function toGithubCreateError(
 }
 
 /**
+ * CI の実行の開始の失敗を `core` の日本語の理由に変換する。422 で本文に `workflow_dispatch` を
+ * 含めば、手動での開始を許可していない拒否。それ以外は `toGithubCreateError()` の分類。
+ */
+export function toGithubCiStartError(error: unknown, ref: string): Error {
+  const status =
+    error instanceof Error && "status" in error ? error.status : undefined
+  const detail = error instanceof Error ? error.message : ""
+  if (status === 422 && detail.includes("workflow_dispatch")) {
+    return writeFailureError({
+      kind: "rejected",
+      cause: "dispatchDisabled",
+      target: CI_RUN_TARGET,
+      action: CI_START_ACTION,
+      name: ref,
+      detail,
+    })
+  }
+  return toGithubCreateError(error, CI_RUN_TARGET, ref, CI_START_ACTION)
+}
+
+const CI_RUN_TARGET = "CI の実行"
+const CI_START_ACTION = "開始"
+
+/**
  * GitHub API 呼び出しの失敗を `ConnectionError` に変換する。`connection.ts` と
  * `namespaces.ts` の両方が同じ分類を使うため、ここに共通化してある。
  */

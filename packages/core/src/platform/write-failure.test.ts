@@ -31,6 +31,28 @@ describe("writeFailureReason", () => {
   })
 })
 
+describe("writeFailureReason の拒否の原因", () => {
+  const ci = {
+    ...base,
+    target: "CI の実行",
+    action: "開始",
+    kind: "rejected" as const,
+  }
+
+  it("原因ごとに中立の日本語を括弧に入れる", () => {
+    expect(writeFailureReason({ ...ci, cause: "dispatchDisabled" })).toBe(
+      "CI の実行を開始できません(CI の設定が手動での開始を許可していません)",
+    )
+    expect(writeFailureReason({ ...ci, cause: "ciConfigMissing" })).toBe(
+      "CI の実行を開始できません(CI の設定ファイルがありません)",
+    )
+  })
+
+  it("原因が無いときは原文を括弧に入れる", () => {
+    expect(writeFailureReason(ci)).toBe("CI の実行を開始できません(原文)")
+  })
+})
+
 describe("writeFailureError", () => {
   it("文面を message に持つ", () => {
     const error = writeFailureError({
