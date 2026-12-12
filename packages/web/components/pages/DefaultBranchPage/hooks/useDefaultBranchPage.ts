@@ -7,7 +7,6 @@ import {
   type Namespace,
   writeOperationLabel,
 } from "@git-bulk-maestro/core"
-import { useCallback, useEffect, useState } from "react"
 import type {
   BulkReadResult,
   BulkReadSelection,
@@ -22,6 +21,7 @@ import type {
 import { useNamespace } from "../../../../features/namespace"
 import {
   type PreviousRunState,
+  useLastInput,
   useWriteOperation,
 } from "../../../../features/writeOperation"
 
@@ -29,25 +29,6 @@ import {
 export const DEFAULT_BRANCH_OPERATION_LABEL = writeOperationLabel(
   "change-default-branch",
 )
-
-const BRANCH_STORAGE_KEY = "gbm:default-branch"
-
-function readStored(key: string): string {
-  try {
-    return localStorage.getItem(key) ?? ""
-  } catch {
-    // プライベートウィンドウなどで localStorage に触れなくても、画面は壊さず未入力として扱う。
-    return ""
-  }
-}
-
-function writeStored(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // 保存に失敗しても、このセッション中は入力値をそのまま使う
-  }
-}
 
 /** プレビューを組み立てた時点の入力の控え。実行にはこの値を使い、入力欄の現在値は使わない。 */
 interface DefaultBranchPreviewSnapshot {
@@ -115,8 +96,7 @@ export function useDefaultBranchPage(): DefaultBranchPageState {
   const { connection } = useConnection()
   const { selected } = useNamespace()
 
-  // 初期値はサーバーと同じ空文字にしておき、マウント後に保存値へ合わせる(ハイドレーション不一致を避ける)。
-  const [branch, setBranchState] = useState("")
+  const [branch, setBranch] = useLastInput("defaultBranch")
 
   const operation = useWriteOperation<
     DefaultBranchPreviewRow,
@@ -125,15 +105,6 @@ export function useDefaultBranchPage(): DefaultBranchPageState {
     kind: "change-default-branch",
     itemsOf: defaultBranchItems,
   })
-
-  useEffect(() => {
-    setBranchState(readStored(BRANCH_STORAGE_KEY))
-  }, [])
-
-  const setBranch = useCallback((value: string) => {
-    setBranchState(value)
-    writeStored(BRANCH_STORAGE_KEY, value)
-  }, [])
 
   const buildPreview = () => {
     const trimmed = branch.trim()

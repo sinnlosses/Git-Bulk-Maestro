@@ -7,7 +7,7 @@ import {
   type Namespace,
   writeOperationLabel,
 } from "@git-bulk-maestro/core"
-import { useCallback, useEffect, useState } from "react"
+import { useState } from "react"
 import type {
   BulkReadResult,
   BulkReadSelection,
@@ -22,6 +22,7 @@ import type {
 import { useNamespace } from "../../../../features/namespace"
 import {
   type PreviousRunState,
+  useLastInput,
   useWriteOperation,
 } from "../../../../features/writeOperation"
 import { displayNavLabel, navItemOf } from "../../../../lib/navGroups"
@@ -30,28 +31,6 @@ import { displayNavLabel, navItemOf } from "../../../../lib/navGroups"
 export const CHANGE_REQUEST_OPERATION_LABEL = writeOperationLabel(
   "create-change-request",
 )
-
-// 記憶するのは「最後に使った入力」だけ(説明と下書きは毎回入れ直す。プリセット保存は作らない)。
-const SOURCE_STORAGE_KEY = "gbm:change-request-source"
-const TARGET_STORAGE_KEY = "gbm:change-request-target"
-const TITLE_STORAGE_KEY = "gbm:change-request-title"
-
-function readStored(key: string): string {
-  try {
-    return localStorage.getItem(key) ?? ""
-  } catch {
-    // プライベートウィンドウなどで localStorage に触れなくても、画面は壊さず未入力として扱う。
-    return ""
-  }
-}
-
-function writeStored(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // 保存に失敗しても、このセッション中は入力値をそのまま使う
-  }
-}
 
 /** プレビューを組み立てた時点の入力の控え。実行にはこの値を使い、入力欄の現在値は使わない。 */
 interface ChangeRequestPreviewSnapshot {
@@ -136,10 +115,10 @@ export function useChangeRequestPage(): ChangeRequestPageState {
   const { connection } = useConnection()
   const { selected } = useNamespace()
 
-  // 初期値はサーバーと同じ空文字にしておき、マウント後に保存値へ合わせる(ハイドレーション不一致を避ける)。
-  const [source, setSourceState] = useState("")
-  const [target, setTargetState] = useState("")
-  const [title, setTitleState] = useState("")
+  // 記憶するのは「最後に使った入力」だけ(説明と下書きは毎回入れ直す。プリセット保存は作らない)。
+  const [source, setSource] = useLastInput("changeRequestSource")
+  const [target, setTarget] = useLastInput("changeRequestTarget")
+  const [title, setTitle] = useLastInput("changeRequestTitle")
   const [description, setDescription] = useState("")
   const [draft, setDraft] = useState(false)
 
@@ -150,27 +129,6 @@ export function useChangeRequestPage(): ChangeRequestPageState {
     kind: "create-change-request",
     itemsOf: changeRequestItems,
   })
-
-  useEffect(() => {
-    setSourceState(readStored(SOURCE_STORAGE_KEY))
-    setTargetState(readStored(TARGET_STORAGE_KEY))
-    setTitleState(readStored(TITLE_STORAGE_KEY))
-  }, [])
-
-  const setSource = useCallback((value: string) => {
-    setSourceState(value)
-    writeStored(SOURCE_STORAGE_KEY, value)
-  }, [])
-
-  const setTarget = useCallback((value: string) => {
-    setTargetState(value)
-    writeStored(TARGET_STORAGE_KEY, value)
-  }, [])
-
-  const setTitle = useCallback((value: string) => {
-    setTitleState(value)
-    writeStored(TITLE_STORAGE_KEY, value)
-  }, [])
 
   const buildPreview = () => {
     const trimmedSource = source.trim()

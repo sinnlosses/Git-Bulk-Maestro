@@ -14,7 +14,7 @@ import {
   type TagPreviewRow,
   writeOperationLabel,
 } from "@git-bulk-maestro/core"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 import type {
   BulkReadResult,
   BulkReadSelection,
@@ -29,6 +29,7 @@ import type {
 import { useNamespace } from "../../../../features/namespace"
 import {
   type PreviousRunState,
+  useLastInput,
   useWriteOperation,
 } from "../../../../features/writeOperation"
 import {
@@ -49,28 +50,6 @@ export const TAG_NAME_MODE_OPTIONS: readonly TagNameMode[] = [
   "pattern",
   "individual",
 ]
-
-// `features/connection` の `gbm:connection` と同じ流儀で、キー1つにまとめる。
-// 記憶するのは「最後に使ったパターン」だけ(★によるプリセット保存は作らない、`docs/glossary.md`)。
-const PATTERN_STORAGE_KEY = "gbm:tag-create-pattern"
-
-function readStoredPattern(): string {
-  try {
-    return localStorage.getItem(PATTERN_STORAGE_KEY) ?? ""
-  } catch {
-    // プライベートウィンドウやサイトデータのブロックで localStorage に触れないことがある。
-    // その場合も画面を壊さず空文字(未入力)として扱う。
-    return ""
-  }
-}
-
-function writeStoredPattern(pattern: string): void {
-  try {
-    localStorage.setItem(PATTERN_STORAGE_KEY, pattern)
-  } catch {
-    // 保存に失敗しても、このセッション中は入力値をそのまま使う
-  }
-}
 
 /** プレビューを組み立てた時点の入力の控え。 */
 interface TagPreviewSnapshot {
@@ -172,9 +151,8 @@ export function useTagCreatePage(): TagCreatePageState {
 
   const [ref, setRef] = useState("")
   const [mode, setModeState] = useState<TagNameMode>("pattern")
-  // 初期値はサーバーと同じ空文字にしておき、マウント後に保存値へ合わせる
-  // (`features/connection` の store と同じくハイドレーション不一致を避けるため)。
-  const [pattern, setPatternState] = useState("")
+  // 記憶するのは「最後に使ったパターン」だけ(★によるプリセット保存は作らない、`docs/glossary.md`)。
+  const [pattern, setPattern] = useLastInput("tagCreatePattern")
   const [dateFormat, setDateFormat] = useState<DateFormat>("YYYY-MM-DD")
   const [datetimeFormat, setDatetimeFormat] =
     useState<DateTimeFormat>("YYYY-MM-DD-HHmm")
@@ -191,10 +169,6 @@ export function useTagCreatePage(): TagCreatePageState {
   })
   const { discardPreview } = operation
 
-  useEffect(() => {
-    setPatternState(readStoredPattern())
-  }, [])
-
   // 名前の決め方を変えたら、出ているプレビューの名前は別の決め方で解決したものになる。
   // そのまま実行させないよう、プレビューごと捨てる。
   const setMode = useCallback(
@@ -205,11 +179,6 @@ export function useTagCreatePage(): TagCreatePageState {
     },
     [mode, discardPreview],
   )
-
-  const setPattern = useCallback((value: string) => {
-    setPatternState(value)
-    writeStoredPattern(value)
-  }, [])
 
   const setIndividualName = useCallback(
     (repository: RepositoryRef, value: string) => {

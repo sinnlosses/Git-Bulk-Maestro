@@ -13,7 +13,7 @@ import {
   resolveBranchPattern,
   writeOperationLabel,
 } from "@git-bulk-maestro/core"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useState } from "react"
 import type {
   BulkReadResult,
   BulkReadSelection,
@@ -28,6 +28,7 @@ import type {
 import { useNamespace } from "../../../../features/namespace"
 import {
   type PreviousRunState,
+  useLastInput,
   useWriteOperation,
 } from "../../../../features/writeOperation"
 import {
@@ -46,27 +47,6 @@ export const BRANCH_NAME_MODE_OPTIONS: readonly BranchNameMode[] = [
   "pattern",
   "individual",
 ]
-
-// 記憶するのは「最後に使ったパターン」と「最後に使った元ブランチ」だけ(プリセット保存は作らない)。
-const PATTERN_STORAGE_KEY = "gbm:branch-create-pattern"
-const SOURCE_STORAGE_KEY = "gbm:branch-create-source"
-
-function readStored(key: string): string {
-  try {
-    return localStorage.getItem(key) ?? ""
-  } catch {
-    // プライベートウィンドウなどで localStorage に触れなくても、画面は壊さず未入力として扱う。
-    return ""
-  }
-}
-
-function writeStored(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // 保存に失敗しても、このセッション中は入力値をそのまま使う
-  }
-}
 
 /** プレビューを組み立てた時点の入力の控え。 */
 interface BranchPreviewSnapshot {
@@ -148,10 +128,10 @@ export function useBranchCreatePage(): BranchCreatePageState {
   const { connection } = useConnection()
   const { selected } = useNamespace()
 
-  // 初期値はサーバーと同じ空文字にしておき、マウント後に保存値へ合わせる(ハイドレーション不一致を避ける)。
-  const [source, setSourceState] = useState("")
+  // 記憶するのは「最後に使ったパターン」と「最後に使った元ブランチ」だけ(プリセット保存は作らない)。
+  const [source, setSource] = useLastInput("branchCreateSource")
   const [mode, setModeState] = useState<BranchNameMode>("pattern")
-  const [pattern, setPatternState] = useState("")
+  const [pattern, setPattern] = useLastInput("branchCreatePattern")
   const [dateFormat, setDateFormat] = useState<DateFormat>("YYYY-MM-DD")
   const [datetimeFormat, setDatetimeFormat] =
     useState<DateTimeFormat>("YYYY-MM-DD-HHmm")
@@ -165,11 +145,6 @@ export function useBranchCreatePage(): BranchCreatePageState {
   })
   const { discardPreview } = operation
 
-  useEffect(() => {
-    setPatternState(readStored(PATTERN_STORAGE_KEY))
-    setSourceState(readStored(SOURCE_STORAGE_KEY))
-  }, [])
-
   // 名前の決め方を変えたら、出ているプレビューの名前は別の決め方で解決したものになる。
   // そのまま実行させないよう、プレビューごと捨てる。
   const setMode = useCallback(
@@ -180,16 +155,6 @@ export function useBranchCreatePage(): BranchCreatePageState {
     },
     [mode, discardPreview],
   )
-
-  const setPattern = useCallback((value: string) => {
-    setPatternState(value)
-    writeStored(PATTERN_STORAGE_KEY, value)
-  }, [])
-
-  const setSource = useCallback((value: string) => {
-    setSourceState(value)
-    writeStored(SOURCE_STORAGE_KEY, value)
-  }, [])
 
   const setIndividualName = useCallback(
     (repository: RepositoryRef, value: string) => {

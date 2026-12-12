@@ -10,10 +10,11 @@ import {
 } from "../../features/namespace"
 import { RepositorySelectionProvider } from "../../features/repositorySelection"
 import { useTheme } from "../../features/theme"
+import { useLastInputStore } from "../../features/writeOperation"
 import { queryClient } from "../../lib/queryClient"
 
 /**
- * 接続設定・テーマ・Namespace の選択・書き込み操作の実行状態は Provider の外の store に置く。静的書き出しの
+ * 接続設定・テーマ・Namespace の選択・書き込み操作の実行状態と最後に使った入力は Provider の外の store に置く。静的書き出しの
  * 初回描画には `localStorage` が無いため、`useHydrateStores` がマウント後に保存値へ合わせる。
  */
 function useHydrateStores() {
@@ -22,6 +23,7 @@ function useHydrateStores() {
     useConnection.getState().hydrate()
     useNamespaceSelection.getState().hydrate()
     useWriteRunHistory.getState().hydrate()
+    useLastInputStore.getState().hydrate()
   }, [])
 }
 

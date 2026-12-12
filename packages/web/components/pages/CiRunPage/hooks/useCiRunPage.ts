@@ -11,7 +11,7 @@ import {
   type Namespace,
   writeOperationLabel,
 } from "@git-bulk-maestro/core"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import type {
   BulkReadResult,
   BulkReadSelection,
@@ -26,32 +26,12 @@ import type {
 import { useNamespace } from "../../../../features/namespace"
 import {
   type PreviousRunState,
+  useLastInput,
   useWriteOperation,
 } from "../../../../features/writeOperation"
 
 /** 画面の見出しと実行の進行状況に出す操作の名前。 */
 export const CI_RUN_OPERATION_LABEL = writeOperationLabel("run-ci")
-
-// 記憶するのは「最後に使ったブランチとワークフロー」だけ(CiInput は毎回入れ直す)。
-const BRANCH_STORAGE_KEY = "gbm:ci-branch"
-const WORKFLOW_STORAGE_KEY = "gbm:ci-workflow"
-
-function readStored(key: string): string {
-  try {
-    return localStorage.getItem(key) ?? ""
-  } catch {
-    // プライベートウィンドウなどで localStorage に触れなくても、画面は壊さず未入力として扱う。
-    return ""
-  }
-}
-
-function writeStored(key: string, value: string): void {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // 保存に失敗しても、このセッション中は入力値をそのまま使う
-  }
-}
 
 /** 入力欄の CiInput の1行。`id` は行の追加・削除で入力欄を取り違えないための印。 */
 export interface CiInputRow {
@@ -155,9 +135,9 @@ export function useCiRunPage(): CiRunPageState {
   const { connection } = useConnection()
   const { selected } = useNamespace()
 
-  // 初期値はサーバーと同じ空文字にしておき、マウント後に保存値へ合わせる(ハイドレーション不一致を避ける)。
-  const [branch, setBranchState] = useState("")
-  const [workflow, setWorkflowState] = useState("")
+  // 記憶するのは「最後に使ったブランチとワークフロー」だけ(CiInput は毎回入れ直す)。
+  const [branch, setBranch] = useLastInput("ciBranch")
+  const [workflow, setWorkflow] = useLastInput("ciWorkflow")
   const [inputRows, setInputRows] = useState<readonly CiInputRow[]>([])
   const nextRowId = useRef(1)
 
@@ -165,21 +145,6 @@ export function useCiRunPage(): CiRunPageState {
     kind: "run-ci",
     itemsOf: ciRunItems,
   })
-
-  useEffect(() => {
-    setBranchState(readStored(BRANCH_STORAGE_KEY))
-    setWorkflowState(readStored(WORKFLOW_STORAGE_KEY))
-  }, [])
-
-  const setBranch = useCallback((value: string) => {
-    setBranchState(value)
-    writeStored(BRANCH_STORAGE_KEY, value)
-  }, [])
-
-  const setWorkflow = useCallback((value: string) => {
-    setWorkflowState(value)
-    writeStored(WORKFLOW_STORAGE_KEY, value)
-  }, [])
 
   const addInputRow = useCallback(() => {
     const id = nextRowId.current
