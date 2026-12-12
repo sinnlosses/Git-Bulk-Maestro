@@ -248,7 +248,10 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 
 - 複数の画面・部品にまたがる状態は zustand の store に置く。`create<State>()((set) => ({...}))` の
   形で書く。`persist` は使わない。保存の形が変わり、素の JSON を書く E2E の fixture と利用者の
-  保存値が読めなくなるため。保存は `localStorage` を直接読み書きし、読むときに zod で検査する
+  保存値が読めなくなるため。保存は `packages/web/lib/storage.ts` の関数(`readJson`・`writeJson` など)で
+  読み書きし、zod の schema で検査する。初期値は静的書き出しの初回描画と同じ値にして、マウント後に
+  `hydrate()` で保存値へ合わせる(`AppProviders.tsx` の `useHydrateStores` が呼ぶ。実例は
+  `features/connection`・`features/theme`)
 - API から取る非同期の状態(読み込み中・失敗・成功)は TanStack Query の `useQuery`・`useMutation` に
   任せ、状態機械を手書きしない
 - `QueryClient` は `retry: false`・`refetchOnWindowFocus: false`・`refetchOnReconnect: false`・

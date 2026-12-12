@@ -50,7 +50,7 @@ export function NamespaceProvider({ children }: { children: ReactNode }) {
     status: "connection-required",
   })
   // 初期値はサーバーと同じ「未選択」にしておき、マウント後に保存値へ合わせる
-  // (`features/connection` の ConnectionProvider と同じくハイドレーション不一致を避けるため)。
+  // (`features/connection` の store と同じくハイドレーション不一致を避けるため)。
   const [selectedPath, setSelectedPath] = useState<string | undefined>(
     undefined,
   )

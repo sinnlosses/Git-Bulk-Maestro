@@ -173,7 +173,7 @@ export function useTagCreatePage(): TagCreatePageState {
   const [ref, setRef] = useState("")
   const [mode, setModeState] = useState<TagNameMode>("pattern")
   // 初期値はサーバーと同じ空文字にしておき、マウント後に保存値へ合わせる
-  // (`features/connection` の ConnectionProvider と同じくハイドレーション不一致を避けるため)。
+  // (`features/connection` の store と同じくハイドレーション不一致を避けるため)。
   const [pattern, setPatternState] = useState("")
   const [dateFormat, setDateFormat] = useState<DateFormat>("YYYY-MM-DD")
   const [datetimeFormat, setDatetimeFormat] =

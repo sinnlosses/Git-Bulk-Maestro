@@ -90,7 +90,7 @@ export function useWriteOperation<Row, Snapshot extends object>(
     undefined,
   )
   // 初期値はサーバーと同じ「記録なし」にしておき、マウント後に 保存した履歴へ合わせる
-  // (`features/connection` の ConnectionProvider と同じくハイドレーション不一致を避けるため)。
+  // (`features/connection` の store と同じくハイドレーション不一致を避けるため)。
   const [previousRun, setPreviousRun] = useState<PreviousRunState>({
     status: "none",
   })
