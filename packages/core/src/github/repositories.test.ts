@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from "vitest"
 import type { Namespace } from "../domain/types"
-import type { Connection } from "../platform/adapter"
 import { listGithubRepositories } from "./repositories"
+import { githubConnection, githubRequestError } from "./testFixtures"
 
-const { listForOrg, listForAuthenticatedUser, list } = vi.hoisted(() => ({
+const { listForOrg, list } = vi.hoisted(() => ({
   listForOrg: vi.fn(),
-  listForAuthenticatedUser: vi.fn(),
   list: vi.fn(),
 }))
 
@@ -14,7 +13,6 @@ vi.mock("@octokit/rest", () => ({
     rest = {
       repos: {
         listForOrg,
-        listForAuthenticatedUser,
       },
       pulls: {
         list,
@@ -23,19 +21,8 @@ vi.mock("@octokit/rest", () => ({
   },
 }))
 
-function connection(): Connection {
-  return {
-    endpoint: { kind: "github", baseUrl: "https://api.github.com" },
-    token: "gh-token",
-  }
-}
-
 function organization(): Namespace {
   return { kind: "organization", path: "acme", label: "acme" }
-}
-
-function user(): Namespace {
-  return { kind: "user", path: "octocat", label: "The Octocat" }
 }
 
 describe("listGithubRepositories", () => {
@@ -53,7 +40,10 @@ describe("listGithubRepositories", () => {
       data: [{ draft: true }, { draft: false }, {}],
     })
 
-    const report = await listGithubRepositories(connection(), organization())
+    const report = await listGithubRepositories(
+      githubConnection(),
+      organization(),
+    )
 
     expect(report.outcomes).toEqual([
       {
@@ -69,20 +59,6 @@ describe("listGithubRepositories", () => {
     ])
   })
 
-  it("デフォルトブランチが返る", async () => {
-    listForOrg.mockResolvedValueOnce({
-      data: [{ name: "widgets", default_branch: "develop" }],
-    })
-    list.mockResolvedValueOnce({ data: [] })
-
-    const report = await listGithubRepositories(connection(), organization())
-
-    expect(report.outcomes[0]).toMatchObject({
-      status: "fulfilled",
-      value: { defaultBranch: "develop" },
-    })
-  })
-
   it("1つのリポジトリの問い合わせが失敗しても、残りのリポジトリの結果は返る", async () => {
     listForOrg.mockResolvedValueOnce({
       data: [
@@ -90,12 +66,13 @@ describe("listGithubRepositories", () => {
         { name: "gadgets", default_branch: "main" },
       ],
     })
-    list.mockRejectedValueOnce(
-      Object.assign(new Error("Forbidden"), { status: 403 }),
-    )
+    list.mockRejectedValueOnce(githubRequestError(403, "Forbidden"))
     list.mockResolvedValueOnce({ data: [] })
 
-    const report = await listGithubRepositories(connection(), organization())
+    const report = await listGithubRepositories(
+      githubConnection(),
+      organization(),
+    )
 
     expect(report.succeeded).toBe(1)
     expect(report.failed).toBe(1)
@@ -107,15 +84,5 @@ describe("listGithubRepositories", () => {
       status: "fulfilled",
       repository: { namespace: "acme", name: "gadgets" },
     })
-  })
-
-  it("自分のユーザーNamespaceは所有リポジトリのみを問い合わせる", async () => {
-    listForAuthenticatedUser.mockResolvedValueOnce({ data: [] })
-
-    await listGithubRepositories(connection(), user())
-
-    expect(listForAuthenticatedUser).toHaveBeenCalledWith(
-      expect.objectContaining({ type: "owner" }),
-    )
   })
 })

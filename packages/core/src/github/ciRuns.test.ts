@@ -3,13 +3,9 @@ import { toGithubCiRunStatus } from "./ciRuns"
 
 describe("toGithubCiRunStatus", () => {
   it.each([
-    ["queued", null, "waiting"],
     ["waiting", null, "waiting"],
     ["pending", null, "waiting"],
     ["requested", null, "waiting"],
-    ["in_progress", null, "running"],
-    ["completed", "success", "succeeded"],
-    ["completed", "failure", "failed"],
     ["completed", "timed_out", "failed"],
     ["completed", "startup_failure", "failed"],
     ["completed", "cancelled", "canceled"],

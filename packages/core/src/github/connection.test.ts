@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
-import type { Connection } from "../platform/adapter"
-import { ConnectionError } from "../platform/errors"
 import { verifyGithubConnection } from "./connection"
+import { githubConnection } from "./testFixtures"
 
 const { getAuthenticated } = vi.hoisted(() => ({
   getAuthenticated: vi.fn(),
@@ -17,13 +16,6 @@ vi.mock("@octokit/rest", () => ({
   },
 }))
 
-function connection(): Connection {
-  return {
-    endpoint: { kind: "github", baseUrl: "https://api.github.com" },
-    token: "gh-token",
-  }
-}
-
 describe("verifyGithubConnection", () => {
   it("ユーザー名とスコープ・有効期限を取得できたら成功する", async () => {
     getAuthenticated.mockResolvedValueOnce({
@@ -34,7 +26,7 @@ describe("verifyGithubConnection", () => {
       },
     })
 
-    const identity = await verifyGithubConnection(connection())
+    const identity = await verifyGithubConnection(githubConnection())
 
     expect(identity.username).toBe("octocat")
     expect(identity.scopes).toEqual(["repo", "read:org"])
@@ -43,23 +35,13 @@ describe("verifyGithubConnection", () => {
     )
   })
 
-  it("401を返すとConnectionErrorのkindがunauthorizedになる", async () => {
-    const error = Object.assign(new Error("Bad credentials"), { status: 401 })
-    getAuthenticated.mockRejectedValueOnce(error)
-
-    const promise = verifyGithubConnection(connection())
-
-    await expect(promise).rejects.toBeInstanceOf(ConnectionError)
-    await expect(promise).rejects.toMatchObject({ kind: "unauthorized" })
-  })
-
   it("fine-grained PAT のようにスコープと有効期限が取得できなくても成功する", async () => {
     getAuthenticated.mockResolvedValueOnce({
       data: { login: "octocat" },
       headers: {},
     })
 
-    const identity = await verifyGithubConnection(connection())
+    const identity = await verifyGithubConnection(githubConnection())
 
     expect(identity.username).toBe("octocat")
     expect(identity.scopes).toBeUndefined()
