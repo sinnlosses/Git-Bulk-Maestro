@@ -37,6 +37,8 @@
 | トークン       | CLI は環境変数、Web は `localStorage`(サーバーを持たないため)  |
 | チーム共有     | 静的サイトを社内で配信し、各自のトークンで使う([ADR-0004](adr/0004-team-sharing-with-personal-tokens.md)) |
 | API クライアント | `@octokit/rest` / `@gitbeaker/rest`([ADR-0003](adr/0003-official-sdks-for-platform-api.md)) |
+| 状態管理       | Web の横断の状態は zustand、取得の状態は `@tanstack/react-query`([ADR-0005](adr/0005-libraries-from-tsukumo.md)) |
+| 入力の検査     | 外から入る値は zod で1回 parse する([ADR-0005](adr/0005-libraries-from-tsukumo.md)) |
 
 ## Web のコンポーネント規約
 

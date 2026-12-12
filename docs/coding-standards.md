@@ -42,6 +42,9 @@ sed -n '/^### 読者で書き分ける/,/^#\{2,4\} /p' docs/coding-standards.md
 | ### 置き場所とテスト名                          | 実装に隣接させる理由と、`it` の文を日本語で書くこと               |
 | ### 非公開関数は公開関数経由で検証する          | テストのためだけの `export` をしない理由                          |
 | ## 判定の規則と表示語は `core` に置く           | 同じ規則が `cli` と `web` に二重にできるのを防ぐ。実例つき         |
+| ## 外から入る値は zod で1回 parse する          | `safeParse`・`z.infer`・失敗は戻り値で返す                        |
+| ## remeda は読みやすくなるときだけ使う          | 採る基準。行数の削減は理由にしない                                |
+| ## Web の横断の状態は zustand、取得の状態は TanStack Query | 使い分けと `QueryClient` の既定値                      |
 | ## 依存の置き場                                 | pnpm が hoist しないことと、`allowBuilds`                         |
 | ## タスク番号を書かない                         | `T-` 番号を書かない理由と、対象外(コミットメッセージ)             |
 | ## まだ決めていないこと                         | 実例が足りず保留にしている論点                                    |
@@ -221,6 +224,36 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
   `process.exit()` を各所で呼ばない(テストがプロセスを終了させずに終了コードを確かめるため)
 - 対象が0件は不備ではなく成功として扱う(CLI は終了コード 0、Web は「対象なし」の表示)
 - Web は不備を画面の状態(`connection-required`・`namespace-required`)で返し、例外にしない
+
+## 外から入る値は zod で1回 parse する
+
+`localStorage`・SDK が投げる例外・設定ファイルと環境変数・偽プラットフォームの要求のように、
+型が保証されない値は、入口で zod のスキーマに1回だけ通す。以降のコードは検査済みの型だけを扱い、
+`as` や手書きの型ガードを重ねない。採用の理由は [ADR-0005](adr/0005-libraries-from-tsukumo.md)。
+
+- `schema.safeParse(value)` で受け、`parse` は使わない。失敗は例外にせず戻り値(`undefined` や
+  理由つきの結果)に畳む。一括操作が例外を投げない方針([上](#一括操作の失敗は戻り値で持ち回る))と同じ
+- 型は `z.infer<typeof schema>` で導き、スキーマと同じ形の `type` を手書きしない
+- スキーマは値が入ってくる境界のモジュールに置く。`core` で使うときも Node 専用 API を持ち込まない
+
+## remeda は読みやすくなるときだけ使う
+
+手書きの並べ替え・集計・グルーピングが、remeda の関数1つで意図どおりに読めるときだけ使う。
+名前付き import で使う(`import { sortBy } from "remeda"`)。
+
+- 行数の削減それ自体は理由にしない
+- 標準の慣用句(`map`・`filter`・`Object.entries` など)で差が無いものは寄せない
+
+## Web の横断の状態は zustand、取得の状態は TanStack Query
+
+- 複数の画面・部品にまたがる状態は zustand の store に置く。`create<State>()((set) => ({...}))` の
+  形で書く。`persist` は使わない。保存の形が変わり、素の JSON を書く E2E の fixture と利用者の
+  保存値が読めなくなるため。保存は `localStorage` を直接読み書きし、読むときに zod で検査する
+- API から取る非同期の状態(読み込み中・失敗・成功)は TanStack Query の `useQuery`・`useMutation` に
+  任せ、状態機械を手書きしない
+- `QueryClient` は `retry: false`・`refetchOnWindowFocus: false`・`refetchOnReconnect: false`・短い
+  `gcTime` で作る。取得結果を表示の近道に使わない([ADR-0002](adr/0002-small-scale-first.md))。
+  鮮度は問い合わせごとに指定する
 
 ## 依存の置き場
 
