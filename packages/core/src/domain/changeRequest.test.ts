@@ -52,18 +52,22 @@ describe("resolveChangeRequestTitle", () => {
     ).toEqual({ status: "resolved", value: "Release 20260702" })
   })
 
-  it("不明なプレースホルダは解決できない", () => {
-    expect(resolveChangeRequestTitle("Release {nope}", context)).toEqual({
-      status: "unresolved",
+  it.each([
+    {
+      label: "不明なプレースホルダは解決できない",
+      pattern: "Release {nope}",
       reason: "不明なプレースホルダです: {nope}",
-    })
-  })
-
-  it("採番のプレースホルダはタイトルでは使えない", () => {
-    expect(resolveChangeRequestTitle("v{next-patch}", context)).toEqual({
-      status: "unresolved",
+    },
+    {
+      label: "採番のプレースホルダはタイトルでは使えない",
+      pattern: "v{next-patch}",
       reason:
         "変更リクエストのタイトルでは使えないプレースホルダです: {next-patch}",
+    },
+  ])("$label", ({ pattern, reason }) => {
+    expect(resolveChangeRequestTitle(pattern, context)).toEqual({
+      status: "unresolved",
+      reason,
     })
   })
 
@@ -108,44 +112,35 @@ describe("evaluateChangeRequestPrecheck", () => {
     expect(isChangeRequestTarget(result)).toBe(false)
   })
 
-  it("ソースブランチが無い", () => {
-    expect(
-      evaluateChangeRequestPrecheck({
-        ...base,
-        sourceExists: false,
-        hasDifference: undefined,
-      }),
-    ).toEqual({ status: "missing-source-branch", source: "release/x" })
-  })
-
-  it("ターゲットブランチが無い", () => {
-    expect(
-      evaluateChangeRequestPrecheck({
-        ...base,
-        targetExists: false,
-        hasDifference: undefined,
-      }),
-    ).toEqual({ status: "missing-target-branch", target: "main" })
-  })
-
-  it("ソースとターゲットが同じ", () => {
-    expect(
-      evaluateChangeRequestPrecheck({
-        ...base,
-        source: "main",
-        hasDifference: undefined,
-      }),
-    ).toEqual({ status: "same-branch", branch: "main" })
-  })
-
-  it("取り込む差分がない", () => {
-    expect(
-      evaluateChangeRequestPrecheck({ ...base, hasDifference: false }),
-    ).toEqual({
-      status: "no-difference",
-      source: "release/x",
-      target: "main",
-    })
+  it.each([
+    {
+      label: "ソースブランチが無い",
+      input: { sourceExists: false, hasDifference: undefined },
+      expected: { status: "missing-source-branch", source: "release/x" },
+    },
+    {
+      label: "ターゲットブランチが無い",
+      input: { targetExists: false, hasDifference: undefined },
+      expected: { status: "missing-target-branch", target: "main" },
+    },
+    {
+      label: "ソースとターゲットが同じ",
+      input: { source: "main", hasDifference: undefined },
+      expected: { status: "same-branch", branch: "main" },
+    },
+    {
+      label: "取り込む差分がない",
+      input: { hasDifference: false },
+      expected: {
+        status: "no-difference",
+        source: "release/x",
+        target: "main",
+      },
+    },
+  ] as const)("$label", ({ input, expected }) => {
+    expect(evaluateChangeRequestPrecheck({ ...base, ...input })).toEqual(
+      expected,
+    )
   })
 
   it("同じ組のオープンな変更リクエストが既にある", () => {
@@ -159,28 +154,29 @@ describe("evaluateChangeRequestPrecheck", () => {
     )
   })
 
-  it("複数に当たるときは、タイトル → ソース → ターゲット → 同一 → 差分 → 既存の順で返す", () => {
-    expect(
-      evaluateChangeRequestPrecheck({
-        ...base,
+  it.each([
+    {
+      label: "タイトルとソースが当たるときはタイトル",
+      input: {
         titleResolution: { status: "unresolved", reason: "理由" },
         sourceExists: false,
-      }).status,
-    ).toBe("cannot-resolve-title")
-    expect(
-      evaluateChangeRequestPrecheck({
-        ...base,
-        sourceExists: false,
-        targetExists: false,
-      }).status,
-    ).toBe("missing-source-branch")
-    expect(
-      evaluateChangeRequestPrecheck({
-        ...base,
-        hasDifference: false,
-        existingChangeRequest: existing,
-      }).status,
-    ).toBe("no-difference")
+      },
+      status: "cannot-resolve-title",
+    },
+    {
+      label: "ソースとターゲットが当たるときはソース",
+      input: { sourceExists: false, targetExists: false },
+      status: "missing-source-branch",
+    },
+    {
+      label: "差分と既存が当たるときは差分",
+      input: { hasDifference: false, existingChangeRequest: existing },
+      status: "no-difference",
+    },
+  ] as const)("複数に当たるとき: $label", ({ input, status }) => {
+    expect(evaluateChangeRequestPrecheck({ ...base, ...input }).status).toBe(
+      status,
+    )
   })
 })
 

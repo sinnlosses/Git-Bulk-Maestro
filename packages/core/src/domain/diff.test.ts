@@ -91,13 +91,11 @@ describe("resolveRef", () => {
     })
   })
 
-  it("タグが無ければ、タグ基準の指定は解決できない", () => {
-    const empty = { ...context, tags: [] }
-    expect(resolveRef(LATEST, empty)).toEqual({
-      status: "unresolvable",
-      reason: "タグがありません",
-    })
-    expect(resolveRef(PREVIOUS, empty)).toEqual({
+  it.each([
+    { label: "@latest-tag", spec: LATEST },
+    { label: "@previous-tag", spec: PREVIOUS },
+  ])("タグが無ければ、$label は解決できない", ({ spec }) => {
+    expect(resolveRef(spec, { ...context, tags: [] })).toEqual({
       status: "unresolvable",
       reason: "タグがありません",
     })
@@ -112,17 +110,20 @@ describe("resolveRef", () => {
     })
   })
 
-  it("タグはあるが基準を満たすタグが無ければ、タグ基準の指定はその旨の理由で解決できない", () => {
-    for (const names of [["stable", "nightly"], ["v1.0.0-rc.1"]]) {
-      const unqualified = { ...context, tags: names.map(tag) }
-      const expected = {
+  it.each([
+    { label: "@latest-tag", spec: LATEST, names: ["stable", "nightly"] },
+    { label: "@previous-tag", spec: PREVIOUS, names: ["stable", "nightly"] },
+    { label: "@latest-tag", spec: LATEST, names: ["v1.0.0-rc.1"] },
+    { label: "@previous-tag", spec: PREVIOUS, names: ["v1.0.0-rc.1"] },
+  ])(
+    "基準を満たすタグが無ければ、$label はその旨の理由で解決できない($names)",
+    ({ spec, names }) => {
+      expect(resolveRef(spec, { ...context, tags: names.map(tag) })).toEqual({
         status: "unresolvable",
         reason: "プレリリースでない semver のタグがありません",
-      }
-      expect(resolveRef(LATEST, unqualified)).toEqual(expected)
-      expect(resolveRef(PREVIOUS, unqualified)).toEqual(expected)
-    }
-  })
+      })
+    },
+  )
 
   it("@previous-tag は、タグが2つ以上あり基準を満たすタグが1つだけならその旨の理由で解決できない", () => {
     const one = { ...context, tags: [tag("v1.0.0"), tag("stable")] }

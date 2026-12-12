@@ -14,27 +14,83 @@ function tag(name: string): Tag {
 }
 
 describe("resolvePattern", () => {
-  it("v1.2.3 と v1.10.0 が混在するとき v1.10.0 を基準にする(文字列比較にしない)", () => {
-    const result = resolvePattern(
-      "v{next-patch}",
-      repo,
-      [tag("v1.2.3"), tag("v1.10.0")],
-      new Date(2026, 6, 2),
-    )
+  const now = new Date(2026, 6, 2)
 
-    expect(result).toEqual({ status: "resolved", value: "v1.10.1" })
+  it.each([
+    {
+      // 文字列比較にすると v1.2.3 が基準になる。
+      label: "v1.2.3 と v1.10.0 なら v1.10.0 を基準にする",
+      pattern: "v{next-patch}",
+      tags: ["v1.2.3", "v1.10.0"],
+      value: "v1.10.1",
+    },
+    {
+      // v2.0.0-rc.1 を候補に含めると基準が v2.0.0 になり v3.0.0 になる。
+      label: "プレリリース(v2.0.0-rc.1)は採番の候補から除外する",
+      pattern: "v{next-major}",
+      tags: ["v1.5.0", "v2.0.0-rc.1"],
+      value: "v2.0.0",
+    },
+    {
+      label: "major を上げると minor と patch が0になる",
+      pattern: "v{next-major}",
+      tags: ["v1.2.3"],
+      value: "v2.0.0",
+    },
+    {
+      label: "minor を上げると patch が0になる",
+      pattern: "v{next-minor}",
+      tags: ["v1.2.3"],
+      value: "v1.3.0",
+    },
+    {
+      label: "v 接頭辞の有無に関わらず semver として解釈する",
+      pattern: "{next-patch}",
+      tags: ["1.2.3"],
+      value: "1.2.4",
+    },
+    {
+      label: "{repo} と {namespace} をリポジトリの値に置換する",
+      pattern: "{namespace}-{repo}-release",
+      tags: [],
+      value: "acme-widget-release",
+    },
+    {
+      label: "{date} の既定書式は YYYY-MM-DD",
+      pattern: "backup-{date}",
+      tags: [],
+      value: "backup-2026-07-02",
+    },
+  ])("$label", ({ pattern, tags, value }) => {
+    expect(resolvePattern(pattern, repo, tags.map(tag), now)).toEqual({
+      status: "resolved",
+      value,
+    })
   })
 
-  it("プレリリース(v2.0.0-rc.1)は採番の候補から除外する", () => {
-    const result = resolvePattern(
-      "v{next-major}",
-      repo,
-      [tag("v1.5.0"), tag("v2.0.0-rc.1")],
-      new Date(2026, 6, 2),
-    )
-
-    // v2.0.0-rc.1 を候補に含めてしまうと基準が v2.0.0 になり v3.0.0 になる。
-    expect(result).toEqual({ status: "resolved", value: "v2.0.0" })
+  it.each([
+    {
+      label: "{date} の書式に YYYYMMDD を選べる",
+      pattern: "{date}",
+      formats: { date: "YYYYMMDD" },
+      value: "20260702",
+    },
+    {
+      label: "{date} の書式に YY.MM.DD を選べる",
+      pattern: "{date}",
+      formats: { date: "YY.MM.DD" },
+      value: "26.07.02",
+    },
+    {
+      label: "{datetime} の書式に YYYYMMDD-HHmm を選べる",
+      pattern: "{datetime}",
+      formats: { datetime: "YYYYMMDD-HHmm" },
+      value: "20260702-0905",
+    },
+  ] as const)("$label", ({ pattern, formats, value }) => {
+    expect(
+      resolvePattern(pattern, repo, [], new Date(2026, 6, 2, 9, 5), formats),
+    ).toEqual({ status: "resolved", value })
   })
 
   it("semver として解釈できるタグが無いときは自動採番できませんと返す", () => {
@@ -42,7 +98,7 @@ describe("resolvePattern", () => {
       "v{next-patch}",
       repo,
       [tag("release-2026-07-02")],
-      new Date(2026, 6, 2),
+      now,
     )
 
     expect(result).toEqual({
@@ -52,10 +108,10 @@ describe("resolvePattern", () => {
   })
 
   it("同じ入力で2回解決しても同じ日時になる(注入した現在時刻を使う)", () => {
-    const now = new Date(2026, 6, 2, 9, 5)
+    const fixed = new Date(2026, 6, 2, 9, 5)
 
-    const first = resolvePattern("release-{datetime}", repo, [], now)
-    const second = resolvePattern("release-{datetime}", repo, [], now)
+    const first = resolvePattern("release-{datetime}", repo, [], fixed)
+    const second = resolvePattern("release-{datetime}", repo, [], fixed)
 
     expect(first).toEqual(second)
     expect(first).toEqual({
@@ -64,49 +120,8 @@ describe("resolvePattern", () => {
     })
   })
 
-  it("major を上げると minor と patch が0になる", () => {
-    const result = resolvePattern(
-      "v{next-major}",
-      repo,
-      [tag("v1.2.3")],
-      new Date(2026, 6, 2),
-    )
-
-    expect(result).toEqual({ status: "resolved", value: "v2.0.0" })
-  })
-
-  it("minor を上げると patch が0になる", () => {
-    const result = resolvePattern(
-      "v{next-minor}",
-      repo,
-      [tag("v1.2.3")],
-      new Date(2026, 6, 2),
-    )
-
-    expect(result).toEqual({ status: "resolved", value: "v1.3.0" })
-  })
-
-  it("{repo} と {namespace} をリポジトリの値に置換する", () => {
-    const result = resolvePattern(
-      "{namespace}-{repo}-release",
-      repo,
-      [],
-      new Date(2026, 6, 2),
-    )
-
-    expect(result).toEqual({
-      status: "resolved",
-      value: "acme-widget-release",
-    })
-  })
-
   it("未知のプレースホルダはエラー扱いにして黙って通さない", () => {
-    const result = resolvePattern(
-      "release-{unknown}",
-      repo,
-      [],
-      new Date(2026, 6, 2),
-    )
+    const result = resolvePattern("release-{unknown}", repo, [], now)
 
     expect(result.status).toBe("unresolved")
     expect(result).toMatchObject({
@@ -115,118 +130,65 @@ describe("resolvePattern", () => {
   })
 
   it("閉じていない { もエラー扱いにする", () => {
-    const result = resolvePattern(
-      "v{next-patch",
-      repo,
-      [tag("v1.0.0")],
-      new Date(2026, 6, 2),
-    )
+    const result = resolvePattern("v{next-patch", repo, [tag("v1.0.0")], now)
 
     expect(result.status).toBe("unresolved")
-  })
-
-  it("{date} の既定書式は YYYY-MM-DD", () => {
-    const result = resolvePattern(
-      "backup-{date}",
-      repo,
-      [],
-      new Date(2026, 6, 2),
-    )
-
-    expect(result).toEqual({ status: "resolved", value: "backup-2026-07-02" })
-  })
-
-  it("{date} の書式に YYYYMMDD と YY.MM.DD を選べる", () => {
-    const now = new Date(2026, 6, 2)
-
-    expect(
-      resolvePattern("{date}", repo, [], now, { date: "YYYYMMDD" }),
-    ).toEqual({ status: "resolved", value: "20260702" })
-
-    expect(
-      resolvePattern("{date}", repo, [], now, { date: "YY.MM.DD" }),
-    ).toEqual({ status: "resolved", value: "26.07.02" })
-  })
-
-  it("{datetime} の書式に YYYYMMDD-HHmm を選べる", () => {
-    const result = resolvePattern(
-      "{datetime}",
-      repo,
-      [],
-      new Date(2026, 6, 2, 9, 5),
-      {
-        datetime: "YYYYMMDD-HHmm",
-      },
-    )
-
-    expect(result).toEqual({ status: "resolved", value: "20260702-0905" })
-  })
-
-  it("v 接頭辞の有無に関わらず semver として解釈する", () => {
-    const result = resolvePattern(
-      "{next-patch}",
-      repo,
-      [tag("1.2.3")],
-      new Date(2026, 6, 2),
-    )
-
-    expect(result).toEqual({ status: "resolved", value: "1.2.4" })
   })
 })
 
 describe("parsePattern", () => {
-  it("literal のみのパターンを1つのトークンにする", () => {
-    const result = parsePattern("release")
-
-    expect(result).toEqual({
-      ok: true,
-      tokens: [{ kind: "literal", text: "release" }],
-    })
-  })
-
-  it("placeholder のみのパターンを既知のトークンにする", () => {
-    const result = parsePattern("{repo}")
-
-    expect(result).toEqual({
-      ok: true,
-      tokens: [{ kind: "placeholder", name: "repo", known: true }],
-    })
-  })
-
-  it("literal と placeholder が混在するパターンを順番どおりに分解する", () => {
-    const result = parsePattern("v{next-patch}-{date}-release")
-
-    expect(result).toEqual({
-      ok: true,
-      tokens: [
-        { kind: "literal", text: "v" },
-        { kind: "placeholder", name: "next-patch", known: true },
-        { kind: "literal", text: "-" },
-        { kind: "placeholder", name: "date", known: true },
-        { kind: "literal", text: "-release" },
-      ],
-    })
-  })
-
-  it("未知のプレースホルダは known: false のトークンにする(エラーにしない)", () => {
-    const result = parsePattern("release-{unknown}")
-
-    expect(result).toEqual({
-      ok: true,
-      tokens: [
-        { kind: "literal", text: "release-" },
-        { kind: "placeholder", name: "unknown", known: false },
-      ],
-    })
-  })
-
-  it("{ が閉じていないときは ok: false とその文字目を返す", () => {
-    const result = parsePattern("v{next-patch")
-
-    expect(result).toEqual({
-      ok: false,
-      reason: 'パターンの "{" が閉じていません(1文字目)',
-    })
+  it.each([
+    {
+      label: "literal のみを1つのトークンにする",
+      input: "release",
+      expected: {
+        ok: true,
+        tokens: [{ kind: "literal", text: "release" }],
+      },
+    },
+    {
+      label: "placeholder のみを既知のトークンにする",
+      input: "{repo}",
+      expected: {
+        ok: true,
+        tokens: [{ kind: "placeholder", name: "repo", known: true }],
+      },
+    },
+    {
+      label: "混在するパターンを順番どおりに分解する",
+      input: "v{next-patch}-{date}-release",
+      expected: {
+        ok: true,
+        tokens: [
+          { kind: "literal", text: "v" },
+          { kind: "placeholder", name: "next-patch", known: true },
+          { kind: "literal", text: "-" },
+          { kind: "placeholder", name: "date", known: true },
+          { kind: "literal", text: "-release" },
+        ],
+      },
+    },
+    {
+      label: "未知のプレースホルダは known: false にする",
+      input: "release-{unknown}",
+      expected: {
+        ok: true,
+        tokens: [
+          { kind: "literal", text: "release-" },
+          { kind: "placeholder", name: "unknown", known: false },
+        ],
+      },
+    },
+    {
+      label: "{ が閉じていなければ ok: false を返す",
+      input: "v{next-patch",
+      expected: {
+        ok: false,
+        reason: 'パターンの "{" が閉じていません(1文字目)',
+      },
+    },
+  ])("$label", ({ input, expected }) => {
+    expect(parsePattern(input)).toEqual(expected)
   })
 })
 
