@@ -9,7 +9,7 @@
 | zod(v4)                   | 外から入る値の検査(web の `localStorage`、`core` の SDK の例外、CLI の設定ファイルと環境変数、偽プラットフォームの要求) |
 | remeda                    | 手書きの並べ替え・集計。読みやすくなるときだけ使う                                                    |
 | zustand                   | web の横断の状態。`packages/web/features/*/` の Provider の置き換え                                   |
-| @tanstack/react-query     | web の非同期の状態。`features/bulkRead/readState.ts` の手書きの状態機械の置き換え                     |
+| @tanstack/react-query     | web の非同期の状態。読み取りの土台 `useBulkRead()` と接続テストの、古い応答を捨てる手書きの状態の置き換え |
 
 ## 検討した選択肢
 

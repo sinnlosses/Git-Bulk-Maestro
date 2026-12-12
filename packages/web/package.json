@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@git-bulk-maestro/core": "workspace:*",
+    "@tanstack/react-query": "^5.108.7",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",

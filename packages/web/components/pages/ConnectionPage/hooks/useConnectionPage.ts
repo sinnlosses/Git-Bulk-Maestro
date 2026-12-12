@@ -6,6 +6,7 @@ import {
   createPlatformAdapter,
   type PlatformKind,
 } from "@git-bulk-maestro/core"
+import { useMutation } from "@tanstack/react-query"
 import { useCallback, useState } from "react"
 import { useConnection } from "../../../../features/connection"
 
@@ -47,59 +48,78 @@ export function useConnectionPage() {
   const kind = editedKind ?? connection?.kind
   const host = editedHost ?? connection?.host ?? ""
   const token = editedToken ?? connection?.token ?? ""
-  const [test, setTest] = useState<TestState>({ status: "idle" })
+  const {
+    mutate,
+    reset,
+    status: testStatus,
+    data: testResult,
+    error: testError,
+  } = useMutation({
+    mutationFn: async (input: {
+      kind: PlatformKind
+      host: string
+      token: string
+    }): Promise<TestSuccess> => {
+      const identity = await createPlatformAdapter({
+        endpoint: { kind: input.kind, baseUrl: input.host },
+        token: input.token,
+      }).verifyConnection()
+      return {
+        username: identity.username,
+        scopes: identity.scopes,
+        expiresAt: identity.expiresAt,
+      }
+    },
+  })
+  const test: TestState =
+    testStatus === "pending"
+      ? { status: "testing" }
+      : testStatus === "success"
+        ? { status: "success", result: testResult }
+        : testStatus === "error"
+          ? { status: "failure", error: toTestFailure(testError) }
+          : { status: "idle" }
   const [saved, setSaved] = useState(false)
 
   // 種別・ホスト・トークンのいずれかを変えたら、直前の接続テスト結果と保存完了表示は
   // その組み合わせに対するものではなくなるので消す。
-  const setKind = useCallback((next: PlatformKind) => {
-    setKindState(next)
-    setTest({ status: "idle" })
-    setSaved(false)
-  }, [])
+  const setKind = useCallback(
+    (next: PlatformKind) => {
+      setKindState(next)
+      reset()
+      setSaved(false)
+    },
+    [reset],
+  )
 
-  const setHost = useCallback((next: string) => {
-    setHostState(next)
-    setTest({ status: "idle" })
-    setSaved(false)
-  }, [])
+  const setHost = useCallback(
+    (next: string) => {
+      setHostState(next)
+      reset()
+      setSaved(false)
+    },
+    [reset],
+  )
 
-  const setToken = useCallback((next: string) => {
-    setTokenState(next)
-    setTest({ status: "idle" })
-    setSaved(false)
-  }, [])
+  const setToken = useCallback(
+    (next: string) => {
+      setTokenState(next)
+      reset()
+      setSaved(false)
+    },
+    [reset],
+  )
 
   const trimmedHost = host.trim()
   const canSubmit =
     kind !== undefined && trimmedHost.length > 0 && token.length > 0
 
-  const runTest = useCallback(async () => {
+  const runTest = useCallback(() => {
     if (kind === undefined || trimmedHost.length === 0 || token.length === 0) {
       return
     }
-
-    setTest({ status: "testing" })
-
-    const adapter = createPlatformAdapter({
-      endpoint: { kind, baseUrl: trimmedHost },
-      token,
-    })
-
-    try {
-      const identity = await adapter.verifyConnection()
-      setTest({
-        status: "success",
-        result: {
-          username: identity.username,
-          scopes: identity.scopes,
-          expiresAt: identity.expiresAt,
-        },
-      })
-    } catch (error) {
-      setTest({ status: "failure", error: toTestFailure(error) })
-    }
-  }, [kind, trimmedHost, token])
+    mutate({ kind, host: trimmedHost, token })
+  }, [kind, trimmedHost, token, mutate])
 
   const save = useCallback(() => {
     if (kind === undefined || trimmedHost.length === 0 || token.length === 0) {

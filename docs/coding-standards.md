@@ -251,7 +251,8 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
   保存値が読めなくなるため。保存は `localStorage` を直接読み書きし、読むときに zod で検査する
 - API から取る非同期の状態(読み込み中・失敗・成功)は TanStack Query の `useQuery`・`useMutation` に
   任せ、状態機械を手書きしない
-- `QueryClient` は `retry: false`・`refetchOnWindowFocus: false`・`refetchOnReconnect: false`・短い
+- `QueryClient` は `retry: false`・`refetchOnWindowFocus: false`・`refetchOnReconnect: false`・
+  `networkMode: "always"`(オフライン中でも押した操作をすぐ走らせ、失敗は失敗として出す)・短い
   `gcTime` で作る。取得結果を表示の近道に使わない([ADR-0002](adr/0002-small-scale-first.md))。
   鮮度は問い合わせごとに指定する
 
@@ -294,4 +295,4 @@ grep -rnE "T-[0-9]{3}" --exclude-dir=node_modules --exclude-dir=.next --exclude-
 | オプショナルプロパティ(`?:`)を許すか                             | `RunBulkOptions` が `concurrency?: number` / `onOutcome?:` で使っている。`exactOptionalPropertyTypes` は無効              |
 | ファイル内の関数の並び順                                         | `bulk.ts` は非公開の `reasonOf()` が先、公開の `runBulk()` が後。「外から使うものを上」とは逆なので、どちらに寄せるか未決 |
 | プラットフォーム API のエラーを `reason` の文字列にどう落とすか           | ステータスコードや理由の文面の整え方が未決。API クライアントの選定と一緒に決まる                                          |
-| Web 側のテストをどこまで書くか                                   | E2E の置き場は決定済み(`packages/e2e`)。`packages/web` の単体テストは、React を import しない純粋なモジュール(`features/execution/` の履歴と行の状態、`features/bulkRead/readState.ts`、`lib/navGroups.ts`)に限っている(DOM の環境と `@/` の別名を用意していないため)。未決は部品とフックの単体テストの範囲 |
+| Web 側のテストをどこまで書くか                                   | E2E の置き場は決定済み(`packages/e2e`)。`packages/web` の単体テストは、React を import しない純粋なモジュール(`features/execution/` の履歴・確認・行の状態、`features/repositoryExtras/extrasState.ts`、`features/repositorySelection/selection.ts`、`features/writeOperation/historyList.ts`、`lib/externalLinks.ts`、`lib/navGroups.ts`)に限っている(DOM の環境と `@/` の別名を用意していないため)。未決は部品とフックの単体テストの範囲 |

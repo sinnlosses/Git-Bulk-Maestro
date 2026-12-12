@@ -9,7 +9,8 @@ import {
   repositoryPath,
   runBulk,
 } from "@git-bulk-maestro/core"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useMutation } from "@tanstack/react-query"
+import { useCallback, useEffect, useState } from "react"
 import { useConnection } from "../connection"
 import { useNamespace } from "../namespace"
 import {
@@ -19,16 +20,28 @@ import {
   type SelectionDiff,
   useRepositorySelection,
 } from "../repositorySelection"
-import {
-  type BulkReadMachine,
-  type BulkReadSettlement,
-  type BulkReadState,
-  discardBulkRead,
-  initialBulkRead,
-  isCurrentBulkRead,
-  settleBulkRead,
-  startBulkRead,
-} from "./readState"
+
+/**
+ * リポジトリごとの結果を集める読み取りの状態。書き込み操作のプレビューも同じ状態を通る。
+ *
+ * `ready` のときの中身(`Ready`)は使う側が決める(集めた結果と、取得を始めた時点の入力の控え)。
+ */
+export type BulkReadState<Ready extends object> =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "empty" }
+  | ({ status: "ready" } & Ready)
+
+/** 取得を始めるときに `mutate` へ渡す値。描画時の値をクロージャで読まないよう、すべてここに載せる。 */
+interface BulkReadVariables<Row, Snapshot extends object> {
+  targets: readonly RepositoryRef[]
+  defaultBranches: ReadonlyMap<string, string>
+  outside: readonly RepositoryRef[]
+  selectedPaths: readonly string[]
+  request: BulkReadRequest<Row, Snapshot>
+  adapter: ReadAdapter
+}
 
 /** 1リポジトリぶんを読むときに渡すアダプタ。 */
 export type ReadAdapter = PlatformAdapter
@@ -93,8 +106,9 @@ const LIST_NOT_READY_REASON = "リポジトリの一覧を取得しています�
 /**
  * 選択中の Namespace の、選択したリポジトリごとに結果を集める読み取りの土台。
  *
- * 一覧は共有のもの(`features/repositorySelection`)を使い、ここでは取り直さない。古い応答の
- * 無視と、接続か Namespace が変わったときの破棄をここで持つ。`onReset` は取得を始めたときと
+ * 一覧は共有のもの(`features/repositorySelection`)を使い、ここでは取り直さない。反映するのは
+ * 最後に始めた取得の応答だけ(`useMutation` が持つ)で、接続か Namespace が変わったときの破棄を
+ * ここで持つ。`onReset` は取得を始めたときと
  * 破棄したときに呼ばれる(結果に紐づく使う側の状態を一緒に捨てるため)。同じ関数を渡し続ける
  * こと(`useCallback` で包む)。
  */
@@ -105,23 +119,47 @@ export function useBulkRead<Row, Snapshot extends object>(
   const { selected } = useNamespace()
   const { list, selectedPaths, paths: listOrder } = useRepositorySelection()
 
-  const machineRef = useRef<BulkReadMachine<BulkReadResult<Row, Snapshot>>>(
-    initialBulkRead(),
-  )
-  const [state, setState] = useState(machineRef.current.state)
-
-  const apply = useCallback(
-    (next: BulkReadMachine<BulkReadResult<Row, Snapshot>>) => {
-      machineRef.current = next
-      setState(next.state)
+  const [startedEmpty, setStartedEmpty] = useState(false)
+  const { mutate, reset, status, data, error } = useMutation({
+    mutationFn: async ({
+      targets,
+      defaultBranches,
+      outside,
+      selectedPaths,
+      request,
+      adapter,
+    }: BulkReadVariables<Row, Snapshot>): Promise<
+      BulkReadResult<Row, Snapshot>
+    > => {
+      const report = await runBulk(targets, async (repository) => {
+        const defaultBranch = defaultBranches.get(repositoryPath(repository))
+        if (defaultBranch === undefined) {
+          throw new Error(
+            `デフォルトブランチを取得できません: ${repositoryPath(repository)}`,
+          )
+        }
+        return request.readRow(adapter, repository, defaultBranch)
+      })
+      return { ...request.snapshot, report, selectedPaths, outside }
     },
-    [],
-  )
+  })
+
+  const state: BulkReadState<BulkReadResult<Row, Snapshot>> =
+    status === "pending"
+      ? { status: "loading" }
+      : status === "error"
+        ? { status: "error", message: errorMessage(error) }
+        : status === "success"
+          ? { status: "ready", ...data }
+          : startedEmpty
+            ? { status: "empty" }
+            : { status: "idle" }
 
   const discard = useCallback(() => {
-    apply(discardBulkRead(machineRef.current))
+    reset()
+    setStartedEmpty(false)
     onReset()
-  }, [apply, onReset])
+  }, [reset, onReset])
 
   // 接続先や Namespace が変わったら、それらに紐づく結果は意味を失うので捨てる。値を変える
   // 書込口(保存・解除・選択・保存値の復元・一覧の再取得に伴う選択の解除)が散らばっているため、
@@ -161,53 +199,29 @@ export function useBulkRead<Row, Snapshot extends object>(
         }
       }
 
-      const started = startBulkRead(machineRef.current)
-      apply(started)
       onReset()
-      const { requestId } = started
 
+      // 0件のときは mutate せず empty を返す(mutation を挟むと loading が1回描画されるため)。
       if (targets.length === 0) {
-        apply(
-          settleBulkRead(machineRef.current, requestId, { status: "empty" }),
-        )
+        reset()
+        setStartedEmpty(true)
         return
       }
 
-      const settle = (
-        settlement: BulkReadSettlement<BulkReadResult<Row, Snapshot>>,
-      ) => apply(settleBulkRead(machineRef.current, requestId, settlement))
-
-      const adapter = createPlatformAdapter({
-        endpoint: { kind: connection.kind, baseUrl: connection.host },
-        token: connection.token,
+      setStartedEmpty(false)
+      mutate({
+        targets,
+        defaultBranches,
+        outside,
+        selectedPaths: [...selectedPaths],
+        request,
+        adapter: createPlatformAdapter({
+          endpoint: { kind: connection.kind, baseUrl: connection.host },
+          token: connection.token,
+        }),
       })
-
-      runBulk(targets, async (repository) => {
-        const defaultBranch = defaultBranches.get(repositoryPath(repository))
-        if (defaultBranch === undefined) {
-          throw new Error(
-            `デフォルトブランチを取得できません: ${repositoryPath(repository)}`,
-          )
-        }
-        return request.readRow(adapter, repository, defaultBranch)
-      })
-        .then((report) => {
-          if (!isCurrentBulkRead(machineRef.current, requestId)) return
-          settle({
-            status: "ready",
-            value: {
-              ...request.snapshot,
-              report,
-              selectedPaths: [...selectedPaths],
-              outside,
-            },
-          })
-        })
-        .catch((error: unknown) =>
-          settle({ status: "error", message: errorMessage(error) }),
-        )
     },
-    [connection, selected, list, selectedPaths, apply, onReset],
+    [connection, selected, list, selectedPaths, mutate, reset, onReset],
   )
 
   const diff =
