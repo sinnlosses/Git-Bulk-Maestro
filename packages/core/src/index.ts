@@ -171,7 +171,7 @@ export type {
   PlatformKind,
   StartCiRunInput,
 } from "./platform/adapter"
-export { isPlatformKind } from "./platform/adapter"
+export { isPlatformKind, PLATFORM_KINDS } from "./platform/adapter"
 export { createPlatformAdapter } from "./platform/create-adapter"
 export type { ConnectionFailureKind } from "./platform/errors"
 export { ConnectionError, connectionFailureGuidance } from "./platform/errors"

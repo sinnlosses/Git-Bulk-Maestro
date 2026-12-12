@@ -4,20 +4,32 @@ import { join } from "node:path"
 import {
   type Connection,
   isPlatformKind,
+  PLATFORM_KINDS,
   type PlatformKind,
 } from "@git-bulk-maestro/core"
+import { z } from "zod"
 
-/** `~/.config/gbm/config.json` の想定シェイプ。値の検証はしない(素通しの文字列)。 */
-export interface ConnectionFileConfig {
-  platform?: string
-  host?: string
-  token?: string
+function quotedPlatformKinds(separator: string): string {
+  return PLATFORM_KINDS.map((kind) => `"${kind}"`).join(separator)
 }
 
+const optionalString = z.string().optional().catch(undefined)
+
+/** `~/.config/gbm/config.json` の想定シェイプ。文字列でない欄は捨て、値の中身は検証しない。 */
+const connectionFileConfigSchema = z.object({
+  platform: optionalString,
+  host: optionalString,
+  token: optionalString,
+})
+export type ConnectionFileConfig = z.infer<typeof connectionFileConfigSchema>
+
 /** 接続解決に使う環境変数。`process.env` そのものではなく必要な3つだけを渡す。 */
-export type ConnectionEnv = Readonly<
-  Partial<Record<"GBM_PLATFORM" | "GBM_HOST" | "GBM_TOKEN", string>>
->
+const connectionEnvSchema = z.object({
+  GBM_PLATFORM: optionalString,
+  GBM_HOST: optionalString,
+  GBM_TOKEN: optionalString,
+})
+export type ConnectionEnv = Readonly<z.infer<typeof connectionEnvSchema>>
 
 /**
  * 接続を解決できないときに投げる例外。
@@ -39,7 +51,7 @@ export class ConnectionConfigError extends Error {
 function parsePlatformKind(value: string, source: string): PlatformKind {
   if (isPlatformKind(value)) return value
   throw new ConnectionConfigError(
-    `${source}の値が不正です: "${value}"(指定できるのは "github" か "gitlab" のみです)`,
+    `${source}の値が不正です: "${value}"(指定できるのは ${quotedPlatformKinds(" か ")} のみです)`,
   )
 }
 
@@ -51,7 +63,7 @@ function buildMissingConnectionMessage(
     `接続情報を解決できません(不足: ${missing.join("、")})。`,
     "次のいずれかで設定してください:",
     `  - 設定ファイル ${configFilePath} に次の形で書く:`,
-    '    { "platform": "github" | "gitlab", "host": "https://...", "token": "..." }',
+    `    { "platform": ${quotedPlatformKinds(" | ")}, "host": "https://...", "token": "..." }`,
     "  - 環境変数 GBM_PLATFORM / GBM_HOST / GBM_TOKEN を設定する" +
       "(設定ファイルより優先されます)",
   ].join("\n")
@@ -115,13 +127,10 @@ export function resolveConfigFilePath(params: {
   return join(configHome, "gbm", "config.json")
 }
 
+const enoentErrorSchema = z.object({ code: z.literal("ENOENT") })
+
 function isFileNotFoundError(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    error.code === "ENOENT"
-  )
+  return enoentErrorSchema.safeParse(error).success
 }
 
 /**
@@ -139,18 +148,13 @@ export function readConnectionConfigFile(params: {
     throw error
   }
 
-  const parsed = JSON.parse(content)
-  if (typeof parsed !== "object" || parsed === null) {
+  const parsed = connectionFileConfigSchema.safeParse(JSON.parse(content))
+  if (!parsed.success) {
     throw new ConnectionConfigError(
       `設定ファイル ${params.configFilePath} の中身がオブジェクトではありません`,
     )
   }
-
-  return {
-    platform: typeof parsed.platform === "string" ? parsed.platform : undefined,
-    host: typeof parsed.host === "string" ? parsed.host : undefined,
-    token: typeof parsed.token === "string" ? parsed.token : undefined,
-  }
+  return parsed.data
 }
 
 /**
@@ -162,13 +166,11 @@ export function loadConnection(): Connection {
     homeDir: homedir(),
   })
 
+  const parsedEnv = connectionEnvSchema.safeParse(process.env)
+
   return resolveConnection({
     configFilePath,
     readConfigFile: () => readConnectionConfigFile({ configFilePath }),
-    env: {
-      GBM_PLATFORM: process.env.GBM_PLATFORM,
-      GBM_HOST: process.env.GBM_HOST,
-      GBM_TOKEN: process.env.GBM_TOKEN,
-    },
+    env: parsedEnv.success ? parsedEnv.data : {},
   })
 }

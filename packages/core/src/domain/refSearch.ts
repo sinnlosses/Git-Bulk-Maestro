@@ -1,8 +1,10 @@
+import { z } from "zod"
 import type { PlatformAdapter } from "../platform/adapter"
 import type { RepositoryRef } from "./types"
 
 /** 検索する ref の種別。`all` はブランチとタグの両方。 */
-export type RefSearchType = "branch" | "tag" | "all"
+const refSearchTypeSchema = z.enum(["branch", "tag", "all"])
+export type RefSearchType = z.infer<typeof refSearchTypeSchema>
 
 /** 照合方法。`partial` は大文字と小文字を区別しない部分一致、`regex` は JavaScript の正規表現。 */
 export type RefSearchMode = "partial" | "regex"
@@ -13,16 +15,11 @@ export type RefSearchTypeParseResult =
 
 /** 入力の文字列を `RefSearchType` に解釈する。 */
 export function parseRefSearchType(text: string): RefSearchTypeParseResult {
-  switch (text) {
-    case "branch":
-    case "tag":
-    case "all":
-      return { status: "valid", type: text }
-    default:
-      return {
-        status: "invalid",
-        message: `種別が不正です: ${text}(branch・tag・all のいずれか)`,
-      }
+  const parsed = refSearchTypeSchema.safeParse(text)
+  if (parsed.success) return { status: "valid", type: parsed.data }
+  return {
+    status: "invalid",
+    message: `種別が不正です: ${text}(${refSearchTypeSchema.options.join("・")} のいずれか)`,
   }
 }
 

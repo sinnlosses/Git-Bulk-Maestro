@@ -1,3 +1,4 @@
+import { z } from "zod"
 import type {
   Branch,
   ChangeRequest,
@@ -19,22 +20,19 @@ import type { BulkReport } from "../utils/bulk"
  * GitHub と GitLab の差はこのディレクトリと `github/` / `gitlab/` に閉じ込め、
  * 呼び出し側には `PlatformKind` と `PlatformAdapter` だけを見せる。
  */
-export type PlatformKind = "github" | "gitlab"
+const platformKindSchema = z.enum(["github", "gitlab"])
+export type PlatformKind = z.infer<typeof platformKindSchema>
+
+/** 画面に出す順。 */
+export const PLATFORM_KINDS: readonly PlatformKind[] =
+  platformKindSchema.options
 
 /**
  * 外から来た文字列が `PlatformKind` かを判定する。設定ファイル・環境変数・`localStorage` の
  * 値のように、型の保証が無いところから受け取った値に使う。
- *
- * 種別の一覧を `Record<PlatformKind, true>` で持つのは、`PlatformKind` を増やしたときに
- * **ここが型エラーになる**ようにするため(配列で持つと要素が欠けていても型が通ってしまう)。
  */
-const PLATFORM_KIND_SET: Readonly<Record<PlatformKind, true>> = {
-  github: true,
-  gitlab: true,
-}
-
 export function isPlatformKind(value: string): value is PlatformKind {
-  return Object.hasOwn(PLATFORM_KIND_SET, value)
+  return platformKindSchema.safeParse(value).success
 }
 
 /** 接続先の1つ。セルフホストを想定して種別と URL を対で持つ。 */

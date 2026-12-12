@@ -211,8 +211,9 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 **表示の組み立ては呼び出し側の責務のまま**(テーブルを組む・要素を並べるのは `cli` / `web`)。
 `core` に置くのは「何と呼ぶか」「どれを選ぶか」だけ。
 
-`PlatformKind` の一覧を `Readonly<Record<PlatformKind, true>>` で持つのは、種別を増やしたときに
-**型エラーで気づける**ようにするため。`readonly PlatformKind[]` は要素が欠けていても型が通る。
+`PlatformKind` は `platform/adapter.ts` の `platformKindSchema`(`z.enum`)から `z.infer` で導き、
+種別の一覧はこの schema だけが持つ(`PLATFORM_KINDS` はそこから導き、web の選択肢と cli のメッセージもこれを使う)。種別を増やすと `Record<PlatformKind, …>` の表と `default` の
+無い `switch` が型エラーで追随の漏れを知らせる。
 
 ## 一括操作を始められない前提の不備
 

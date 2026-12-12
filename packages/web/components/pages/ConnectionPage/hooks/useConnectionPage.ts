@@ -4,6 +4,7 @@ import {
   ConnectionError,
   type ConnectionFailureKind,
   createPlatformAdapter,
+  PLATFORM_KINDS,
   type PlatformKind,
 } from "@git-bulk-maestro/core"
 import { useMutation } from "@tanstack/react-query"
@@ -11,7 +12,7 @@ import { useCallback, useState } from "react"
 import { useConnection } from "../../../../features/connection"
 
 /** ラジオで選ばせる2択。順序も画面に出す順。 */
-export const PLATFORM_OPTIONS: readonly PlatformKind[] = ["github", "gitlab"]
+export const PLATFORM_OPTIONS = PLATFORM_KINDS
 
 export interface TestSuccess {
   username: string

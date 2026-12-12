@@ -13,6 +13,7 @@ import {
   runBulk,
 } from "@git-bulk-maestro/core"
 import type { Command } from "commander"
+import { z } from "zod"
 import { bulkGlobalOptionsOf } from "../bulkWrite"
 import { loadConnection } from "../connection"
 import {
@@ -34,8 +35,8 @@ export type DiffAdapter = Pick<
   | "compareRefs"
 >
 
-const FORMATS = ["table", "markdown", "csv"] as const
-type DiffFormat = (typeof FORMATS)[number]
+const diffFormatSchema = z.enum(["table", "markdown", "csv"])
+type DiffFormat = z.infer<typeof diffFormatSchema>
 
 const DEFAULT_BASE = "@latest-tag"
 const DEFAULT_HEAD = "@default"
@@ -66,13 +67,13 @@ function parseFormat(format: string | undefined, json: boolean): DiffFormat {
   if (json) {
     throw new UsageError("--json と --format は同時に指定できません")
   }
-  const found = FORMATS.find((candidate) => candidate === format)
-  if (found === undefined) {
+  const parsed = diffFormatSchema.safeParse(format)
+  if (!parsed.success) {
     throw new UsageError(
-      `--format は ${FORMATS.join("・")} のいずれかを指定してください: ${format}`,
+      `--format は ${diffFormatSchema.options.join("・")} のいずれかを指定してください: ${format}`,
     )
   }
-  return found
+  return parsed.data
 }
 
 function tableRowOf(outcome: BulkOutcome<DiffRow>): string[] {
@@ -203,7 +204,7 @@ export default function registerDiffCommands(program: Command): void {
     )
     .option(
       "--format <format>",
-      `出力の形式(${FORMATS.join("・")}。既定: table。--json とは同時に指定できない)`,
+      `出力の形式(${diffFormatSchema.options.join("・")}。既定: table。--json とは同時に指定できない)`,
     )
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
     .addHelpText(
