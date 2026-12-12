@@ -3,21 +3,37 @@
 import { QueryClientProvider } from "@tanstack/react-query"
 import { type ReactNode, useEffect } from "react"
 import { useConnection } from "../../features/connection"
-import { ExecutionProvider } from "../../features/execution"
+import { useExecution, useWriteRunHistory } from "../../features/execution"
 import { NamespaceProvider } from "../../features/namespace"
 import { RepositorySelectionProvider } from "../../features/repositorySelection"
 import { useTheme } from "../../features/theme"
 import { queryClient } from "../../lib/queryClient"
 
 /**
- * 接続設定とテーマは Provider の外の store に置く。静的書き出しの初回描画には
- * `localStorage` が無いため、`useHydrateStores` がマウント後に保存値へ合わせる。
+ * 接続設定・テーマ・書き込み操作の実行状態は Provider の外の store に置く。静的書き出しの
+ * 初回描画には `localStorage` が無いため、`useHydrateStores` がマウント後に保存値へ合わせる。
  */
 function useHydrateStores() {
   useEffect(() => {
     useTheme.getState().hydrate()
     useConnection.getState().hydrate()
+    useWriteRunHistory.getState().hydrate()
   }, [])
+}
+
+// 実行中にタブを閉じる・再読み込みすると、実行は途中で切れ、途中経過をどこにも残していない
+// ので復元できない。離脱前に確認を出すのが唯一の止め方なので、走っている間だけ登録する
+// (併せて進捗の表示にも復元できない旨を出している)。
+function useWarnBeforeUnloadWhileRunning() {
+  const running = useExecution((s) => s.state.status === "running")
+  useEffect(() => {
+    if (!running) return
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload)
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload)
+  }, [running])
 }
 
 /**
@@ -26,20 +42,15 @@ function useHydrateStores() {
  * 横断的な関心事を足すときはここに積む。リポジトリの一覧と選択
  * (`RepositorySelectionProvider`)は Namespace の選択を見に行くため、その内側に置く。
  * `QueryClientProvider` は、全プロバイダと画面が `useMutation` を使えるよう一番外側に置く。
- *
- * 書き込み操作の実行状態(`ExecutionProvider`)をここに置いているのは、画面遷移で
- * 状態を落とさないため。`app/layout.tsx` が全ページを包むので、ページの切り替えでは
- * このプロバイダは再マウントされない。
  */
 export function AppProviders({ children }: { children: ReactNode }) {
   useHydrateStores()
+  useWarnBeforeUnloadWhileRunning()
 
   return (
     <QueryClientProvider client={queryClient}>
       <NamespaceProvider>
-        <RepositorySelectionProvider>
-          <ExecutionProvider>{children}</ExecutionProvider>
-        </RepositorySelectionProvider>
+        <RepositorySelectionProvider>{children}</RepositorySelectionProvider>
       </NamespaceProvider>
     </QueryClientProvider>
   )

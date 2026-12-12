@@ -331,7 +331,7 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
   `--yes` のオプションを足し、`BulkWriteParams.yes` に渡す
   - 漏れたとき: `kind` の欠けは型エラー(TS2741)。登録関数で `--yes` を `yes` に渡し忘れると、
     常に実行されない(検出なし(書き方の規則。`pnpm fake` に対して `--yes` 付きで打って確かめる))
-- **Web(手順6)**: 確認は `features/execution` の `ExecutionProvider` の `beginRun()` が1か所で
+- **Web(手順6)**: 確認は `features/execution` の store `useExecution`(`useExecution.ts`)の `beginRun()` が1か所で
   挟む。実行の開始(`startWriteRun()`)と失敗分のみの再実行(`retryFailed()`)は同じ `beginRun()` を
   通るので、どちらも同じ確認になる。確認の待ちに入ると `confirmation-required` が返り、
   `AppLayout` に常駐する `ConfirmationDialog` が開く。確認の内容の組み立てと入力の一致の判定は

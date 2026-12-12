@@ -34,7 +34,8 @@ export interface ConfirmationDialogState {
 
 /** 確認が要る操作(`features/execution` の `confirmation`)のダイアログの状態。 */
 export function useConfirmationDialog(): ConfirmationDialogState {
-  const { confirmation, confirmPending, cancelPending } = useExecution()
+  const { pending, confirmPending, cancelPending } = useExecution()
+  const confirmation = pending?.view
   const [typed, setTyped] = useState("")
   const lastContentRef = useRef<ConfirmationDialogContent | undefined>(
     undefined,

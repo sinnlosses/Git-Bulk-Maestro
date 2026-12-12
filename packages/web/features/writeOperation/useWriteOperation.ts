@@ -18,9 +18,9 @@ import {
   latestMatchingEntry,
   mergeRowRunStatuses,
   type RowRunStatuses,
-  readWriteRunHistory,
   summarizeRun,
   useExecution,
+  useWriteRunHistory,
   type WriteRunItem,
   type WriteRunSummary,
 } from "../execution"
@@ -89,11 +89,10 @@ export function useWriteOperation<Row, Snapshot extends object>(
   const [startRejection, setStartRejection] = useState<string | undefined>(
     undefined,
   )
-  // 初期値はサーバーと同じ「記録なし」にしておき、マウント後に 保存した履歴へ合わせる
-  // (`features/connection` の store と同じくハイドレーション不一致を避けるため)。
-  const [previousRun, setPreviousRun] = useState<PreviousRunState>({
-    status: "none",
-  })
+  const { entries } = useWriteRunHistory()
+  const previousRun: PreviousRunState = toPreviousRunState(
+    latestMatchingEntry(entries ?? [], label),
+  )
 
   const resetRun = useCallback(() => {
     setExecutedPreview(false)
@@ -102,16 +101,6 @@ export function useWriteOperation<Row, Snapshot extends object>(
   }, [])
 
   const read = useBulkRead<Row, Snapshot>(resetRun)
-
-  // マウント時と、実行が終わった直後に「前回の実行」を読み直す。`execution.status` が
-  // "finished" になった時点で `appendWriteRunHistory()`(`features/execution`)がすでに
-  // 書き込みを終えているので、そのタイミングで読めば最新の記録が拾える。
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 値は使わず、変更をトリガーに使う
-  useEffect(() => {
-    setPreviousRun(
-      toPreviousRunState(latestMatchingEntry(readWriteRunHistory(), label)),
-    )
-  }, [execution.status, label])
 
   // このプレビューから始めた実行(と、その失敗分のみの再実行)だけを行に重ねる。
   // 実行の結果パネルを閉じても、行の状態はプレビューを作り直すまで残す。
@@ -145,9 +134,7 @@ export function useWriteOperation<Row, Snapshot extends object>(
   }
 
   // 対象はこの操作の直近の記録だけではなく、履歴(直近30日分すべて)。
-  const exportHistory = useCallback(() => {
-    downloadWriteRunHistory(readWriteRunHistory())
-  }, [])
+  const exportHistory = () => downloadWriteRunHistory(entries ?? [])
 
   const runProgress =
     executedPreview &&

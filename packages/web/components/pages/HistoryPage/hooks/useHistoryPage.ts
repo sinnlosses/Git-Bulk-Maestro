@@ -1,10 +1,8 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
 import {
   downloadWriteRunHistory,
-  readWriteRunHistory,
-  useExecution,
+  useWriteRunHistory,
 } from "../../../../features/execution"
 import {
   type HistoryListItem,
@@ -27,29 +25,19 @@ export type HistoryPageState =
     }
 
 export function useHistoryPage(): HistoryPageState {
-  const { state: execution } = useExecution()
-  const [items, setItems] = useState<readonly HistoryListRow[] | undefined>()
+  const { entries } = useWriteRunHistory()
 
-  // 実行が終わると履歴が増えるので、実行の状態が変わるたびに読み直す。
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 読み直しの契機として依存に持つ
-  useEffect(() => {
-    setItems(
-      toHistoryListItems(readWriteRunHistory()).map((item) => ({
-        ...item,
-        operationHref: bulkOperationHref(item.operationLabel),
-      })),
-    )
-  }, [execution.status])
-
-  const exportAll = useCallback(() => {
-    downloadWriteRunHistory(readWriteRunHistory())
-  }, [])
-
-  const exportOne = useCallback((id: string) => {
-    const entry = readWriteRunHistory().find((candidate) => candidate.id === id)
-    if (entry !== undefined) downloadWriteRunHistory([entry])
-  }, [])
-
-  if (items === undefined) return { status: "loading" }
-  return { status: "ready", items, exportAll, exportOne }
+  if (entries === undefined) return { status: "loading" }
+  return {
+    status: "ready",
+    items: toHistoryListItems(entries).map((item) => ({
+      ...item,
+      operationHref: bulkOperationHref(item.operationLabel),
+    })),
+    exportAll: () => downloadWriteRunHistory(entries),
+    exportOne: (id) => {
+      const entry = entries.find((candidate) => candidate.id === id)
+      if (entry !== undefined) downloadWriteRunHistory([entry])
+    },
+  }
 }

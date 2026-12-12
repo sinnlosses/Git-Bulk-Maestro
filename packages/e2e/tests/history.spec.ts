@@ -5,7 +5,7 @@ import { repositoryRow, runTagAndBranchCreation } from "../src/steps"
 
 test.use({ connected: true })
 
-// キーの定義元は packages/web/features/execution/historyStorage.ts。
+// キーの定義元は packages/web/features/execution/useWriteRunHistory.ts。
 // Web のソースは import できないので、値をここに写している。
 const HISTORY_STORAGE_KEY = "gbm:write-run-history"
 
