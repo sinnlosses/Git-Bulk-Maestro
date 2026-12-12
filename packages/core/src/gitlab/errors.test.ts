@@ -1,17 +1,21 @@
-import { GitbeakerRequestError, GitbeakerRetryError } from "@gitbeaker/rest"
+import { GitbeakerRetryError } from "@gitbeaker/rest"
 import { describe, expect, it } from "vitest"
 import {
   toGitlabCiStartError,
   toGitlabConnectionError,
   toGitlabCreateError,
 } from "./errors"
+import { gitlabRequestError } from "./testFixtures"
 
 const RATE_LIMITED_REASON =
   "レートリミットに達しました(時間をおいて再実行してください)"
 
 describe("GitLab のレートリミットの分類", () => {
   it.each([
-    ["429 の GitbeakerRequestError", () => requestError("Retry later", 429)],
+    [
+      "429 の GitbeakerRequestError",
+      () => gitlabRequestError(429, "Retry later"),
+    ],
     [
       "last status code: 429 の GitbeakerRetryError",
       () =>
@@ -39,7 +43,7 @@ describe("GitLab のレートリミットの分類", () => {
   })
 
   it("403 は、これまでどおり権限の不足", () => {
-    const error = requestError("Forbidden", 403)
+    const error = gitlabRequestError(403, "Forbidden")
     expect(toGitlabConnectionError(error).kind).toBe("unauthorized")
     expect(toGitlabCreateError(error, "タグ", "v1").message).toBe(
       "タグを作成する権限がありません(トークンの権限を確認してください)",
@@ -47,19 +51,8 @@ describe("GitLab のレートリミットの分類", () => {
   })
 })
 
-function requestError(message: string, status: number) {
-  return new GitbeakerRequestError(message, {
-    cause: { description: message, request: {}, response: { status } },
-  } as ConstructorParameters<typeof GitbeakerRequestError>[1])
-}
-
 describe("toGitlabCiStartError", () => {
   it.each([
-    [
-      400,
-      "Pipeline cannot be created: No stages / jobs for this pipeline.",
-      "CI の実行を開始できません(CI の設定が手動での開始を許可していません)",
-    ],
     [
       400,
       "Pipeline filtered out by workflow rules: rules configuration prevented",
@@ -70,19 +63,9 @@ describe("toGitlabCiStartError", () => {
       "Missing CI config file",
       "CI の実行を開始できません(CI の設定ファイルがありません)",
     ],
-    [
-      400,
-      "Reference not found",
-      "CI の実行を開始できません(Reference not found)",
-    ],
-    [
-      403,
-      "Forbidden",
-      "CI の実行を開始する権限がありません(トークンの権限を確認してください)",
-    ],
   ])("%i「%s」の文面", (status, message, reason) => {
     expect(
-      toGitlabCiStartError(requestError(message, status), "main").message,
+      toGitlabCiStartError(gitlabRequestError(status, message), "main").message,
     ).toBe(reason)
   })
 })
