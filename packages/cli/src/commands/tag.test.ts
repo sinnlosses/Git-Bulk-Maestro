@@ -66,14 +66,6 @@ function baseParams(overrides: Partial<TagCreateParams> = {}): TagCreateParams {
 const { loggedText, lastLoggedJson } = captureConsole()
 
 describe("runTagCreate", () => {
-  it("--dry-run では createTag を一切呼ばない", async () => {
-    const adapter = makeAdapter()
-
-    await runTagCreate(adapter, baseParams({ dryRun: true }))
-
-    expect(adapter.createTag).not.toHaveBeenCalled()
-  })
-
   it("--dry-run の --json 出力は JSON.parse できる", async () => {
     const adapter = makeAdapter()
 
@@ -194,22 +186,6 @@ describe("runTagCreate", () => {
       },
     })
   })
-
-  it("--repos で指定した名前だけを対象にする", async () => {
-    const adapter = makeAdapter({
-      repositoryNames: ["a", "b"],
-      tagsByRepository: { a: [tag("v1.0.0")], b: [tag("v1.0.0")] },
-    })
-
-    await runTagCreate(adapter, baseParams({ dryRun: false, reposOption: "a" }))
-
-    expect(adapter.createTag).toHaveBeenCalledTimes(1)
-    expect(adapter.createTag).toHaveBeenCalledWith(
-      repo("a"),
-      "v1.0.1",
-      "release/2026-07-02",
-    )
-  })
 })
 
 // 対象の行・差分なしで対象外の行・対象ブランチが無い行・タグの取得に失敗する行と、
@@ -313,18 +289,5 @@ describe("runTagCreate の出力", () => {
     expect(loggedText()).toMatchInlineSnapshot(
       `"{"namespace":{"kind":"organization","path":"acme","label":"Acme"},"ref":"release/2026-07-02","pattern":"v{next-patch}","now":"2026-07-02T03:04:05.000Z","includeUnchanged":false,"preview":{"succeeded":3,"failed":1,"rows":[{"status":"fulfilled","repository":{"namespace":"acme","name":"widgets"},"latestTag":{"name":"v1.0.0","commitSha":"sha-v1.0.0"},"newTagResolution":{"status":"resolved","value":"v1.0.1"},"hasTargetBranch":true,"precheck":{"status":"clear","description":"問題なし"},"isTarget":true,"isTargetIncludingUnchanged":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"stale"},"latestTag":{"name":"v1.0.0","commitSha":"sha-v1.0.0"},"newTagResolution":{"status":"resolved","value":"v1.0.1"},"hasTargetBranch":true,"precheck":{"status":"no-commits-since-latest-tag","description":"差分がありません"},"isTarget":false,"isTargetIncludingUnchanged":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"nobranch"},"latestTag":{"name":"v1.0.0","commitSha":"sha-v1.0.0"},"newTagResolution":{"status":"resolved","value":"v1.0.1"},"hasTargetBranch":false,"precheck":{"status":"clear","description":"問題なし"},"isTarget":true,"isTargetIncludingUnchanged":true},{"status":"rejected","repository":{"namespace":"acme","name":"broken"},"reason":"403 Forbidden"}]},"result":{"succeeded":1,"failed":1,"outcomes":[{"status":"fulfilled","repository":{"namespace":"acme","name":"widgets"},"tag":{"name":"v1.0.1","commitSha":"new-sha"}},{"status":"rejected","repository":{"namespace":"acme","name":"nobranch"},"reason":"対象ブランチがありません"}]}}"`,
     )
-  })
-
-  it("対象が 0 件なら、表は案内の1行、--json は空のプレビューを出す", async () => {
-    const adapter = makeAdapter({ repositoryNames: [] })
-
-    await runTagCreate(adapter, baseParams({ json: false }))
-    await runTagCreate(adapter, baseParams({ json: true }))
-
-    expect(loggedText()).toMatchInlineSnapshot(`
-      "取得中...
-      対象リポジトリがありません。
-      {"namespace":{"kind":"organization","path":"acme","label":"Acme"},"ref":"release/2026-07-02","pattern":"v{next-patch}","now":"2026-07-02T03:04:05.000Z","includeUnchanged":false,"preview":{"succeeded":0,"failed":0,"rows":[]},"result":null}"
-    `)
   })
 })

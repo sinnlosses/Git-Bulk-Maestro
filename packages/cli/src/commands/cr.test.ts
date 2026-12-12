@@ -136,24 +136,6 @@ describe("runChangeRequestCreate", () => {
     )
   })
 
-  it("--dry-run では createChangeRequest を一切呼ばず、結果は null", async () => {
-    const adapter = makeAdapter(DEFAULTS)
-
-    const exitCode = await runChangeRequestCreate(
-      adapter,
-      baseParams({ dryRun: true }),
-    )
-
-    expect(exitCode).toBe(0)
-    expect(adapter.createChangeRequest).not.toHaveBeenCalled()
-    expect(lastLoggedJson()).toMatchObject({
-      source: "release/x",
-      target: null,
-      draft: false,
-      result: null,
-    })
-  })
-
   it("--json は、プレビューの行に事前チェックと対象の判定を、結果に作成物を持つ", async () => {
     const adapter = makeAdapter({
       ...DEFAULTS,
@@ -184,6 +166,9 @@ describe("runChangeRequestCreate", () => {
     expect(exitCode).toBe(0)
     expect(adapter.createChangeRequest).toHaveBeenCalledTimes(2)
     expect(lastLoggedJson()).toMatchObject({
+      source: "release/x",
+      target: null,
+      draft: false,
       preview: {
         rows: [
           { repository: repo("widgets"), target: "main", isTarget: true },
@@ -219,52 +204,6 @@ describe("runChangeRequestCreate", () => {
         ],
       },
     })
-  })
-
-  it("作成が一部で失敗すると終了コード 2 で、他は止めない", async () => {
-    const adapter = makeAdapter(DEFAULTS)
-    vi.mocked(adapter.createChangeRequest).mockImplementation(
-      async (repository, request) => {
-        if (repository.name === "gadgets") {
-          throw new Error("変更リクエストを作成する権限がありません")
-        }
-        return {
-          number: 3,
-          title: request.title,
-          draft: request.draft,
-          webUrl: "https://example.com/3",
-        }
-      },
-    )
-
-    const exitCode = await runChangeRequestCreate(adapter, baseParams())
-
-    expect(exitCode).toBe(2)
-    expect(lastLoggedJson()).toMatchObject({
-      result: {
-        succeeded: 1,
-        failed: 1,
-        outcomes: [
-          { status: "fulfilled", repository: repo("widgets") },
-          {
-            status: "rejected",
-            repository: repo("gadgets"),
-            reason: "変更リクエストを作成する権限がありません",
-          },
-        ],
-      },
-    })
-  })
-
-  it("全リポジトリが対象外なら、作らずに終了コード 0", async () => {
-    const adapter = makeAdapter({
-      widgets: { defaultBranch: "main", branches: ["main"] },
-    })
-
-    const exitCode = await runChangeRequestCreate(adapter, baseParams())
-
-    expect(exitCode).toBe(0)
-    expect(adapter.createChangeRequest).not.toHaveBeenCalled()
   })
 
   it("タイトルに不明なプレースホルダがあれば、全リポジトリが対象外になる", async () => {

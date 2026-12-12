@@ -205,15 +205,6 @@ describe("runCiRun", () => {
     })
   })
 
-  it("--dry-run は startCiRun を呼ばずに終了コード 0", async () => {
-    const adapter = makeAdapter()
-
-    expect(await runCiRun(adapter, "github", runParams({ dryRun: true }))).toBe(
-      0,
-    )
-    expect(adapter.startCiRun).not.toHaveBeenCalled()
-  })
-
   it("--json は、直近の CiRun と事前チェックと、開始した CiRun のリンクを出す", async () => {
     await runCiRun(
       makeAdapter(),
@@ -261,14 +252,6 @@ describe("runCiRun", () => {
         ],
       },
     })
-  })
-
-  it("開始に失敗したリポジトリがあれば終了コード 2", async () => {
-    const adapter = makeAdapter({
-      widgets: { ...FIXTURES.widgets, failsToStart: true } as RepositoryFixture,
-    })
-
-    expect(await runCiRun(adapter, "github", runParams())).toBe(2)
   })
 })
 

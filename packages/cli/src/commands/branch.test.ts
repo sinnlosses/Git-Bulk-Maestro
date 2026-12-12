@@ -55,15 +55,6 @@ function baseParams(
 const { loggedText, lastLoggedJson } = captureConsole()
 
 describe("runBranchCreate", () => {
-  it("--dry-run では createBranch を一切呼ばない", async () => {
-    const adapter = makeAdapter({ widgets: ["main"] })
-
-    await runBranchCreate(adapter, baseParams({ dryRun: true }))
-
-    expect(adapter.createBranch).not.toHaveBeenCalled()
-    expect(lastLoggedJson()).toMatchObject({ source: "main", result: null })
-  })
-
   it("事前チェックを通ったリポジトリだけに、解決済みの名前で作る", async () => {
     const adapter = makeAdapter({
       widgets: ["main"],
@@ -100,35 +91,6 @@ describe("runBranchCreate", () => {
         ],
       },
       result: { succeeded: 1, failed: 0 },
-    })
-  })
-
-  it("作成の失敗はリポジトリごとの理由として残し、他を止めない", async () => {
-    const adapter = makeAdapter({ widgets: ["main"], gadgets: ["main"] })
-    vi.mocked(adapter.createBranch).mockImplementation(
-      async (repository, name) => {
-        if (repository.name === "gadgets") {
-          throw new Error("ブランチを作成する権限がありません")
-        }
-        return branch(name)
-      },
-    )
-
-    await runBranchCreate(adapter, baseParams())
-
-    expect(lastLoggedJson()).toMatchObject({
-      result: {
-        succeeded: 1,
-        failed: 1,
-        outcomes: [
-          { status: "fulfilled", repository: repo("widgets") },
-          {
-            status: "rejected",
-            repository: repo("gadgets"),
-            reason: "ブランチを作成する権限がありません",
-          },
-        ],
-      },
     })
   })
 
@@ -267,18 +229,5 @@ describe("runBranchCreate の出力", () => {
     expect(loggedText()).toMatchInlineSnapshot(
       `"{"namespace":{"kind":"organization","path":"acme","label":"Acme"},"source":"main","pattern":"feature/{repo}","now":"2026-07-02T03:04:05.000Z","preview":{"succeeded":5,"failed":1,"rows":[{"status":"fulfilled","repository":{"namespace":"acme","name":"widgets"},"newBranchResolution":{"status":"resolved","value":"feature/widgets"},"precheck":{"status":"clear","description":"問題なし"},"isTarget":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"gadgets"},"newBranchResolution":{"status":"resolved","value":"feature/gadgets"},"precheck":{"status":"clear","description":"問題なし"},"isTarget":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"denied"},"newBranchResolution":{"status":"resolved","value":"feature/denied"},"precheck":{"status":"clear","description":"問題なし"},"isTarget":true},{"status":"fulfilled","repository":{"namespace":"acme","name":"orphan"},"newBranchResolution":{"status":"resolved","value":"feature/orphan"},"precheck":{"status":"missing-source-branch","source":"main","description":"元ブランチがありません: main"},"isTarget":false},{"status":"fulfilled","repository":{"namespace":"acme","name":"gizmos"},"newBranchResolution":{"status":"resolved","value":"feature/gizmos"},"precheck":{"status":"duplicate-branch-name","name":"feature/gizmos","description":"同名のブランチがあります: feature/gizmos"},"isTarget":false},{"status":"rejected","repository":{"namespace":"acme","name":"broken"},"reason":"403 Forbidden"}]},"result":{"succeeded":2,"failed":1,"outcomes":[{"status":"fulfilled","repository":{"namespace":"acme","name":"widgets"},"branch":{"name":"feature/widgets","commitSha":"new-sha","webUrl":"https://example.com/acme/widgets/tree/feature/widgets"}},{"status":"fulfilled","repository":{"namespace":"acme","name":"gadgets"},"branch":{"name":"feature/gadgets","commitSha":"new-sha"}},{"status":"rejected","repository":{"namespace":"acme","name":"denied"},"reason":"ブランチを作成する権限がありません"}]}}"`,
     )
-  })
-
-  it("対象が 0 件なら、表は案内の1行、--json は空のプレビューを出す", async () => {
-    const adapter = makeAdapter({})
-
-    await runBranchCreate(adapter, baseParams({ json: false }))
-    await runBranchCreate(adapter, baseParams({ json: true }))
-
-    expect(loggedText()).toMatchInlineSnapshot(`
-      "取得中...
-      対象リポジトリがありません。
-      {"namespace":{"kind":"organization","path":"acme","label":"Acme"},"source":"main","pattern":"feature/{repo}","now":"2026-07-02T03:04:05.000Z","preview":{"succeeded":0,"failed":0,"rows":[]},"result":null}"
-    `)
   })
 })

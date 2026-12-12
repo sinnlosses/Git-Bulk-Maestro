@@ -152,6 +152,83 @@ describe("runBulkWrite", () => {
     expect(output.some((line) => line.includes("結果"))).toBe(false)
   })
 
+  it("--dry-run は --yes の有無によらず execute を一切呼ばない", async () => {
+    const execute = vi.fn(async (repository: RepositoryRef) => repository.name)
+
+    for (const yes of [false, true]) {
+      const code = await exitCodeOf(() =>
+        runBulkWrite(adapter(), params({ dryRun: true, yes }), {
+          ...definition({ kind: "change-default-branch" }),
+          execute,
+        }),
+      )
+      expect(code).toBe(0)
+    }
+
+    expect(execute).not.toHaveBeenCalled()
+  })
+
+  it("--dry-run の --json は、result を null にして出す", async () => {
+    await runBulkWrite(
+      adapter(),
+      params({ dryRun: true, json: true }),
+      definition(),
+    )
+
+    expect(JSON.parse(String(out.log.mock.calls.at(-1)?.[0]))).toMatchObject({
+      preview: { succeeded: 2, failed: 0 },
+      result: null,
+    })
+  })
+
+  it("--repos で指定した名前だけを実行する", async () => {
+    const execute = vi.fn(async (repository: RepositoryRef) => repository.name)
+
+    await runBulkWrite(adapter(), params({ reposOption: "a" }), {
+      ...definition(),
+      execute,
+    })
+
+    expect(execute).toHaveBeenCalledTimes(1)
+    expect(execute).toHaveBeenCalledWith(repo("a"))
+  })
+
+  it("実行の失敗はリポジトリごとの理由として残し、他を止めない", async () => {
+    await runBulkWrite(
+      adapter(),
+      params({ json: true }),
+      definition({ executeFails: ["a"] }),
+    )
+
+    expect(JSON.parse(String(out.log.mock.calls.at(-1)?.[0]))).toMatchObject({
+      result: {
+        succeeded: 1,
+        failed: 1,
+        outcomes: [
+          {
+            status: "rejected",
+            repository: repo("a"),
+            reason: "権限がありません",
+          },
+          { status: "fulfilled", repository: repo("b"), name: "b" },
+        ],
+      },
+    })
+  })
+
+  it("対象リポジトリが無ければ、表は案内の1行、--json は空のプレビューを出す", async () => {
+    const empty = adapter({ names: [] })
+
+    await runBulkWrite(empty, params(), definition())
+    await runBulkWrite(empty, params({ json: true }), definition())
+
+    expect(out.log.mock.calls.map((args) => String(args[0]))).toEqual([
+      "取得中...",
+      "対象リポジトリがありません。",
+      expect.stringContaining('"preview":{"succeeded":0,"failed":0,"rows":[]}'),
+    ])
+  })
+
   it("--repos の未知の名前は警告して続行し、終了コードは他の行の結果に従う", async () => {
     const code = await exitCodeOf(() =>
       runBulkWrite(adapter(), params({ reposOption: "a,ghost" }), definition()),

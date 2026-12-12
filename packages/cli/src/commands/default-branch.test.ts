@@ -82,26 +82,6 @@ describe("runDefaultBranchSet", () => {
     expect(out.error.mock.calls.flat().join(" ")).toContain("--yes")
   })
 
-  it("--dry-run は --yes なしで終了コード 0、--yes 付きでも実行しない", async () => {
-    const withoutYes = makeAdapter()
-    expect(
-      await runDefaultBranchSet(
-        withoutYes,
-        baseParams({ dryRun: true, yes: false }),
-      ),
-    ).toBe(0)
-    expect(withoutYes.setDefaultBranch).not.toHaveBeenCalled()
-
-    const withYes = makeAdapter()
-    expect(
-      await runDefaultBranchSet(
-        withYes,
-        baseParams({ dryRun: true, yes: true }),
-      ),
-    ).toBe(0)
-    expect(withYes.setDefaultBranch).not.toHaveBeenCalled()
-  })
-
   it("--yes では、事前チェックを通ったリポジトリだけを変更する", async () => {
     const adapter = makeAdapter()
 
@@ -113,18 +93,6 @@ describe("runDefaultBranchSet", () => {
       repo("widgets"),
       "main",
     )
-  })
-
-  it("変更に失敗したリポジトリがあれば終了コード 2", async () => {
-    const adapter = makeAdapter({
-      widgets: {
-        defaultBranch: "master",
-        branches: ["master", "main"],
-        failsToChange: true,
-      },
-    })
-
-    expect(await runDefaultBranchSet(adapter, baseParams())).toBe(2)
   })
 
   it("--json は、事前チェックと変更前後のデフォルトブランチを出す", async () => {
@@ -163,14 +131,5 @@ describe("runDefaultBranchSet", () => {
         ],
       },
     })
-  })
-
-  it("--repos で絞ったリポジトリだけを対象にする", async () => {
-    const adapter = makeAdapter()
-
-    await runDefaultBranchSet(adapter, baseParams({ reposOption: "gadgets" }))
-
-    expect(adapter.setDefaultBranch).not.toHaveBeenCalled()
-    expect(adapter.findBranch).not.toHaveBeenCalled()
   })
 })
