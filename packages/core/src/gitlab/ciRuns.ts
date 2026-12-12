@@ -8,6 +8,7 @@ import { repositoryPath } from "../domain/types"
 import type { Connection, StartCiRunInput } from "../platform/adapter"
 import { gitlabClient } from "./client"
 import { toGitlabCiStartError, toGitlabConnectionError } from "./errors"
+import { webUrlOf } from "./links"
 
 const PIPELINE_STATUSES: ReadonlyMap<string, CiRunStatus> = new Map([
   ["created", "waiting"],
@@ -27,11 +28,6 @@ const PIPELINE_STATUSES: ReadonlyMap<string, CiRunStatus> = new Map([
 /** パイプラインの状態を CiRun の状態に写す。知らない値は `other`。 */
 export function toGitlabCiRunStatus(status: string): CiRunStatus {
   return PIPELINE_STATUSES.get(status) ?? "other"
-}
-
-// 応答に web_url が無いことがあるので、実行時に確かめてから使う。
-function webUrlOf(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined
 }
 
 /**

@@ -10,6 +10,12 @@ import {
   writeFailureError,
 } from "../platform/write-failure"
 
+export function gitlabStatusOf(error: unknown): number | undefined {
+  return error instanceof GitbeakerRequestError
+    ? error.cause?.response.status
+    : undefined
+}
+
 /**
  * ブランチ・タグ・変更リクエストの作成の失敗を `core` の日本語の理由に変換する。409 は同名、
  * 400 と 422 は本文に `already exists` を含めば同名、それ以外は作成の拒否。403 は権限。
@@ -22,10 +28,7 @@ export function toGitlabCreateError(
   action = "作成",
 ): Error {
   if (isGitlabRateLimited(error)) return rateLimitedError(error)
-  const status =
-    error instanceof GitbeakerRequestError
-      ? error.cause?.response.status
-      : undefined
+  const status = gitlabStatusOf(error)
   const detail = error instanceof Error ? error.message : ""
   let kind: WriteFailureKind | undefined
   if (status === 409) {
@@ -48,10 +51,7 @@ const CI_START_ACTION = "開始"
  * 含めば CI の設定が無い拒否。それ以外は `toGitlabCreateError()` の分類。
  */
 export function toGitlabCiStartError(error: unknown, ref: string): Error {
-  const status =
-    error instanceof GitbeakerRequestError
-      ? error.cause?.response.status
-      : undefined
+  const status = gitlabStatusOf(error)
   const detail = error instanceof Error ? error.message : ""
   let cause: RejectionCause | undefined
   if (status === 400) {

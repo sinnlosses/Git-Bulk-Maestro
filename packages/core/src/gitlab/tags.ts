@@ -1,9 +1,13 @@
-import { GitbeakerRequestError, type Gitlab } from "@gitbeaker/rest"
+import type { Gitlab } from "@gitbeaker/rest"
 import type { RepositoryRef, Tag } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import { gitlabClient } from "./client"
-import { toGitlabConnectionError, toGitlabCreateError } from "./errors"
+import {
+  gitlabStatusOf,
+  toGitlabConnectionError,
+  toGitlabCreateError,
+} from "./errors"
 import { treeUrl, webUrlOf } from "./links"
 
 // 想定規模(10〜20リポジトリ、ADR-0002)であれば、1リポジトリのタグが1ページ(100件)に
@@ -57,13 +61,6 @@ export async function hasGitlabCommitsSince(
   return (comparison.commits?.length ?? 0) > 0
 }
 
-function isNotFound(error: unknown): boolean {
-  return (
-    error instanceof GitbeakerRequestError &&
-    error.cause?.response.status === 404
-  )
-}
-
 // runBulk() の1件の失敗として reasonOf() が Error.message をそのまま使うため、
 // 対象ブランチが無いことをこのメッセージで表す。
 function missingBranchError(ref: string): Error {
@@ -82,7 +79,7 @@ async function performCreateGitlabTag(
   // そのまま呼ぶと書き込みエンドポイントに到達してしまう。事前に Branches.show() で存在を
   // 確かめ、無ければ呼ばずに終える(「対象ブランチが無いリポジトリではタグ作成を実行しない」)。
   await client.Branches.show(projectId, ref).catch((error) => {
-    if (isNotFound(error)) throw missingBranchError(ref)
+    if (gitlabStatusOf(error) === 404) throw missingBranchError(ref)
     throw toGitlabConnectionError(error)
   })
 

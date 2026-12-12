@@ -6,7 +6,11 @@ import type {
 } from "../domain/types"
 import type { Connection, StartCiRunInput } from "../platform/adapter"
 import { githubClient } from "./client"
-import { toGithubCiStartError, toGithubConnectionError } from "./errors"
+import {
+  githubStatusOf,
+  toGithubCiStartError,
+  toGithubConnectionError,
+} from "./errors"
 
 const COMPLETED_CONCLUSIONS: ReadonlyMap<string, CiRunStatus> = new Map([
   ["success", "succeeded"],
@@ -121,13 +125,7 @@ export async function findGithubWorkflow(
     .then(
       () => true,
       (error) => {
-        if (
-          error instanceof Error &&
-          "status" in error &&
-          error.status === 404
-        ) {
-          return false
-        }
+        if (githubStatusOf(error) === 404) return false
         throw toGithubConnectionError(error)
       },
     )

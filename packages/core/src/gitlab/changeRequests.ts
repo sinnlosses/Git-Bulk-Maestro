@@ -3,18 +3,13 @@ import { repositoryPath } from "../domain/types"
 import type { Connection, CreateChangeRequestInput } from "../platform/adapter"
 import { gitlabClient } from "./client"
 import { toGitlabConnectionError, toGitlabCreateError } from "./errors"
+import { webUrlOf } from "./links"
 
 // 想定規模(10〜20リポジトリ、ADR-0002)であれば、同じ組のオープンな変更リクエストは1ページに収まる。
 const PER_PAGE = 100
 
 // 下書きは、タイトルの接頭辞(`Draft: `)で表す。
 const DRAFT_PREFIX = "Draft: "
-
-// MergeRequestSchema は Record<string, unknown> を継承しているため、web_url の型が string に
-// 絞られない。実行時に確かめてから使う。
-function webUrlOf(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined
-}
 
 // 下書きは draft(現行)と work_in_progress(旧称のWIP)の両方で表れうるため両方見る。
 function toChangeRequest(mergeRequest: {

@@ -1,21 +1,13 @@
-import { GitbeakerRequestError } from "@gitbeaker/rest"
 import type { Branch, RepositoryRef } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import { gitlabClient } from "./client"
-import { toGitlabConnectionError, toGitlabCreateError } from "./errors"
-
-function statusOf(error: unknown): number | undefined {
-  return error instanceof GitbeakerRequestError
-    ? error.cause?.response.status
-    : undefined
-}
-
-// BranchSchema は Record<string, unknown> を継承しているため、web_url の型が string に
-// 絞られない。実行時に確かめてから使う。
-function webUrlOf(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined
-}
+import {
+  gitlabStatusOf,
+  toGitlabConnectionError,
+  toGitlabCreateError,
+} from "./errors"
+import { webUrlOf } from "./links"
 
 /**
  * 名前を指定してブランチを1件引く。存在しなければ `undefined`。それ以外の失敗は
@@ -37,7 +29,7 @@ export async function findGitlabBranch(
       webUrl: webUrlOf(branch.web_url),
     }
   } catch (error) {
-    if (statusOf(error) === 404) return undefined
+    if (gitlabStatusOf(error) === 404) return undefined
     throw toGitlabConnectionError(error)
   }
 }
@@ -60,7 +52,7 @@ export async function createGitlabBranch(
   // Branches.create() は ref にコミット SHA やタグも受け付けるため、元が「ブランチ」で
   // あることを先に確かめる(タグ名を誤って渡しても作られてしまうのを防ぐ)。
   await gitlab.Branches.show(projectId, source).catch((error) => {
-    if (statusOf(error) === 404) {
+    if (gitlabStatusOf(error) === 404) {
       throw new Error(`元ブランチがありません: ${source}`)
     }
     throw toGitlabConnectionError(error)

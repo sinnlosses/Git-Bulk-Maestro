@@ -1,8 +1,31 @@
+import { z } from "zod"
 import { ConnectionError, rateLimitedError } from "../platform/errors"
 import {
   type WriteFailureKind,
   writeFailureError,
 } from "../platform/write-failure"
+
+// Octokit の RequestError は `response` を持たないことがあり、`headers` も欠けうる。
+const githubRequestErrorSchema = z.object({
+  status: z.number(),
+  message: z.string(),
+  response: z
+    .object({ headers: z.record(z.string(), z.unknown()).catch({}) })
+    .optional(),
+})
+
+type GithubRequestError = z.infer<typeof githubRequestErrorSchema>
+
+function parseGithubRequestError(
+  error: unknown,
+): GithubRequestError | undefined {
+  const parsed = githubRequestErrorSchema.safeParse(error)
+  return parsed.success ? parsed.data : undefined
+}
+
+export function githubStatusOf(error: unknown): number | undefined {
+  return parseGithubRequestError(error)?.status
+}
 
 /**
  * ref の作成の失敗を `core` の日本語の理由に変換する。422 は本文に `already exists` を含めば
@@ -14,17 +37,32 @@ export function toGithubCreateError(
   name: string,
   action = "作成",
 ): Error {
-  if (isGithubRateLimited(error)) return rateLimitedError(error)
-  const status =
-    error instanceof Error && "status" in error ? error.status : undefined
-  const detail = error instanceof Error ? error.message : ""
+  return createErrorOf(
+    error,
+    parseGithubRequestError(error),
+    target,
+    name,
+    action,
+  )
+}
+
+function createErrorOf(
+  error: unknown,
+  request: GithubRequestError | undefined,
+  target: string,
+  name: string,
+  action: string,
+): Error {
+  if (isGithubRateLimited(request)) return rateLimitedError(error)
+  const status = request?.status
+  const detail = request?.message ?? ""
   let kind: WriteFailureKind | undefined
   if (status === 422) {
     kind = detail.includes("already exists") ? "conflict" : "rejected"
   } else if (status === 403 || status === 404) {
     kind = "forbidden"
   }
-  if (kind === undefined) return toGithubConnectionError(error)
+  if (kind === undefined) return connectionErrorOf(error, request)
   return writeFailureError({ kind, target, action, name, detail })
 }
 
@@ -33,10 +71,9 @@ export function toGithubCreateError(
  * 含めば、手動での開始を許可していない拒否。それ以外は `toGithubCreateError()` の分類。
  */
 export function toGithubCiStartError(error: unknown, ref: string): Error {
-  const status =
-    error instanceof Error && "status" in error ? error.status : undefined
-  const detail = error instanceof Error ? error.message : ""
-  if (status === 422 && detail.includes("workflow_dispatch")) {
+  const request = parseGithubRequestError(error)
+  const detail = request?.message ?? ""
+  if (request?.status === 422 && detail.includes("workflow_dispatch")) {
     return writeFailureError({
       kind: "rejected",
       cause: "dispatchDisabled",
@@ -46,7 +83,7 @@ export function toGithubCiStartError(error: unknown, ref: string): Error {
       detail,
     })
   }
-  return toGithubCreateError(error, CI_RUN_TARGET, ref, CI_START_ACTION)
+  return createErrorOf(error, request, CI_RUN_TARGET, ref, CI_START_ACTION)
 }
 
 const CI_RUN_TARGET = "CI の実行"
@@ -56,23 +93,15 @@ const CI_START_ACTION = "開始"
  * GitHub はレートリミットの到達を 403 でも返す。403 は、応答ヘッダの `x-ratelimit-remaining` が
  * `0`、`retry-after` がある、文面が `rate limit` を含む、のどれかでレートリミットとみなす。
  */
-function isGithubRateLimited(error: unknown): boolean {
-  if (!(error instanceof Error) || !("status" in error)) return false
-  if (error.status === 429) return true
-  if (error.status !== 403) return false
-  const headers =
-    "response" in error &&
-    typeof error.response === "object" &&
-    error.response !== null &&
-    "headers" in error.response &&
-    typeof error.response.headers === "object" &&
-    error.response.headers !== null
-      ? (error.response.headers as Record<string, unknown>)
-      : {}
+function isGithubRateLimited(request: GithubRequestError | undefined): boolean {
+  if (request === undefined) return false
+  if (request.status === 429) return true
+  if (request.status !== 403) return false
+  const headers = request.response?.headers ?? {}
   return (
     String(headers["x-ratelimit-remaining"]) === "0" ||
     headers["retry-after"] !== undefined ||
-    error.message.toLowerCase().includes("rate limit")
+    request.message.toLowerCase().includes("rate limit")
   )
 }
 
@@ -81,15 +110,18 @@ function isGithubRateLimited(error: unknown): boolean {
  * `namespaces.ts` の両方が同じ分類を使うため、ここに共通化してある。
  */
 export function toGithubConnectionError(error: unknown): ConnectionError {
-  if (isGithubRateLimited(error)) return rateLimitedError(error)
+  return connectionErrorOf(error, parseGithubRequestError(error))
+}
+
+function connectionErrorOf(
+  error: unknown,
+  request: GithubRequestError | undefined,
+): ConnectionError {
+  if (isGithubRateLimited(request)) return rateLimitedError(error)
   const message = error instanceof Error ? error.message : String(error)
 
-  if (
-    error instanceof Error &&
-    "status" in error &&
-    typeof error.status === "number"
-  ) {
-    if (error.status === 401 || error.status === 403) {
+  if (request !== undefined) {
+    if (request.status === 401 || request.status === 403) {
       return new ConnectionError(message, "unauthorized", { cause: error })
     }
 
@@ -97,9 +129,9 @@ export function toGithubConnectionError(error: unknown): ConnectionError {
     // response を持たないステータス500の RequestError に包んで投げ直す
     // (node_modules の @octokit/request の fetch-wrapper.js を参照)。
     if (
-      error.status === 500 &&
-      "response" in error &&
-      error.response === undefined
+      request.status === 500 &&
+      "response" in request &&
+      request.response === undefined
     ) {
       return new ConnectionError(message, "unreachable", { cause: error })
     }

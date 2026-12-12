@@ -2,7 +2,11 @@ import type { Octokit } from "@octokit/rest"
 import type { RepositoryRef, Tag } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import { githubClient } from "./client"
-import { toGithubConnectionError, toGithubCreateError } from "./errors"
+import {
+  githubStatusOf,
+  toGithubConnectionError,
+  toGithubCreateError,
+} from "./errors"
 import { repositoryUrl, treeUrl } from "./links"
 
 // 想定規模(10〜20リポジトリ、ADR-0002)であれば、1リポジトリのタグが1ページ(最大100件)に
@@ -63,15 +67,6 @@ export async function hasGithubCommitsSince(
   return comparison.data.ahead_by > 0
 }
 
-function isNotFound(error: unknown): boolean {
-  return (
-    error instanceof Error &&
-    "status" in error &&
-    typeof error.status === "number" &&
-    error.status === 404
-  )
-}
-
 // runBulk() の1件の失敗として reasonOf() が Error.message をそのまま使うため、
 // 対象ブランチが無いことをこのメッセージで表す。
 function missingBranchError(ref: string): Error {
@@ -94,7 +89,7 @@ async function performCreateGithubTag(
       branch: ref,
     })
     .catch((error) => {
-      if (isNotFound(error)) throw missingBranchError(ref)
+      if (githubStatusOf(error) === 404) throw missingBranchError(ref)
       throw toGithubConnectionError(error)
     })
 

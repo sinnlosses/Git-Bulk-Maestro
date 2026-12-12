@@ -1,18 +1,11 @@
 import type { Branch, RepositoryRef } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import { githubClient } from "./client"
-import { toGithubConnectionError, toGithubCreateError } from "./errors"
-
-function statusOf(error: unknown): number | undefined {
-  if (
-    error instanceof Error &&
-    "status" in error &&
-    typeof error.status === "number"
-  ) {
-    return error.status
-  }
-  return undefined
-}
+import {
+  githubStatusOf,
+  toGithubConnectionError,
+  toGithubCreateError,
+} from "./errors"
 
 // get-branch の `_links.html` は `https://github.com/<owner>/<repo>/tree/<branch>` の形。
 // git/create-ref のレスポンスにはページの URL が無いので、元ブランチの URL からリポジトリの
@@ -48,7 +41,7 @@ export async function findGithubBranch(
       webUrl: response.data._links?.html,
     }
   } catch (error) {
-    if (statusOf(error) === 404) return undefined
+    if (githubStatusOf(error) === 404) return undefined
     throw toGithubConnectionError(error)
   }
 }
@@ -74,7 +67,7 @@ export async function createGithubBranch(
       branch: source,
     })
     .catch((error) => {
-      if (statusOf(error) === 404) {
+      if (githubStatusOf(error) === 404) {
         throw new Error(`元ブランチがありません: ${source}`)
       }
       throw toGithubConnectionError(error)

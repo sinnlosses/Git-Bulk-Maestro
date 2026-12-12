@@ -234,7 +234,10 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 - `schema.safeParse(value)` で受け、`parse` は使わない。失敗は例外にせず戻り値(`undefined` や
   理由つきの結果)に畳む。一括操作が例外を投げない方針([上](#一括操作の失敗は戻り値で持ち回る))と同じ
 - 型は `z.infer<typeof schema>` で導き、スキーマと同じ形の `type` を手書きしない
-- スキーマは値が入ってくる境界のモジュールに置く。`core` で使うときも Node 専用 API を持ち込まない
+- スキーマは値が入ってくる境界のモジュールに置く。`core` で使うときも Node 専用 API を持ち込まない。
+  SDK が例外のクラスを公開していて `instanceof` で型が付くもの(`@gitbeaker/rest` の
+  `GitbeakerRequestError`)は zod に通さない。型の付かない Octokit の例外は
+  `packages/core/src/github/errors.ts` のスキーマに通し、ほかのモジュールはそこの関数で読む
 
 ## remeda は読みやすくなるときだけ使う
 
