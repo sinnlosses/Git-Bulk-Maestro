@@ -1,5 +1,7 @@
 import { expect, test } from "../src/fixtures"
 import {
+  failTagRequests,
+  holdTagRequests,
   isRepositoryListRequest,
   isTagListRequest,
   repositoryRow,
@@ -101,17 +103,7 @@ test("最新タグと直近の CI が、リンクつきで列に出る", async (
 test("最新タグの取得中は、その行の最新タグの列だけが取得中になる", async ({
   page,
 }) => {
-  let release: () => void = () => {}
-  const gate = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  await page.route(
-    (url) => isTagListRequest(url, "billing-api"),
-    async (route) => {
-      await gate
-      await route.continue()
-    },
-  )
+  const release = await holdTagRequests(page, ["billing-api"])
 
   await page.goto("/")
 
@@ -160,21 +152,7 @@ test("再同期すると、一覧と最新タグ・直近の CI を取り直す"
 test("最新タグの取得に失敗した行は、その列だけが理由を出す", async ({
   page,
 }) => {
-  await page.route(
-    (url) => isTagListRequest(url, "billing-api"),
-    async (route) => {
-      if (route.request().method() === "OPTIONS") {
-        await route.continue()
-        return
-      }
-      await route.fulfill({
-        status: 500,
-        headers: { "access-control-allow-origin": "*" },
-        contentType: "application/json",
-        body: JSON.stringify({ message: "boom", error: "boom" }),
-      })
-    },
-  )
+  await failTagRequests(page, "billing-api")
 
   await page.goto("/")
 

@@ -65,6 +65,44 @@ export function isTagListRequest(url: URL, repository?: string): boolean {
   return new RegExp(`/${name}/(repository/)?tags$`).test(path)
 }
 
+/** `names` のリポジトリのタグ一覧の応答を保留する。返した関数を呼ぶと保留を解く。 */
+export async function holdTagRequests(
+  page: Page,
+  names: readonly string[],
+): Promise<() => void> {
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(
+    (url) => names.some((name) => isTagListRequest(url, name)),
+    async (route) => {
+      await gate
+      await route.continue().catch(() => undefined)
+    },
+  )
+  return release
+}
+
+/** `name` のリポジトリのタグ一覧を 500 で失敗させる(CORS の事前確認は通す)。 */
+export async function failTagRequests(page: Page, name: string): Promise<void> {
+  await page.route(
+    (url) => isTagListRequest(url, name),
+    async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        await route.continue()
+        return
+      }
+      await route.fulfill({
+        status: 500,
+        headers: { "access-control-allow-origin": "*" },
+        contentType: "application/json",
+        body: JSON.stringify({ message: "Server Error" }),
+      })
+    },
+  )
+}
+
 /** `targets` は、選択を変えたときの対象の件数。既定は全リポジトリを選択したときの 8。 */
 export async function previewTags(page: Page, targets = 8): Promise<void> {
   await page.getByLabel("対象ブランチ").fill("main")

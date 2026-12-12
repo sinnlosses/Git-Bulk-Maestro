@@ -1,6 +1,7 @@
 import type { PlatformKind } from "@git-bulk-maestro/core"
 import {
-  CONTROL_PREFIX,
+  type ControlClient,
+  controlClient,
   FAKE_PLATFORM_TOKEN,
 } from "@git-bulk-maestro/fake-platform"
 import { test as base, expect } from "@playwright/test"
@@ -18,6 +19,7 @@ const CONNECTION_STORAGE_KEY = "gbm:connection"
 const NAMESPACE_STORAGE_KEY = "gbm:namespace"
 
 type Fixtures = {
+  controlClient: ControlClient
   resetFakePlatform: undefined
 }
 
@@ -54,12 +56,15 @@ export const test = base.extend<TargetOptions & Fixtures>({
     })
   },
 
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright は第1引数の分割代入を要求する
+  controlClient: async ({}, use) => {
+    await use(controlClient(FAKE_PLATFORM_ORIGIN))
+  },
+
   resetFakePlatform: [
-    async ({ request }, use) => {
-      const response = await request.post(
-        `${FAKE_PLATFORM_ORIGIN}${CONTROL_PREFIX}/reset`,
-      )
-      expect(response.status()).toBe(204)
+    async ({ controlClient }, use) => {
+      const response = await controlClient.reset()
+      expect(response.status).toBe(204)
       await use(undefined)
     },
     { auto: true },

@@ -1,6 +1,5 @@
-import { CONTROL_PREFIX } from "@git-bulk-maestro/fake-platform"
+import type { ControlClient } from "@git-bulk-maestro/fake-platform"
 import { expect, test } from "../src/fixtures"
-import { FAKE_PLATFORM_ORIGIN } from "../src/origins"
 import {
   executeAndWait,
   expectExcluded,
@@ -15,14 +14,8 @@ test.use({ connected: true })
 const OPERATION = "CI 実行"
 const RELEASE_BRANCH = "release/2026-08"
 
-async function startedInputs(
-  request: Parameters<Parameters<typeof test>[2]>[0]["request"],
-  name: string,
-) {
-  const response = await request.get(
-    `${FAKE_PLATFORM_ORIGIN}${CONTROL_PREFIX}/ci-runs?namespace=acme-platform&repository=${name}`,
-  )
-  const runs = (await response.json()) as { inputs: Record<string, string> }[]
+async function startedInputs(control: ControlClient, name: string) {
+  const runs = await control.ciRuns("acme-platform", name)
   return runs.at(-1)?.inputs
 }
 
@@ -138,7 +131,7 @@ test("キーが空で値がある入力の行は、プレビューを作れな�
 test("実行すると開始した CiRun へのリンクを表示し、CiInput が渡り、直後のプレビューで直近として読める", async ({
   page,
   target,
-  request,
+  controlClient,
 }) => {
   const { ciWorkflow, ciTargets, ciStartLinkPath } = TARGETS[target]
   const adapter = adapterFor(target)
@@ -174,7 +167,9 @@ test("実行すると開始した CiRun へのリンクを表示し、CiInput �
   expect(
     await adapter.findLatestCiRun(ref("search-indexer"), "main"),
   ).toMatchObject({ status: "waiting" })
-  expect(await startedInputs(request, "search-indexer")).toEqual({ ENV: "stg" })
+  expect(await startedInputs(controlClient, "search-indexer")).toEqual({
+    ENV: "stg",
+  })
 
   await page.getByRole("button", { name: "プレビューを作成" }).click()
   await expect(repositoryRow(page, "search-indexer")).toContainText("待機中")

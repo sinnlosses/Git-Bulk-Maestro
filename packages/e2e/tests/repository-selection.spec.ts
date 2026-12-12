@@ -1,4 +1,3 @@
-import { CONTROL_PREFIX } from "@git-bulk-maestro/fake-platform"
 import { expect, test } from "../src/fixtures"
 import { FAKE_PLATFORM_ORIGIN } from "../src/origins"
 import {
@@ -81,25 +80,17 @@ test("Namespace を切り替えて戻すと、前回の選択が復元される"
 
 test("増えたリポジトリは「新規」と表示されて選択されず、パネルを閉じると既知になる", async ({
   page,
-  request,
+  controlClient,
 }) => {
   await page.goto("/")
   await expect(selectionPill(page)).toHaveAccessibleName(/12 \/ 12 リポジトリ/)
 
-  const created = await request.post(
-    `${FAKE_PLATFORM_ORIGIN}${CONTROL_PREFIX}/repositories`,
-    {
-      data: {
-        namespace: "acme-platform",
-        repository: {
-          name: "release-tools",
-          defaultBranch: "main",
-          history: ["init"],
-        },
-      },
-    },
-  )
-  expect(created.status()).toBe(201)
+  const created = await controlClient.addRepository("acme-platform", {
+    name: "release-tools",
+    defaultBranch: "main",
+    history: ["init"],
+  })
+  expect(created.status).toBe(201)
 
   await page.reload()
   await expect(selectionPill(page)).toHaveAccessibleName(

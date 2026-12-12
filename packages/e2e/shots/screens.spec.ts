@@ -1,16 +1,16 @@
 import { fileURLToPath } from "node:url"
 import type { PlatformKind } from "@git-bulk-maestro/core"
-import { CONTROL_PREFIX } from "@git-bulk-maestro/fake-platform"
-import type { Page } from "@playwright/test"
+import type { ControlClient } from "@git-bulk-maestro/fake-platform"
+import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "../src/fixtures"
-import { FAKE_PLATFORM_ORIGIN } from "../src/origins"
 import {
   buildDiffReport,
   closeSelectionPanel,
   confirmationDialog,
   deselectRepository,
   executeAndWait,
-  isTagListRequest,
+  failTagRequests,
+  holdTagRequests,
   openSelectionPanel,
   previewBranches,
   previewChangeRequests,
@@ -31,43 +31,10 @@ type Screen = {
   target?: PlatformKind
   /** `page.goto` の前に呼ぶ(要求の保留・差し替えを張る)。返した関数は、撮影のあとに呼ぶ。 */
   before?: (page: Page) => Promise<(() => void) | undefined>
-  prepare: (page: Page) => Promise<void>
+  prepare: (page: Page, control: ControlClient) => Promise<void>
 }
 
 const HELD_REPOSITORIES = ["billing-api", "auth-service", "web-console"]
-
-async function holdTagRequests(page: Page): Promise<() => void> {
-  let release: () => void = () => {}
-  const gate = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  await page.route(
-    (url) => HELD_REPOSITORIES.some((name) => isTagListRequest(url, name)),
-    async (route) => {
-      await gate
-      await route.continue().catch(() => undefined)
-    },
-  )
-  return release
-}
-
-async function failTagRequests(page: Page, repository: string): Promise<void> {
-  await page.route(
-    (url) => isTagListRequest(url, repository),
-    async (route) => {
-      if (route.request().method() === "OPTIONS") {
-        await route.continue()
-        return
-      }
-      await route.fulfill({
-        status: 500,
-        headers: { "access-control-allow-origin": "*" },
-        contentType: "application/json",
-        body: JSON.stringify({ message: "Server Error" }),
-      })
-    },
-  )
-}
 
 // 撮影は `/history` を開いたあとに準備を呼ぶので、実行は操作の画面で行い、
 // 実行のあとに `/history` を開き直す。
@@ -97,6 +64,44 @@ async function executeCiScreen(page: Page, target: PlatformKind) {
   )
 }
 
+// プレビューを作ったあとに選択を変え、「選択が変わりました」を出す。
+function staleScreen(
+  name: string,
+  path: string,
+  preview: (page: Page) => Promise<void>,
+): Screen {
+  return {
+    name,
+    path,
+    prepare: async (page) => {
+      await deselectRepository(page, "search-indexer")
+      await preview(page)
+      const panel = await openSelectionPanel(page)
+      await panel.getByRole("checkbox", { name: /^search-indexer / }).check()
+      await closeSelectionPanel(page)
+      await expect(page.getByText("選択が変わりました")).toBeVisible()
+    },
+  }
+}
+
+// デフォルトブランチのプレビューから確認のダイアログを開き、`finish` で続きを行う。
+function defaultBranchConfirmScreen(
+  name: string,
+  finish: (page: Page, dialog: Locator) => Promise<void>,
+): Screen {
+  return {
+    name,
+    path: "/default-branch",
+    prepare: async (page) => {
+      await previewDefaultBranch(page)
+      await page
+        .getByRole("button", { name: "1 件のデフォルトブランチを変更" })
+        .click()
+      await finish(page, confirmationDialog(page))
+    },
+  }
+}
+
 const SCREENS: readonly Screen[] = [
   {
     name: "dashboard",
@@ -107,7 +112,7 @@ const SCREENS: readonly Screen[] = [
   {
     name: "dashboard-extras-loading",
     path: "/",
-    before: holdTagRequests,
+    before: (page) => holdTagRequests(page, HELD_REPOSITORIES),
     prepare: async (page) => {
       await expect(
         page.getByText("12 リポジトリ", { exact: true }),
@@ -148,23 +153,15 @@ const SCREENS: readonly Screen[] = [
   {
     name: "dashboard-selection",
     path: "/",
-    prepare: async (page) => {
+    prepare: async (page, control) => {
       await deselectRepository(page, "search-indexer")
       await deselectRepository(page, "admin-portal")
-      const created = await page.request.post(
-        `${FAKE_PLATFORM_ORIGIN}${CONTROL_PREFIX}/repositories`,
-        {
-          data: {
-            namespace: "acme-platform",
-            repository: {
-              name: "release-tools",
-              defaultBranch: "main",
-              history: ["init"],
-            },
-          },
-        },
-      )
-      expect(created.status()).toBe(201)
+      const created = await control.addRepository("acme-platform", {
+        name: "release-tools",
+        defaultBranch: "main",
+        history: ["init"],
+      })
+      expect(created.status).toBe(201)
       await page.reload()
       await expect(
         page.getByText("13 リポジトリ", { exact: true }),
@@ -188,32 +185,10 @@ const SCREENS: readonly Screen[] = [
       await panel.getByRole("textbox").fill("acme")
     },
   },
-  {
-    name: "tag-stale",
-    path: "/tag",
-    prepare: async (page) => {
-      await deselectRepository(page, "search-indexer")
-      await previewTags(page, 7)
-      const panel = await openSelectionPanel(page)
-      await panel.getByRole("checkbox", { name: /^search-indexer / }).check()
-      await closeSelectionPanel(page)
-      await expect(page.getByText("選択が変わりました")).toBeVisible()
-    },
-  },
-  {
-    name: "branch-stale",
-    path: "/branch",
-    prepare: async (page) => {
-      await deselectRepository(page, "search-indexer")
-      await previewBranches(page, 9)
-      const panel = await openSelectionPanel(page)
-      await panel.getByRole("checkbox", { name: /^search-indexer / }).check()
-      await closeSelectionPanel(page)
-      await expect(page.getByText("選択が変わりました")).toBeVisible()
-    },
-  },
-  { name: "tag", path: "/tag", prepare: previewTags },
-  { name: "branch", path: "/branch", prepare: previewBranches },
+  staleScreen("tag-stale", "/tag", (page) => previewTags(page, 7)),
+  staleScreen("branch-stale", "/branch", (page) => previewBranches(page, 9)),
+  { name: "tag", path: "/tag", prepare: (page) => previewTags(page) },
+  { name: "branch", path: "/branch", prepare: (page) => previewBranches(page) },
   {
     name: "change-request",
     path: "/change-request",
@@ -236,48 +211,28 @@ const SCREENS: readonly Screen[] = [
     path: "/default-branch",
     prepare: (page) => previewDefaultBranch(page),
   },
-  {
-    name: "default-branch-confirm-empty",
-    path: "/default-branch",
-    prepare: async (page) => {
-      await previewDefaultBranch(page)
-      await page
-        .getByRole("button", { name: "1 件のデフォルトブランチを変更" })
-        .click()
-      await expect(confirmationDialog(page)).toBeVisible()
-    },
-  },
-  {
-    name: "default-branch-confirm-matched",
-    path: "/default-branch",
-    prepare: async (page) => {
-      await previewDefaultBranch(page)
-      await page
-        .getByRole("button", { name: "1 件のデフォルトブランチを変更" })
-        .click()
-      const dialog = confirmationDialog(page)
+  defaultBranchConfirmScreen("default-branch-confirm-empty", (_page, dialog) =>
+    expect(dialog).toBeVisible(),
+  ),
+  defaultBranchConfirmScreen(
+    "default-branch-confirm-matched",
+    async (_page, dialog) => {
       await dialog.getByRole("textbox").fill("change-default")
       await expect(
         dialog.getByRole("button", { name: "1 件に実行" }),
       ).toBeEnabled()
     },
-  },
-  {
-    name: "default-branch-executed",
-    path: "/default-branch",
-    prepare: async (page) => {
-      await previewDefaultBranch(page)
-      await page
-        .getByRole("button", { name: "1 件のデフォルトブランチを変更" })
-        .click()
-      const dialog = confirmationDialog(page)
+  ),
+  defaultBranchConfirmScreen(
+    "default-branch-executed",
+    async (page, dialog) => {
       await dialog.getByRole("textbox").fill("change-default")
       await dialog.getByRole("button", { name: "1 件に実行" }).click()
       await expect(progressRegion(page)).toContainText(
         "デフォルトブランチ変更が完了",
       )
     },
-  },
+  ),
   {
     name: "ci-preview",
     path: "/ci",
@@ -327,25 +282,17 @@ const SCREENS: readonly Screen[] = [
     // ブランチが上限(1,000件)を1件超えるリポジトリを足し、結果が一部であることを出す。
     name: "search-truncated",
     path: "/search",
-    prepare: async (page) => {
+    prepare: async (page, control) => {
       const extra = Object.fromEntries(
         Array.from({ length: 999 }, (_, index) => [`z/${index}`, 1]),
       )
-      const created = await page.request.post(
-        `${FAKE_PLATFORM_ORIGIN}${CONTROL_PREFIX}/repositories`,
-        {
-          data: {
-            namespace: "acme-platform",
-            repository: {
-              name: "monorepo",
-              defaultBranch: "main",
-              history: ["init"],
-              branches: { "release/2026-09": 1, ...extra },
-            },
-          },
-        },
-      )
-      expect(created.status()).toBe(201)
+      const created = await control.addRepository("acme-platform", {
+        name: "monorepo",
+        defaultBranch: "main",
+        history: ["init"],
+        branches: { "release/2026-09": 1, ...extra },
+      })
+      expect(created.status).toBe(201)
       await page.reload()
       await searchRefs(page, "release")
       await expect(
@@ -404,10 +351,10 @@ for (const colorScheme of SCHEMES) {
         test.describe(screen.name, () => {
           test.use({ target: screen.target ?? "github" })
 
-          test("撮影", async ({ page }) => {
+          test("撮影", async ({ page, controlClient }) => {
             const release = await screen.before?.(page)
             await page.goto(screen.path)
-            await screen.prepare(page)
+            await screen.prepare(page, controlClient)
             await page.evaluate(() => document.fonts.ready)
             const scrollHeight = await page.evaluate(
               () => document.documentElement.scrollHeight,
