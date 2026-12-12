@@ -42,13 +42,6 @@ export interface Tag {
   webUrl: string | undefined
 }
 
-/** 複数リポジトリへのタグ作成の1件分の依頼。 */
-export interface CreateTagRequest {
-  repository: RepositoryRef
-  /** このリポジトリに付ける、解決済みのタグ名。 */
-  name: string
-}
-
 export interface ChangeRequest {
   /** リポジトリの中での番号(GitHub の number、GitLab の iid)。 */
   number: number

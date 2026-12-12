@@ -1,12 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { RepositoryRef, Tag } from "../domain/types"
 import type { Connection } from "../platform/adapter"
-import {
-  createGithubTag,
-  createGithubTags,
-  hasGithubCommitsSince,
-  listGithubTags,
-} from "./tags"
+import { createGithubTag, hasGithubCommitsSince, listGithubTags } from "./tags"
 
 const { listTags, get, compareCommits, getBranch, createRef } = vi.hoisted(
   () => ({
@@ -186,37 +181,5 @@ describe("createGithubTag", () => {
     await expect(
       createGithubTag(connection(), repository(), "v1.1.0", "main"),
     ).rejects.toMatchObject({ name: "ConnectionError", kind: "unauthorized" })
-  })
-})
-
-describe("createGithubTags", () => {
-  it("1つのリポジトリの失敗が他の行を落とさない", async () => {
-    getBranch
-      .mockRejectedValueOnce(
-        Object.assign(new Error("Not Found"), { status: 404 }),
-      )
-      .mockResolvedValueOnce({ data: { commit: { sha: "sha-new" } } })
-    createRef.mockResolvedValueOnce({
-      data: { object: { sha: "sha-new" } },
-    })
-
-    const report = await createGithubTags(connection(), "main", [
-      { repository: { namespace: "acme", name: "no-branch" }, name: "v1.0.1" },
-      { repository: { namespace: "acme", name: "widgets" }, name: "v1.0.1" },
-    ])
-
-    expect(report.succeeded).toBe(1)
-    expect(report.failed).toBe(1)
-    expect(report.outcomes[0]).toMatchObject({
-      status: "rejected",
-      repository: { name: "no-branch" },
-    })
-    expect(report.outcomes[1]).toMatchObject({
-      status: "fulfilled",
-      repository: { name: "widgets" },
-      value: { name: "v1.0.1", commitSha: "sha-new" },
-    })
-    // 対象ブランチが無い行では createRef を呼んでいない(実行しない)ことを確認する。
-    expect(createRef).toHaveBeenCalledTimes(1)
   })
 })

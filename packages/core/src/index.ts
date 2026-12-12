@@ -133,7 +133,6 @@ export type {
   CiRunStatus,
   CommitSummary,
   Comparison,
-  CreateTagRequest,
   DefaultBranchChange,
   Namespace,
   RefList,
@@ -163,54 +162,6 @@ export {
   WRITE_OPERATION_LABELS,
   writeOperationLabel,
 } from "./domain/writeOperation"
-export { createGithubBranch, findGithubBranch } from "./github/branches"
-export {
-  createGithubChangeRequest,
-  findOpenGithubChangeRequest,
-  hasGithubCommitsAhead,
-} from "./github/changeRequests"
-export {
-  findGithubWorkflow,
-  findLatestGithubCiRun,
-  startGithubCiRun,
-  toGithubCiRunStatus,
-} from "./github/ciRuns"
-export { compareGithubRefs } from "./github/compare"
-export { verifyGithubConnection } from "./github/connection"
-export { listGithubNamespaces } from "./github/namespaces"
-export { listAllGithubTags, listGithubBranches } from "./github/refs"
-export { listGithubRepositories } from "./github/repositories"
-export { setGithubDefaultBranch } from "./github/repositorySettings"
-export {
-  createGithubTag,
-  createGithubTags,
-  hasGithubCommitsSince,
-  listGithubTags,
-} from "./github/tags"
-export { createGitlabBranch, findGitlabBranch } from "./gitlab/branches"
-export {
-  createGitlabChangeRequest,
-  findOpenGitlabChangeRequest,
-  hasGitlabCommitsAhead,
-} from "./gitlab/changeRequests"
-export {
-  findGitlabWorkflow,
-  findLatestGitlabCiRun,
-  startGitlabCiRun,
-  toGitlabCiRunStatus,
-} from "./gitlab/ciRuns"
-export { compareGitlabRefs } from "./gitlab/compare"
-export { verifyGitlabConnection } from "./gitlab/connection"
-export { listGitlabNamespaces } from "./gitlab/namespaces"
-export { listAllGitlabTags, listGitlabBranches } from "./gitlab/refs"
-export { listGitlabRepositories } from "./gitlab/repositories"
-export { setGitlabDefaultBranch } from "./gitlab/repositorySettings"
-export {
-  createGitlabTag,
-  createGitlabTags,
-  hasGitlabCommitsSince,
-  listGitlabTags,
-} from "./gitlab/tags"
 export type {
   Connection,
   ConnectionIdentity,

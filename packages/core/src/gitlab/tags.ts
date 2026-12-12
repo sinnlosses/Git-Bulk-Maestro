@@ -1,9 +1,7 @@
 import { GitbeakerRequestError, type Gitlab } from "@gitbeaker/rest"
-import type { CreateTagRequest, RepositoryRef, Tag } from "../domain/types"
+import type { RepositoryRef, Tag } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
-import type { BulkReport } from "../utils/bulk"
-import { runBulk } from "../utils/bulk"
 import { gitlabClient } from "./client"
 import { toGitlabConnectionError, toGitlabCreateError } from "./errors"
 import { treeUrl, webUrlOf } from "./links"
@@ -118,33 +116,4 @@ export async function createGitlabTag(
   const client = gitlabClient(connection)
 
   return performCreateGitlabTag(client, repository, name, ref)
-}
-
-/**
- * 複数リポジトリに軽量タグを作成する。1件の失敗(対象ブランチが無い場合を含む)で
- * 全体を止めず、`BulkReport.outcomes` の `rejected` として残す。
- */
-export async function createGitlabTags(
-  connection: Connection,
-  ref: string,
-  requests: readonly CreateTagRequest[],
-): Promise<BulkReport<Tag>> {
-  const client = gitlabClient(connection)
-
-  // runBulk() の operation は RepositoryRef しか受け取らないため、依頼ごとのタグ名を
-  // ここで名前引きできるようにしておく。
-  const names = new Map(
-    requests.map((request) => [request.repository.name, request.name]),
-  )
-  const repositories: RepositoryRef[] = requests.map(
-    (request) => request.repository,
-  )
-
-  return runBulk(repositories, async (repository) => {
-    const name = names.get(repository.name)
-    if (name === undefined) {
-      throw new Error(`作成するタグ名が指定されていません: ${repository.name}`)
-    }
-    return performCreateGitlabTag(client, repository, name, ref)
-  })
 }
