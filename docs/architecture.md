@@ -369,8 +369,8 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
    だけで、プレビューを作った後に選択が変わったかの判定(`selection.change`)も `useBulkRead()` が
    持つ。`useBulkRead()` は選択の変更で結果を捨てず `change` を返すだけなので、結果を持ち越さない
    画面(差分レポートなど)は、`change` の有無を依存に持つ `useEffect` で `discard()` を呼ぶ。入力の
-   変更も、入力欄の setter から `discard()` を呼んで捨てる。リポジトリの一覧は `RepositorySelectionProvider` が接続と Namespace の変更で1回取得して
-   全画面で共有するので、ページのフックで取得しない。状態の表示は、「状態 → 色の種類」の表を持つ
+   変更も、入力欄の setter から `discard()` を呼んで捨てる。リポジトリの一覧は `useRepositorySelection()` の `useQuery` が接続と Namespace の path を
+   key に取得して全画面で共有するので、ページのフックで取得しない。状態の表示は、「状態 → 色の種類」の表を持つ
    部品を `components/layouts/` に置いて `StatusPill` で描く(色と形を部品に写さない)。
    プラットフォーム上のページへのリンクは `ExternalLink` で描く(`target="_blank"` を手書きしない)
    - 漏れたとき: 検出なし(書き方の規則。レビューで見る)

@@ -1,8 +1,3 @@
-export type { RepositoryListState } from "./RepositorySelectionProvider"
-export {
-  RepositorySelectionProvider,
-  useRepositorySelection,
-} from "./RepositorySelectionProvider"
 export type { RepositorySelection, SelectionDiff } from "./selection"
 export {
   describeSelectionChange,
@@ -12,3 +7,5 @@ export {
 } from "./selection"
 export type { StoredSelectionSummary } from "./selectionStorage"
 export { readSelectionSummary } from "./selectionStorage"
+export type { RepositoryListState } from "./useRepositorySelection"
+export { useRepositorySelection } from "./useRepositorySelection"

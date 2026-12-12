@@ -23,7 +23,8 @@ const NO_ROWS: ReadonlyMap<string, RowExtras> = new Map()
  * 一覧の各行の最新タグと直近の CI を、一覧の表示のあとにリポジトリごとの追加のリクエストで
  * 取得する。届いた行から反映し、一覧の取得に失敗した行は対象にしない。
  *
- * キーは `repositoryPath()`。接続・Namespace・一覧が変わったら、出ている結果を捨てて取り直す。
+ * キーは `repositoryPath()`。接続・Namespace が変わったか、一覧を取り直したら、出ている結果を
+ * 捨てて取り直す。
  */
 export function useRepositoryExtras(
   list: RepositoryListState,
@@ -33,6 +34,7 @@ export function useRepositoryExtras(
   const [rows, setRows] = useState<ReadonlyMap<string, RowExtras>>(NO_ROWS)
 
   const report = list.status === "ready" ? list.report : undefined
+  const dataUpdatedAt = list.status === "ready" ? list.dataUpdatedAt : undefined
 
   useEffect(() => {
     const apply = (next: ExtrasMachine) => {
@@ -40,7 +42,13 @@ export function useRepositoryExtras(
       setRows(next.rows)
     }
     apply(discardExtras(machineRef.current))
-    if (connection === undefined || report === undefined) return
+    if (
+      connection === undefined ||
+      report === undefined ||
+      dataUpdatedAt === undefined
+    ) {
+      return
+    }
 
     const summaries = report.outcomes.flatMap((outcome) =>
       outcome.status === "fulfilled" ? [outcome.value] : [],
@@ -69,7 +77,7 @@ export function useRepositoryExtras(
         ),
       )
     })
-  }, [connection, report])
+  }, [connection, report, dataUpdatedAt])
 
   return rows
 }

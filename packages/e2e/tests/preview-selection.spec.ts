@@ -4,6 +4,7 @@ import {
   closeSelectionPanel,
   openSelectionPanel,
   repositoryRow,
+  selectionPanel,
 } from "../src/steps"
 
 test.use({ connected: true })
@@ -66,6 +67,9 @@ test("プレビューは選択したリポジトリだけを事前チェック�
 
   await preview.getByRole("button", { name: "選択外 2 件" }).click()
   await expect(repositoryRow(page, "billing-api")).toContainText("選択外")
+
+  await preview.getByRole("button", { name: "対象の選択を変更" }).click()
+  await expect(selectionPanel(page)).toBeVisible()
 })
 
 test("プレビューの作成後に選択を変えると、内容を示す帯が出て、作り直すまで実行できない", async ({

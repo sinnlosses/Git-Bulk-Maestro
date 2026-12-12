@@ -1,5 +1,9 @@
 import { expect, test } from "../src/fixtures"
-import { isTagListRequest, repositoryRow } from "../src/steps"
+import {
+  isRepositoryListRequest,
+  isTagListRequest,
+  repositoryRow,
+} from "../src/steps"
 import { TARGETS } from "../src/targets"
 
 test.use({ connected: true })
@@ -125,6 +129,32 @@ test("最新タグの取得中は、その行の最新タグの列だけが取�
   release()
   await expect(billing.getByRole("cell").nth(TAG_CELL)).toHaveText("v1.1.0")
   await expect(billing.getByRole("cell").nth(CI_CELL)).toContainText("成功")
+})
+
+test("再同期すると、一覧と最新タグ・直近の CI を取り直す", async ({ page }) => {
+  let listRequests = 0
+  let tagRequests = 0
+  page.on("request", (request) => {
+    const url = new URL(request.url())
+    if (isRepositoryListRequest(url)) {
+      listRequests += 1
+    }
+    if (request.method() === "GET" && isTagListRequest(url, "billing-api")) {
+      tagRequests += 1
+    }
+  })
+
+  await page.goto("/")
+  const billing = repositoryRow(page, "billing-api")
+  await expect(billing.getByRole("cell").nth(TAG_CELL)).toHaveText("v1.1.0")
+  const listBefore = listRequests
+  const tagBefore = tagRequests
+
+  await page.getByRole("button", { name: "再同期" }).click()
+
+  await expect.poll(() => listRequests).toBeGreaterThan(listBefore)
+  await expect.poll(() => tagRequests).toBeGreaterThan(tagBefore)
+  await expect(billing.getByRole("cell").nth(TAG_CELL)).toHaveText("v1.1.0")
 })
 
 test("最新タグの取得に失敗した行は、その列だけが理由を出す", async ({

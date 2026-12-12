@@ -29,6 +29,16 @@ export function repositoryRow(page: Page, name: string): Locator {
   return page.getByRole("row").filter({ hasText: name })
 }
 
+/** GitHub は `/orgs/acme-platform/repos`、GitLab は `/groups/acme-platform/projects`。 */
+export function isRepositoryListRequest(url: URL): boolean {
+  return (
+    url.origin === FAKE_PLATFORM_ORIGIN &&
+    /\/orgs\/acme-platform\/repos$|\/groups\/acme-platform\/projects$/.test(
+      url.pathname,
+    )
+  )
+}
+
 /**
  * 偽プラットフォームへの、タグ一覧の要求か(`page.route` の判定に使う)。`repository` を渡すと
  * そのリポジトリの要求だけ、省略すると全リポジトリの要求。

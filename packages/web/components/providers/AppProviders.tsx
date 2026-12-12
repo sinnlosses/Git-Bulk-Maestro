@@ -8,14 +8,14 @@ import {
   useDropUnlistedNamespace,
   useNamespaceSelection,
 } from "../../features/namespace"
-import { RepositorySelectionProvider } from "../../features/repositorySelection"
 import { useTheme } from "../../features/theme"
 import { useLastInputStore } from "../../features/writeOperation"
 import { queryClient } from "../../lib/queryClient"
 
 /**
- * 接続設定・テーマ・Namespace の選択・書き込み操作の実行状態と最後に使った入力は Provider の外の store に置く。静的書き出しの
+ * 接続設定・テーマ・Namespace の選択・書き込み操作の実行状態と最後に使った入力・リポジトリの選択は Provider の外の store に置く。静的書き出しの
  * 初回描画には `localStorage` が無いため、`useHydrateStores` がマウント後に保存値へ合わせる。
+ * リポジトリの選択の保存値だけは、一覧が届いたときに読む。
  */
 function useHydrateStores() {
   useEffect(() => {
@@ -45,7 +45,7 @@ function useWarnBeforeUnloadWhileRunning() {
 /**
  * アプリ全体に掛けるプロバイダの置き場。
  *
- * 横断的な関心事を足すときはここに積む。`QueryClientProvider` は、全プロバイダと画面が
+ * 横断的な関心事を足すときはここに積む。`QueryClientProvider` は、全画面が
  * `useQuery`・`useMutation` を使えるよう一番外側に置く。
  */
 export function AppProviders({ children }: { children: ReactNode }) {
@@ -54,8 +54,6 @@ export function AppProviders({ children }: { children: ReactNode }) {
   useDropUnlistedNamespace()
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <RepositorySelectionProvider>{children}</RepositorySelectionProvider>
-    </QueryClientProvider>
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   )
 }
