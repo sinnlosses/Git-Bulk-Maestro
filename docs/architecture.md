@@ -57,8 +57,8 @@ components/layouts/AppHeader/
 - 画面単位のコンポーネントは `components/pages/<Name>/` に置き、`app/*/page.tsx` は
   それを1行で描くだけにする(ルーティングと画面実装を分ける)
 - 見た目は Tailwind のクラスで書き、部品は `components/ui/` の shadcn/ui を使う。
-  `components/ui/` は shadcn/ui の配布物をそのまま置く場所で、上の「1ディレクトリ1コンポーネント」の
-  例外とする(足すときは `components.json` の設定で shadcn の CLI から生成する)
+  `components/ui/` には使う部品だけを置く。shadcn の CLI(`components.json` の設定)で足したら、
+  使わない export を削る。上の「1ディレクトリ1コンポーネント」の例外とする
 - 複数の画面が同じ形で使う見た目の部品(見出し・前提条件の案内・前回の実行)は
   `components/layouts/` に置く。リポジトリごとの結果の表は `PreviousRunResultTable` が持ち、
   「前回の実行」と実行履歴の画面が共有する
