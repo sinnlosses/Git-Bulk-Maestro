@@ -7,10 +7,19 @@ import {
   openSelectionPanel,
   selectionPill,
 } from "../src/steps"
+import { TARGETS } from "../src/targets"
 
 test.use({ connected: true })
 
 const BILLING_API_ROW = "acme-platform/billing-api を選択"
+
+/** GitHub は `/user/orgs`、GitLab は `/namespaces`。 */
+function isNamespaceListRequest(url: URL): boolean {
+  return (
+    url.origin === FAKE_PLATFORM_ORIGIN &&
+    /\/(user\/orgs|namespaces)$/.test(url.pathname)
+  )
+}
 
 test("パネルで外した選択が、ダッシュボードの行と再読み込みの後に反映される", async ({
   page,
@@ -132,4 +141,61 @@ test("一覧の取得は画面をまたいで共有され、画面の移動で�
   await page.getByRole("link", { name: "ダッシュボード", exact: true }).click()
   await expect(page.getByText("12 リポジトリ", { exact: true })).toBeVisible()
   expect(listRequests.length).toBe(afterLoad)
+})
+
+test("保存した Namespace が一覧に無いと、選択を外し保存値も消す", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "gbm:namespace",
+      JSON.stringify({ path: "acme-retired" }),
+    )
+  })
+
+  await page.goto("/")
+
+  await expect(selectionPill(page)).toHaveAccessibleName("対象の選択: 未選択")
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("gbm:namespace")))
+    .toBeNull()
+})
+
+test("Namespace の一覧の取得に失敗すると再試行でき、再試行のあいだは取得中を出す", async ({
+  page,
+  target,
+}) => {
+  const label = TARGETS[target].namespaceLabel
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let attempts = 0
+  await page.route(isNamespaceListRequest, async (route) => {
+    if (route.request().method() === "OPTIONS") {
+      await route.continue()
+      return
+    }
+    attempts += 1
+    if (attempts === 1) {
+      await route.fulfill({
+        status: 500,
+        headers: { "access-control-allow-origin": "*" },
+        contentType: "application/json",
+        body: JSON.stringify({ message: "boom", error: "boom" }),
+      })
+      return
+    }
+    await gate
+    await route.continue()
+  })
+
+  await page.goto("/")
+  await expect(page.getByText(`${label}の取得に失敗しました`)).toBeVisible()
+
+  await page.getByRole("button", { name: "再試行" }).click()
+  await expect(page.getByText(`${label}を取得中…`)).toBeVisible()
+
+  release()
+  await expect(selectionPill(page)).toHaveAccessibleName(/acme-platform/)
 })
