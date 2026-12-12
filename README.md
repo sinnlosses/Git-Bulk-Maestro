@@ -128,6 +128,7 @@ node packages/cli/dist/gbm.mjs --help
 
 `--namespace`・`--repos`・`--dry-run`・`--concurrency` は、サブコマンドの前に書く
 (例: `gbm --namespace acme-platform repo list`)か、後ろに書いても同じに働く。
+サブコマンドの `--help`(例: `gbm tag create --help`)にも、これらが「Global Options」として出る。
 
 ### 終了コード
 
@@ -174,8 +175,9 @@ pnpm --filter @git-bulk-maestro/web start     # out/ を静的配信
 - 配信先は社内ネットワークか認証つきの場所にする(ページ自体は秘密を含まないが、用途を
   外部に晒さないため)
 - 読み取りだけなら、リポジトリを読めるスコープで足りる。書き込み(タグ・ブランチ・変更リクエストの
-  作成、CI 実行、デフォルトブランチの変更)に要るスコープ: GitHub は `repo`(fine-grained PAT なら
-  Contents・Pull requests・Actions・Administration の Read and write)、GitLab は `api`。
+  作成、CI 実行、デフォルトブランチの変更)に要るスコープ: GitHub は `repo` と `read:org`
+  (classic トークン。fine-grained トークンなら Contents・Pull requests・Actions・Administration の
+  Read and write と Metadata の Read-only)、GitLab は `api`(読み取りだけなら `read_api`)。
   必要スコープの厳密な検証はしないので、足りないときは実行時の失敗理由に出る
 
 ## 開発

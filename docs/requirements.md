@@ -75,7 +75,9 @@ gbm connection test [--json]
 gbm namespace list [--json]
 ```
 
-一覧のパスは、ほかのコマンドの `--namespace` にそのまま渡せる値。
+一覧のパスは、ほかのコマンドの `--namespace` にそのまま渡せる値。表の「種別」は表示語
+(組織は GitHub が「Organization」・GitLab が「グループ」、ユーザーは「ユーザー」)で、`--json` の
+`kind` は内部の値(`organization`・`user`)のまま。
 
 ## 対象リポジトリの選択
 

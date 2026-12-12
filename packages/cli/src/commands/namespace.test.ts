@@ -26,29 +26,39 @@ function printed(): string {
 }
 
 describe("runNamespaceList", () => {
-  it("種別・パス・表示名の3列で出す", async () => {
-    const code = await runNamespaceList(adapterOf(NAMESPACES), { json: false })
+  it.each([
+    ["github", "Organization"],
+    ["gitlab", "グループ"],
+  ] as const)(
+    "%s の表は、種別を表示語で出す",
+    async (kind, organizationLabel) => {
+      const code = await runNamespaceList(adapterOf(NAMESPACES), kind, {
+        json: false,
+      })
 
-    expect(code).toBe(0)
-    expect(
-      printed()
-        .split("\n")
-        .map((line) => line.trimEnd().split(/ {2,}/)),
-    ).toEqual([
-      ["種別", "パス", "表示名"],
-      ["organization", "acme", "Acme Inc."],
-      ["user", "alice", "Alice"],
-    ])
-  })
+      expect(code).toBe(0)
+      expect(
+        printed()
+          .split("\n")
+          .map((line) => line.trimEnd().split(/ {2,}/)),
+      ).toEqual([
+        ["種別", "パス", "表示名"],
+        [organizationLabel, "acme", "Acme Inc."],
+        ["ユーザー", "alice", "Alice"],
+      ])
+    },
+  )
 
-  it("--json は { kind, path, label } の配列", async () => {
-    await runNamespaceList(adapterOf(NAMESPACES), { json: true })
+  it("--json の kind は内部の値のまま", async () => {
+    await runNamespaceList(adapterOf(NAMESPACES), "gitlab", { json: true })
 
     expect(JSON.parse(printed())).toEqual(NAMESPACES)
   })
 
   it("0 件なら案内の1行を出して 0", async () => {
-    const code = await runNamespaceList(adapterOf([]), { json: false })
+    const code = await runNamespaceList(adapterOf([]), "github", {
+      json: false,
+    })
 
     expect(code).toBe(0)
     expect(printed()).toBe("選べる Namespace がありません。")

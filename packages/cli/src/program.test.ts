@@ -29,6 +29,36 @@ async function run(
   }
 }
 
+/** `args` のあとに `--help` を付けて出る標準出力の文面。 */
+async function helpOf(args: string[]): Promise<string> {
+  let stdout = ""
+  const program = createProgram({
+    configure: (root) => {
+      root.exitOverride()
+      root.configureOutput({
+        writeOut: (text) => {
+          stdout += text
+        },
+        writeErr: () => {},
+      })
+    },
+  })
+  await program.parseAsync(["node", "gbm", ...args, "--help"]).catch(() => {})
+  return stdout
+}
+
+describe("サブコマンドの --help", () => {
+  it.each([[["tag", "create"]], [["namespace", "list"]]])(
+    "%j に共通のオプションが出る",
+    async (args) => {
+      const help = await helpOf(args)
+
+      expect(help).toContain("--namespace <name>")
+      expect(help).toContain("--dry-run")
+    },
+  )
+})
+
 describe("createProgram の入力の検証", () => {
   it.each([
     [["branch", "create", "--from", "", "--pattern", "x"], "--from"],

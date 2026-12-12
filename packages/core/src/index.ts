@@ -230,6 +230,7 @@ export {
   ciRunLabel,
   ciWorkflowRequirement,
   hostExample,
+  namespaceKindLabel,
   namespaceLabel,
   platformLabel,
   requiredScopes,

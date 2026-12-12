@@ -9,6 +9,10 @@ type Target = {
   platformRadio: RegExp
   host: string
   scopes: string
+  /** 接続設定の「必要なスコープの目安」に出る語。 */
+  scopeGuideTerms: readonly string[]
+  /** 目安に出てはいけない語。 */
+  scopeGuideAbsent: readonly string[]
   namespaceLabel: string
   changeRequestColumn: string
   changeRequestOperation: string
@@ -37,6 +41,16 @@ export const TARGETS: Record<PlatformKind, Target> = {
     platformRadio: /^GitHub/,
     host: `${FAKE_PLATFORM_ORIGIN}/github`,
     scopes: "repo, read:org",
+    scopeGuideTerms: [
+      "repo",
+      "read:org",
+      "Contents",
+      "Pull requests",
+      "Actions",
+      "Administration",
+      "Metadata",
+    ],
+    scopeGuideAbsent: [],
     namespaceLabel: "Organization",
     changeRequestColumn: "未対応のプルリクエスト",
     changeRequestOperation: "プルリクエスト作成",
@@ -54,6 +68,8 @@ export const TARGETS: Record<PlatformKind, Target> = {
     platformRadio: /^GitLab/,
     host: `${FAKE_PLATFORM_ORIGIN}/gitlab`,
     scopes: "api",
+    scopeGuideTerms: ["api", "read_api"],
+    scopeGuideAbsent: ["write_repository", "read_repository"],
     namespaceLabel: "グループ",
     changeRequestColumn: "未対応のMR",
     changeRequestOperation: "MR作成",

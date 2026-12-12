@@ -1,3 +1,4 @@
+import type { Namespace } from "../domain/types"
 import type { PlatformKind } from "./adapter"
 
 /**
@@ -23,6 +24,19 @@ export function namespaceLabel(kind: PlatformKind): string {
       return "Organization"
     case "gitlab":
       return "グループ"
+  }
+}
+
+/** Namespace の種別ごとの表示語。組織はプラットフォームの語、ユーザーは「ユーザー」。 */
+export function namespaceKindLabel(
+  platform: PlatformKind,
+  kind: Namespace["kind"],
+): string {
+  switch (kind) {
+    case "organization":
+      return namespaceLabel(platform)
+    case "user":
+      return "ユーザー"
   }
 }
 
@@ -75,16 +89,16 @@ export function hostExample(kind: PlatformKind): string {
  * アクセストークンに要るスコープの案内。
  *
  * 足りないことを理由に保存や実行を拒否しないため(`docs/requirements.md`「接続設定」)、
- * 判定には使わず案内としてだけ出す。
+ * 判定には使わず案内としてだけ出す。内容は各プラットフォームの公式の文書(権限とスコープの表)に従う。
  */
 export function requiredScopes(kind: PlatformKind): readonly string[] {
   switch (kind) {
     case "github":
       return [
-        "repo(classic トークン)",
-        "Contents: Read and write / Metadata: Read-only(fine-grained トークン)",
+        "repo・read:org(classic トークン)",
+        "Contents・Pull requests・Actions・Administration: Read and write / Metadata: Read-only(fine-grained トークン)",
       ]
     case "gitlab":
-      return ["api", "read_repository", "write_repository"]
+      return ["api(読み取りだけなら read_api)"]
   }
 }

@@ -1,6 +1,8 @@
 import {
   createPlatformAdapter,
+  namespaceKindLabel,
   type PlatformAdapter,
+  type PlatformKind,
 } from "@git-bulk-maestro/core"
 import type { Command } from "commander"
 import { loadConnection } from "../connection"
@@ -14,6 +16,7 @@ export interface NamespaceListParams {
 /** `gbm namespace list` の本体。パスは `--namespace` にそのまま渡せる値。 */
 export async function runNamespaceList(
   adapter: Pick<PlatformAdapter, "listNamespaces">,
+  platform: PlatformKind,
   params: NamespaceListParams,
 ): Promise<ExitCode> {
   const namespaces = await adapter.listNamespaces()
@@ -30,7 +33,7 @@ export async function runNamespaceList(
     printTable([
       ["種別", "パス", "表示名"],
       ...namespaces.map((namespace) => [
-        namespace.kind,
+        namespaceKindLabel(platform, namespace.kind),
         namespace.path,
         namespace.label,
       ]),
@@ -53,10 +56,13 @@ export default function registerNamespaceCommands(program: Command): void {
       "\n例:\n  gbm namespace list\n  gbm namespace list --json",
     )
     .action(
-      commandAction(async (options: { json: boolean }) =>
-        runNamespaceList(createPlatformAdapter(loadConnection()), {
-          json: options.json,
-        }),
-      ),
+      commandAction(async (options: { json: boolean }) => {
+        const connection = loadConnection()
+        return runNamespaceList(
+          createPlatformAdapter(connection),
+          connection.endpoint.kind,
+          { json: options.json },
+        )
+      }),
     )
 }

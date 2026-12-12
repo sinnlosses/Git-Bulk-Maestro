@@ -38,7 +38,6 @@ function EmptyHistory() {
         <EmptyDescription>
           書き込み操作を実行すると、ここに記録されます。記録される操作は
           {Object.values(WRITE_OPERATION_LABELS).join("、")}です。
-          {RETENTION_NOTE}
         </EmptyDescription>
       </EmptyHeader>
     </Empty>

@@ -31,6 +31,8 @@ export function createProgram(options: CreateProgramOptions = {}): Command {
     .option("--dry-run", "実際には変更せず、実行内容だけを表示する", false)
     .option("--concurrency <count>", "同時実行数", String(DEFAULT_CONCURRENCY))
 
+  program.configureHelp({ showGlobalOptions: true })
+
   options.configure?.(program)
   registerCommands(program)
 

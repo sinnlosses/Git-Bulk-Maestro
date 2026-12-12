@@ -42,7 +42,8 @@ test("履歴が0件のとき、空であることと記録される操作を示�
   await expect(empty).toContainText(
     "タグ作成、ブランチ作成、変更リクエスト作成、デフォルトブランチ変更、CI 実行",
   )
-  await expect(empty).toContainText("直近30日")
+  await expect(empty).not.toContainText("直近30日")
+  await expect(page.getByText("直近30日")).toHaveCount(1)
   await expect(
     page.getByRole("button", { name: "全件を JSON で書き出す" }),
   ).toBeDisabled()
