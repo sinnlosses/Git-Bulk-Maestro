@@ -90,7 +90,7 @@ components/layouts/AppHeader/
 
 ### 位置づけ
 
-- Node の標準ライブラリ(`node:http`)だけで書き、状態はメモリに持つ。1つのモデル(Namespace・
+- HTTP は `node:http` だけで書き、入力の検査に zod、並べ替えに remeda を使う([ADR-0005](adr/0005-libraries-from-tsukumo.md))。状態はメモリに持つ。1つのモデル(Namespace・
   リポジトリ・ブランチ・タグ・コミット・変更リクエスト)を、GitHub 互換の面(`/github`)と GitLab
   互換の面(`/gitlab`)が共有する。同じポートの接頭辞で分けるので、`PlatformEndpoint.baseUrl` に
   `http://127.0.0.1:<port>/github` か `/gitlab` を入れるだけで、CLI からもブラウザからも接続できる
@@ -147,7 +147,7 @@ GitLab の `https://docs.gitlab.com/administration/settings/user_and_ip_rate_lim
 ### エンドポイントを足す手順
 
 1. 足す操作がモデルの変更を伴うなら、`src/state.ts` に操作の関数を足す(両方の面が共有する)。
-   初期状態に要る欄は `src/seed.ts` の宣言(`RepositorySeed` など)に足し、`buildRepository()` で
+   初期状態に要る欄は `src/seed.ts` の schema(`repositorySeedSchema` など。型はそこから導く)に足し、`buildRepository()` で
    組み立て、README の種データの一覧を合わせる
 2. SDK のメソッドが送るパスとパラメータを `node_modules` の SDK で確かめる(Octokit は
    `@octokit/plugin-rest-endpoint-methods` の `endpoints.js`、Gitbeaker は `@gitbeaker/core` の

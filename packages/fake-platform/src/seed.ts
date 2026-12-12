@@ -2,58 +2,67 @@
  * 偽プラットフォームの初期状態の宣言。
  *
  * リポジトリの履歴は既定ブランチの1本の直線で持ち、ほかのブランチとタグは「その直線の何件目の
- * コミットを指すか」(1起点)で宣言する。分岐した履歴が要る場面が出たら、`RepositorySeed` に
- * 欄を足し、`state.ts` の `buildRepository()` で組み立てる(既定ブランチより先のコミットを
- * 持つブランチは `aheadBranches`)。
+ * コミットを指すか」(1起点)で宣言する。分岐した履歴が要る場面が出たら、
+ * `repositorySeedSchema` に欄を足し、`state.ts` の `buildRepository()` で組み立てる(既定
+ * ブランチより先のコミットを持つブランチは `aheadBranches`)。
  */
 
-export interface ChangeRequestSeed {
-  title: string
+import { z } from "zod"
+
+export const changeRequestSeedSchema = z.object({
+  title: z.string(),
   /** 既定は `"open"`。 */
-  state?: "open" | "closed" | "merged"
+  state: z.enum(["open", "closed", "merged"]).optional(),
   /** 下書き(GitHub の draft、GitLab の Draft MR)。既定は `false`。 */
-  draft?: boolean
+  draft: z.boolean().optional(),
   /** 既定は `feature-<番号>`。 */
-  source?: string
+  source: z.string().optional(),
   /** 既定は、リポジトリの既定ブランチ。 */
-  target?: string
-}
+  target: z.string().optional(),
+})
+export type ChangeRequestSeed = z.infer<typeof changeRequestSeedSchema>
 
 /**
  * CiRun の状態。プラットフォームごとの語(GitHub の `status` と `conclusion`、GitLab のパイプラインの
  * 状態)は、それぞれの面が写す。
  */
-export type CiRunSeedStatus =
-  | "queued"
-  | "running"
-  | "success"
-  | "failed"
-  | "canceled"
+export const ciRunSeedStatusSchema = z.enum([
+  "queued",
+  "running",
+  "success",
+  "failed",
+  "canceled",
+])
+export type CiRunSeedStatus = z.infer<typeof ciRunSeedStatusSchema>
 
-export interface RepositorySeed {
-  name: string
-  defaultBranch: string
+/** 値は `history` の何件目(1起点)を指すか。 */
+const positionMap = z.record(z.string(), z.int())
+
+export const repositorySeedSchema = z.object({
+  name: z.string(),
+  defaultBranch: z.string(),
   /** 既定ブランチの履歴。古い順に並べたコミットのメッセージ。1件以上要る。 */
-  history: readonly string[]
-  /** 既定ブランチ以外のブランチ。値は `history` の何件目(1起点)を指すか。 */
-  branches?: Readonly<Record<string, number>>
+  history: z.array(z.string()).readonly(),
+  /** 既定ブランチ以外のブランチ。 */
+  branches: positionMap.optional(),
   /**
    * 既定ブランチの先頭から分かれ、既定ブランチに無いコミットを持つブランチ。値は、その
    * ブランチに積むコミットのメッセージ(古い順、1件以上)。
    */
-  aheadBranches?: Readonly<Record<string, readonly string[]>>
-  /** 軽量タグ。値は `history` の何件目(1起点)を指すか。 */
-  tags?: Readonly<Record<string, number>>
-  changeRequests?: readonly ChangeRequestSeed[]
+  aheadBranches: z.record(z.string(), z.array(z.string())).optional(),
+  /** 軽量タグ。 */
+  tags: positionMap.optional(),
+  changeRequests: z.array(changeRequestSeedSchema).optional(),
   /** `true` なら、このリポジトリへの書き込み(タグ・ブランチの作成)を権限の不足で拒む。 */
-  readOnly?: boolean
+  readOnly: z.boolean().optional(),
   /** GitHub のワークフローのファイル名(例 `ci.yml`)。GitLab の面は読まない。 */
-  workflows?: readonly string[]
+  workflows: z.array(z.string()).optional(),
   /** ブランチごとの CiRun の状態。直近から古い順に並べる。 */
-  ciRuns?: Readonly<Record<string, readonly CiRunSeedStatus[]>>
+  ciRuns: z.record(z.string(), z.array(ciRunSeedStatusSchema)).optional(),
   /** `true` なら、CI の手動での開始を許さない(GitHub は `workflow_dispatch` が無い、GitLab は CI 設定が無い)。 */
-  ciDispatchDisabled?: boolean
-}
+  ciDispatchDisabled: z.boolean().optional(),
+})
+export type RepositorySeed = z.infer<typeof repositorySeedSchema>
 
 /**
  * Organization(グループ)の宣言。表示名は持たず、GitLab のグループの `name` も `path` と同じ値で

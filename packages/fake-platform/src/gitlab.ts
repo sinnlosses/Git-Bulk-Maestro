@@ -1,9 +1,10 @@
 import type { IncomingHttpHeaders } from "node:http"
+import { sortBy } from "remeda"
+import { z } from "zod"
 import {
   dispatch,
   type FakeRequest,
   type FakeResponse,
-  isRecord,
   pageLink,
   pageWindow,
   type Route,
@@ -396,11 +397,13 @@ function compare(request: FakeRequest, repository: Repository): FakeResponse {
 
 // 並びは名前の昇順。
 function listBranches(request: FakeRequest, repository: Repository) {
-  const branches = [...repository.branches.entries()].flatMap(([name, sha]) => {
-    const commit = repository.commits.get(sha)
-    return commit === undefined ? [] : [{ name, commit }]
-  })
-  branches.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+  const branches = sortBy(
+    [...repository.branches.entries()].flatMap(([name, sha]) => {
+      const commit = repository.commits.get(sha)
+      return commit === undefined ? [] : [{ name, commit }]
+    }),
+    ({ name }) => name,
+  )
   return paginate(
     request,
     branches.map(({ name, commit }) =>
@@ -422,8 +425,8 @@ function showBranch(
 
 // Gitbeaker はブランチの作成の引数を本文に、タグの作成の引数をクエリに載せる。どちらでも受ける。
 function parameter(request: FakeRequest, name: string): string | undefined {
-  const fromBody = isRecord(request.body) ? request.body[name] : undefined
-  if (typeof fromBody === "string") return fromBody
+  const fromBody = z.object({ [name]: z.string() }).safeParse(request.body)
+  if (fromBody.success) return fromBody.data[name]
   return request.query.get(name) ?? undefined
 }
 
@@ -589,6 +592,21 @@ function listPipelines(
 }
 
 // Gitbeaker はパイプラインの作成の引数を本文に載せる。`variables` は `{ key, value }` の配列。
+// 不正な要素だけを捨てる。
+const pipelineBody = z.object({
+  variables: z
+    .array(
+      z
+        .object({
+          key: z.string(),
+          value: z.unknown().optional().transform(String),
+        })
+        .nullable()
+        .catch(null),
+    )
+    .catch([]),
+})
+
 function createPipeline(
   request: FakeRequest,
   repository: Repository,
@@ -596,15 +614,12 @@ function createPipeline(
   const ref = parameter(request, "ref")
   if (ref === undefined) return gitlabError(400, "ref is missing")
 
-  const inputs: Record<string, string> = {}
-  const variables = isRecord(request.body) ? request.body.variables : undefined
-  if (Array.isArray(variables)) {
-    for (const variable of variables) {
-      if (isRecord(variable) && typeof variable.key === "string") {
-        inputs[variable.key] = String(variable.value)
-      }
-    }
-  }
+  const variables = pipelineBody.safeParse(request.body).data?.variables ?? []
+  const inputs = Object.fromEntries(
+    variables.flatMap((variable) =>
+      variable === null ? [] : [[variable.key, variable.value]],
+    ),
+  )
 
   const result = startCiRun(repository, {
     branch: ref,

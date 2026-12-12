@@ -1,12 +1,12 @@
+import { z } from "zod"
 import {
   dispatch,
   type FakeRequest,
   type FakeResponse,
-  isRecord,
   type Route,
   route,
 } from "./http"
-import type { ChangeRequestSeed, RepositorySeed } from "./seed"
+import { repositorySeedSchema } from "./seed"
 import {
   addRepository,
   allRepositories,
@@ -29,45 +29,12 @@ export interface StateHolder {
   reset: () => void
 }
 
-function isPositionMap(value: unknown): value is Record<string, number> {
-  return (
-    isRecord(value) &&
-    Object.values(value).every((position) => Number.isInteger(position))
-  )
-}
+const createRepositoryBody = z.object({
+  namespace: z.string(),
+  repository: repositorySeedSchema,
+})
 
-function isChangeRequestSeed(value: unknown): value is ChangeRequestSeed {
-  return (
-    isRecord(value) &&
-    typeof value.title === "string" &&
-    (value.state === undefined ||
-      value.state === "open" ||
-      value.state === "closed" ||
-      value.state === "merged") &&
-    (value.draft === undefined || typeof value.draft === "boolean")
-  )
-}
-
-function isRepositorySeed(value: unknown): value is RepositorySeed {
-  return (
-    isRecord(value) &&
-    typeof value.name === "string" &&
-    typeof value.defaultBranch === "string" &&
-    Array.isArray(value.history) &&
-    value.history.every((message) => typeof message === "string") &&
-    (value.branches === undefined || isPositionMap(value.branches)) &&
-    (value.tags === undefined || isPositionMap(value.tags)) &&
-    (value.changeRequests === undefined ||
-      (Array.isArray(value.changeRequests) &&
-        value.changeRequests.every(isChangeRequestSeed))) &&
-    (value.readOnly === undefined || typeof value.readOnly === "boolean") &&
-    (value.workflows === undefined ||
-      (Array.isArray(value.workflows) &&
-        value.workflows.every((file) => typeof file === "string"))) &&
-    (value.ciDispatchDisabled === undefined ||
-      typeof value.ciDispatchDisabled === "boolean")
-  )
-}
+const rateLimitBody = z.object({ limited: z.boolean() })
 
 function summary(repository: Repository) {
   return {
@@ -96,29 +63,24 @@ function listRepositories(
 }
 
 function createRepository(state: PlatformState, body: unknown): FakeResponse {
-  if (
-    !isRecord(body) ||
-    typeof body.namespace !== "string" ||
-    !isRepositorySeed(body.repository)
-  ) {
+  const parsed = createRepositoryBody.safeParse(body)
+  if (!parsed.success) {
     return error(
       400,
       "本文は { namespace: string, repository: RepositorySeed } の形にしてください",
     )
   }
-  if (!state.namespaces.has(body.namespace)) {
-    return error(404, `Namespace ${body.namespace} がありません`)
+  const { namespace, repository } = parsed.data
+  if (!state.namespaces.has(namespace)) {
+    return error(404, `Namespace ${namespace} がありません`)
   }
-  if (findRepository(state, body.namespace, body.repository.name)) {
-    return error(
-      409,
-      `${body.namespace}/${body.repository.name} は既にあります`,
-    )
+  if (findRepository(state, namespace, repository.name)) {
+    return error(409, `${namespace}/${repository.name} は既にあります`)
   }
   try {
     return {
       status: 201,
-      body: summary(addRepository(state, body.namespace, body.repository)),
+      body: summary(addRepository(state, namespace, repository)),
     }
   } catch (caught) {
     if (caught instanceof SeedError) return error(422, caught.message)
@@ -133,10 +95,11 @@ const ROUTES: readonly Route<StateHolder>[] = [
     return { status: 204 }
   }),
   route("POST", "/rate-limit", ({ request }, holder) => {
-    if (!isRecord(request.body) || typeof request.body.limited !== "boolean") {
+    const parsed = rateLimitBody.safeParse(request.body)
+    if (!parsed.success) {
       return error(400, "本文は { limited: boolean } の形にしてください")
     }
-    holder.rateLimited = request.body.limited
+    holder.rateLimited = parsed.data.limited
     return { status: 204 }
   }),
   route("GET", "/repositories", ({ request }, holder) =>

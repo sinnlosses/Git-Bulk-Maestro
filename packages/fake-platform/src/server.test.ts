@@ -279,10 +279,18 @@ describe("制御用の口", () => {
       history: ["Initial commit"],
       tags: { "v1.0.0": 2 },
     })
+    const bogusCiStatus = await addRepository("acme-labs", {
+      name: "bogus-ci",
+      defaultBranch: "main",
+      history: ["Initial commit"],
+      ciRuns: { main: ["bogus"] },
+    })
 
     expect(duplicate.status).toBe(409)
     expect(missingNamespace.status).toBe(404)
     expect(outOfHistory.status).toBe(422)
+    expect(bogusCiStatus.status).toBe(400)
     expect(await repositoryNames("acme-labs")).not.toContain("broken")
+    expect(await repositoryNames("acme-labs")).not.toContain("bogus-ci")
   })
 })

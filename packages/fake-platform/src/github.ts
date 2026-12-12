@@ -1,9 +1,10 @@
 import type { IncomingHttpHeaders } from "node:http"
+import { sortBy } from "remeda"
+import { z } from "zod"
 import {
   dispatch,
   type FakeRequest,
   type FakeResponse,
-  isRecord,
   pageLink,
   pageWindow,
   perPageOf,
@@ -329,27 +330,29 @@ function listPulls(
   )
 }
 
+const createPullBody = z.object({
+  title: z.string(),
+  head: z.string(),
+  base: z.string(),
+  body: z.string().catch(""),
+  draft: z.boolean().catch(false),
+})
+
 function createPull(
   request: FakeRequest,
   state: PlatformState,
   repository: Repository,
 ): FakeResponse {
-  const body = request.body
-  if (
-    !isRecord(body) ||
-    typeof body.title !== "string" ||
-    typeof body.head !== "string" ||
-    typeof body.base !== "string"
-  ) {
-    return githubError(422, "Validation Failed")
-  }
+  const parsed = createPullBody.safeParse(request.body)
+  if (!parsed.success) return githubError(422, "Validation Failed")
+  const body = parsed.data
 
   const result = createChangeRequest(repository, {
     source: body.head,
     target: body.base,
     title: body.title,
-    description: typeof body.body === "string" ? body.body : "",
-    draft: body.draft === true,
+    description: body.body,
+    draft: body.draft,
   })
   switch (result.status) {
     case "read-only":
@@ -375,8 +378,9 @@ function createPull(
 // tag。並びは名前の降順(GitHub は作成順ではなく ref の名前の逆順で返す)。
 function listTags(request: FakeRequest, repository: Repository) {
   const urls = repositoryUrls(request, repository)
-  const tags = [...repository.tags.entries()].sort(([a], [b]) =>
-    a < b ? 1 : a > b ? -1 : 0,
+  const tags = sortBy(
+    [...repository.tags.entries()],
+    [([name]) => name, "desc"],
   )
   return paginate(
     request,
@@ -446,9 +450,7 @@ function compare(
 // short-branch。並びは名前の昇順。
 function listBranches(request: FakeRequest, repository: Repository) {
   const urls = repositoryUrls(request, repository)
-  const branches = [...repository.branches.entries()].sort(([a], [b]) =>
-    a < b ? -1 : a > b ? 1 : 0,
-  )
+  const branches = sortBy([...repository.branches.entries()], ([name]) => name)
   return paginate(
     request,
     branches.map(([name, sha]) => ({
@@ -485,18 +487,15 @@ function getBranch(
 }
 
 // git-ref
+const createGitRefBody = z.object({ ref: z.string(), sha: z.string() })
+
 function createGitRef(
   request: FakeRequest,
   repository: Repository,
 ): FakeResponse {
-  const body = request.body
-  if (
-    !isRecord(body) ||
-    typeof body.ref !== "string" ||
-    typeof body.sha !== "string"
-  ) {
-    return githubError(422, "Invalid request.")
-  }
+  const parsed = createGitRefBody.safeParse(request.body)
+  if (!parsed.success) return githubError(422, "Invalid request.")
+  const body = parsed.data
   const match = /^refs\/(heads|tags)\/(.+)$/.exec(body.ref)
   const kind = match?.[1] === "heads" ? "branch" : "tag"
   const name = match?.[2]
@@ -531,16 +530,16 @@ function createGitRef(
   }
 }
 
+const updateRepositoryBody = z.object({ default_branch: z.string() })
+
 function updateRepository(
   request: FakeRequest,
   state: PlatformState,
   repository: Repository,
 ): FakeResponse {
-  const body = request.body
-  if (!isRecord(body) || typeof body.default_branch !== "string") {
-    return githubError(422, "Invalid request.")
-  }
-  const result = setDefaultBranch(repository, body.default_branch)
+  const parsed = updateRepositoryBody.safeParse(request.body)
+  if (!parsed.success) return githubError(422, "Invalid request.")
+  const result = setDefaultBranch(repository, parsed.data.default_branch)
   switch (result.status) {
     case "read-only":
       return FORBIDDEN
@@ -638,25 +637,23 @@ function getWorkflow(
   }
 }
 
+const dispatchWorkflowBody = z.object({
+  ref: z.string(),
+  inputs: z.record(z.string(), z.coerce.string()).catch({}),
+})
+
 function dispatchWorkflow(
   request: FakeRequest,
   repository: Repository,
   file: string,
 ): FakeResponse {
-  const body = request.body
-  if (!isRecord(body) || typeof body.ref !== "string") {
-    return githubError(422, "Invalid request.")
-  }
-  const inputs: Record<string, string> = {}
-  if (isRecord(body.inputs)) {
-    for (const [key, value] of Object.entries(body.inputs)) {
-      inputs[key] = String(value)
-    }
-  }
+  const parsed = dispatchWorkflowBody.safeParse(request.body)
+  if (!parsed.success) return githubError(422, "Invalid request.")
+  const body = parsed.data
   const result = startCiRun(repository, {
     branch: body.ref,
     workflow: file,
-    inputs,
+    inputs: body.inputs,
   })
   switch (result.status) {
     case "read-only":

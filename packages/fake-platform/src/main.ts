@@ -1,15 +1,18 @@
+import { z } from "zod"
 import { startFakePlatform } from "./server"
 
 // デモで毎回同じ接続先を使えるよう、既定のポートは固定にする(テストは空きポートで起動する)。
 const DEFAULT_PORT = 4010
 
+const portSchema = z.coerce.number().int().min(0).max(65535)
+
 function portFromEnv(value: string | undefined): number {
   if (value === undefined) return DEFAULT_PORT
-  const port = Number(value)
-  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+  const port = portSchema.safeParse(value)
+  if (!port.success) {
     throw new Error(`FAKE_PLATFORM_PORT の値が不正です: "${value}"`)
   }
-  return port
+  return port.data
 }
 
 const platform = await startFakePlatform({

@@ -95,10 +95,6 @@ export function preflightHeaders(
   }
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
 /** クエリの値を正の整数として読む。無い・読めないときは `fallback`。 */
 export function positiveInteger(
   value: string | null,

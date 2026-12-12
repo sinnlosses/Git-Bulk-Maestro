@@ -48,7 +48,7 @@ GBM_PLATFORM=github GBM_HOST=http://127.0.0.1:4010/github GBM_TOKEN=gbm-fake-tok
 | `GET /_control/repositories?namespace=` | リポジトリの一覧(`namespace` を省くと全 Namespace)                    |
 | `GET /_control/ci-runs?namespace=&repository=` | リポジトリの CiRun の一覧(古い順。開始時に渡された CiInput を `inputs` に持つ) |
 | `POST /_control/rate-limit`             | 本文 `{ "limited": true }` で、トークンを確かめたあとの全リクエストにレートリミットの応答を返す(GitHub 互換は 403 と `x-ratelimit-remaining: 0`、GitLab 互換は 429 と `Retry-After`)。`{ "limited": false }` と `reset` で戻る(204。本文が違えば 400) |
-| `POST /_control/repositories`           | 本文 `{ namespace, repository: RepositorySeed }` で既存の Namespace にリポジトリを足す(201。Namespace が無ければ 404、同名があれば 409、種データが履歴を外れれば 422) |
+| `POST /_control/repositories`           | 本文 `{ namespace, repository: RepositorySeed }` で既存の Namespace にリポジトリを足す(201。本文の形が違えば 400、Namespace が無ければ 404、同名があれば 409、種データが履歴を外れれば 422) |
 
 ## 種データ
 
