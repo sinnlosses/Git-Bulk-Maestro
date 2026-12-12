@@ -94,8 +94,10 @@ pnpm --filter @git-bulk-maestro/cli build   # packages/cli/dist/gbm.mjs がで�
 node packages/cli/dist/gbm.mjs --help
 ```
 
-`pnpm gbm` は実行前に `$ pnpm ...` の行を標準エラーへ出す。`--json` の出力をパイプするときは
-標準出力だけを使う。
+`pnpm gbm` は、実行前に `$ pnpm ...` の行を標準エラーへ出す。`gbm` の終了コードが 0 以外のときは、
+`[ELIFECYCLE] Command failed with exit code <終了コード>.` の行を標準出力へ出す。どちらも pnpm の出力で、
+`gbm` の出力ではない。`--json` の出力をパイプするときは `pnpm --silent gbm <引数>` とする(2つの行が出ず、
+終了コードはそのまま返る)。ビルドした `gbm.mjs` は、どちらの行も出さない。
 
 ### コマンド
 

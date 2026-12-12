@@ -52,10 +52,7 @@ test("最新タグと、作成したタグが、プラットフォーム上の�
   )
 })
 
-test("実行すると、行ごとの結果と失敗の理由を表示する", async ({
-  page,
-  target,
-}) => {
+test("実行すると、行ごとの結果と失敗の理由を表示する", async ({ page }) => {
   await page.getByRole("button", { name: "8 件にタグを作成" }).click()
 
   const progress = page.getByRole("region", { name: "実行の進行状況" })
