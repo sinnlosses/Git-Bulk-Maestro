@@ -30,7 +30,7 @@ import { ExternalLink } from "../../layouts/ExternalLink"
 import { NamePatternFields } from "../../layouts/NamePatternFields"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
-import { type PreviewCounts, PreviewPanel } from "../../layouts/PreviewPanel"
+import { countPreview, PreviewPanel } from "../../layouts/PreviewPanel"
 import { PreviewPlaceholder } from "../../layouts/PreviewPlaceholder"
 import {
   ExcludedNote,
@@ -249,20 +249,6 @@ function PreviewRow({
   )
 }
 
-function countPreview(
-  outcomes: readonly BulkOutcome<TagPreviewRow>[],
-  includeUnchanged: boolean,
-): PreviewCounts {
-  const counts = { target: 0, excluded: 0, failed: 0 }
-  for (const outcome of outcomes) {
-    if (outcome.status === "rejected") counts.failed += 1
-    else if (isTagCreationTarget(outcome.value.precheck, includeUnchanged))
-      counts.target += 1
-    else counts.excluded += 1
-  }
-  return counts
-}
-
 // 対象のうち、対象ブランチが見つからなかった件数。実行の直前にもう一度見せる。
 function countMissingBranch(
   outcomes: readonly BulkOutcome<TagPreviewRow>[],
@@ -282,160 +268,130 @@ function countMissingBranch(
 function PreviewSection({ state }: { state: ReadyState }) {
   const { preview } = state
 
-  switch (preview.status) {
-    case "idle":
-      return (
-        <PreviewPanel>
-          <PreviewPlaceholder status="idle" subject="作られるタグ名" />
-        </PreviewPanel>
-      )
-    case "loading":
-      return (
-        <PreviewPanel>
-          <PreviewPlaceholder status="loading" />
-        </PreviewPanel>
-      )
-    case "error":
-      return (
-        <PreviewPanel>
-          <PreviewPlaceholder
-            status="error"
-            message={preview.message}
-            onRetry={state.buildPreview}
-          />
-        </PreviewPanel>
-      )
-    case "empty":
-      return (
-        <PreviewPanel>
-          <PreviewPlaceholder status="empty" />
-        </PreviewPanel>
-      )
-    case "ready": {
-      const missingBranch = countMissingBranch(
-        preview.report.outcomes,
-        state.includeUnchanged,
-      )
-      const counts = countPreview(
-        preview.report.outcomes,
-        state.includeUnchanged,
-      )
-      return (
-        <PreviewPanel
-          summary={{
-            counts: { ...counts, outside: state.selection.outside.length },
-            fixedAt: preview.now,
-          }}
-          onRebuild={state.buildPreview}
-          staleNotice={state.selection.changeNotice}
-          footer={
-            <ExecuteBar
-              description={
-                <>
-                  <strong className="font-semibold">
-                    {state.namespace.label}
-                  </strong>{" "}
-                  の選択{" "}
-                  <span className="tabular-nums">
-                    {state.selection.selectedCount} 件
-                  </span>
-                  のうち{" "}
-                  <strong className="font-semibold tabular-nums">
-                    {state.targetCount} 件
-                  </strong>
-                  に、
-                  <code className="font-mono text-[13px]">{preview.ref}</code>{" "}
-                  の最新コミットへタグを作成します。
-                  {missingBranch > 0 && (
-                    <span className="text-warning">
-                      うち{" "}
-                      <strong className="font-semibold tabular-nums">
-                        {missingBranch} 件
-                      </strong>{" "}
-                      は対象ブランチが見つかりません。
-                    </span>
-                  )}
-                  <ExcludedNote
-                    outside={state.selection.outside.length}
-                    excluded={counts.excluded}
-                    verb="作成しません"
-                  />
-                </>
-              }
-              notice={state.executeNotice}
-              label={`${state.targetCount} 件にタグを作成`}
-              icon={TagIcon}
-              disabled={!state.canExecute}
-              onExecute={state.execute}
-              progress={state.runProgress}
-            />
-          }
-        >
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[32%] pl-4">リポジトリ</TableHead>
-                <TableHead className="w-[16%] max-sm:hidden">
-                  最新タグ
-                </TableHead>
-                <TableHead className="w-[20%]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-                    新しいタグ
-                  </span>
-                </TableHead>
-                <TableHead className="max-sm:hidden">状態</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {interleaveUnread(
-                preview.report.outcomes,
-                (outcome) => repositoryPath(outcome.repository),
-                state.selection.change?.added ?? [],
-                state.selection.listOrder,
-              ).map((item) =>
-                item.kind === "unread" ? (
-                  <UnreadRow
-                    key={item.path}
-                    path={item.path}
-                    valueColumns={[
-                      { hiddenOnNarrow: true },
-                      { hiddenOnNarrow: false },
-                    ]}
-                  />
-                ) : (
-                  <PreviewRow
-                    key={repositoryPath(item.outcome.repository)}
-                    outcome={item.outcome}
-                    preview={preview}
-                    mode={state.mode}
-                    includeUnchanged={state.includeUnchanged}
-                    individualValue={
-                      state.individualNames[
-                        repositoryPath(item.outcome.repository)
-                      ] ?? ""
-                    }
-                    onChangeIndividualValue={(value) =>
-                      state.setIndividualName(item.outcome.repository, value)
-                    }
-                    runStatus={
-                      state.rowRunStatuses[
-                        repositoryPath(item.outcome.repository)
-                      ]
-                    }
-                  />
-                ),
-              )}
-              <OutsideRows
-                repositories={state.selection.outside}
-                columnCount={4}
-              />
-            </TableBody>
-          </Table>
-        </PreviewPanel>
-      )
-    }
+  if (preview.status !== "ready") {
+    return (
+      <PreviewPanel>
+        <PreviewPlaceholder
+          {...preview}
+          subject="作られるタグ名"
+          onRetry={state.buildPreview}
+        />
+      </PreviewPanel>
+    )
   }
+
+  const missingBranch = countMissingBranch(
+    preview.report.outcomes,
+    state.includeUnchanged,
+  )
+  const counts = countPreview(preview.report.outcomes, (row) =>
+    isTagCreationTarget(row.precheck, state.includeUnchanged),
+  )
+  return (
+    <PreviewPanel
+      summary={{
+        counts: { ...counts, outside: state.selection.outside.length },
+        fixedAt: preview.now,
+      }}
+      onRebuild={state.buildPreview}
+      staleNotice={state.selection.changeNotice}
+      footer={
+        <ExecuteBar
+          description={
+            <>
+              <strong className="font-semibold">{state.namespace.label}</strong>{" "}
+              の選択{" "}
+              <span className="tabular-nums">
+                {state.selection.selectedCount} 件
+              </span>
+              のうち{" "}
+              <strong className="font-semibold tabular-nums">
+                {state.targetCount} 件
+              </strong>
+              に、
+              <code className="font-mono text-[13px]">{preview.ref}</code>{" "}
+              の最新コミットへタグを作成します。
+              {missingBranch > 0 && (
+                <span className="text-warning">
+                  うち{" "}
+                  <strong className="font-semibold tabular-nums">
+                    {missingBranch} 件
+                  </strong>{" "}
+                  は対象ブランチが見つかりません。
+                </span>
+              )}
+              <ExcludedNote
+                outside={state.selection.outside.length}
+                excluded={counts.excluded}
+                verb="作成しません"
+              />
+            </>
+          }
+          notice={state.executeNotice}
+          label={`${state.targetCount} 件にタグを作成`}
+          icon={TagIcon}
+          disabled={!state.canExecute}
+          onExecute={state.execute}
+          progress={state.runProgress}
+        />
+      }
+    >
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="w-[32%] pl-4">リポジトリ</TableHead>
+            <TableHead className="w-[16%] max-sm:hidden">最新タグ</TableHead>
+            <TableHead className="w-[20%]">
+              <span className="inline-flex items-center gap-1.5">
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                新しいタグ
+              </span>
+            </TableHead>
+            <TableHead className="max-sm:hidden">状態</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {interleaveUnread(
+            preview.report.outcomes,
+            (outcome) => repositoryPath(outcome.repository),
+            state.selection.change?.added ?? [],
+            state.selection.listOrder,
+          ).map((item) =>
+            item.kind === "unread" ? (
+              <UnreadRow
+                key={item.path}
+                path={item.path}
+                valueColumns={[
+                  { hiddenOnNarrow: true },
+                  { hiddenOnNarrow: false },
+                ]}
+              />
+            ) : (
+              <PreviewRow
+                key={repositoryPath(item.outcome.repository)}
+                outcome={item.outcome}
+                preview={preview}
+                mode={state.mode}
+                includeUnchanged={state.includeUnchanged}
+                individualValue={
+                  state.individualNames[
+                    repositoryPath(item.outcome.repository)
+                  ] ?? ""
+                }
+                onChangeIndividualValue={(value) =>
+                  state.setIndividualName(item.outcome.repository, value)
+                }
+                runStatus={
+                  state.rowRunStatuses[repositoryPath(item.outcome.repository)]
+                }
+              />
+            ),
+          )}
+          <OutsideRows repositories={state.selection.outside} columnCount={4} />
+        </TableBody>
+      </Table>
+    </PreviewPanel>
+  )
 }
 
 function TagCreateForm({ state }: { state: ReadyState }) {

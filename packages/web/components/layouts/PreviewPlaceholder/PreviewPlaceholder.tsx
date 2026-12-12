@@ -4,6 +4,7 @@ import {
   ListChecksIcon,
   RotateCwIcon,
 } from "lucide-react"
+import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -15,20 +16,31 @@ import {
 } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 
-export type PreviewPlaceholderProps =
+/** `ready` 以外の `BulkReadState` をそのまま渡せる。 */
+type PlaceholderState =
+  | { status: "idle" | "loading" | "empty" }
+  | { status: "error"; message: string }
+
+type IdleContent =
   | {
-      status: "idle"
       /** 例: 「作られるタグ」。何の一覧が出るかを言う。 */
       subject: string
     }
-  | { status: "loading" }
-  | { status: "error"; message: string; onRetry: () => void }
-  | { status: "empty" }
+  | {
+      /** 既定の案内の代わりに出す、独自の案内。 */
+      idle: ReactNode
+    }
+
+export type PreviewPlaceholderProps = PlaceholderState &
+  IdleContent & { onRetry: () => void }
 
 /** プレビューの枠の中身のうち、一覧が出る前と出せないときの表示。 */
 export function PreviewPlaceholder(props: PreviewPlaceholderProps) {
   switch (props.status) {
     case "idle":
+      if ("idle" in props) {
+        return props.idle
+      }
       return (
         <Empty className="py-12">
           <EmptyHeader>

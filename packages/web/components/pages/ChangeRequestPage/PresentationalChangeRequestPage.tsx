@@ -26,7 +26,7 @@ import type { RowRunStatus } from "../../../features/execution"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
-import { type PreviewCounts, PreviewPanel } from "../../layouts/PreviewPanel"
+import { countPreview, PreviewPanel } from "../../layouts/PreviewPanel"
 import { PreviewPlaceholder } from "../../layouts/PreviewPlaceholder"
 import {
   ExcludedNote,
@@ -170,157 +170,116 @@ function PreviewRow({
   )
 }
 
-function countPreview(
-  outcomes: readonly BulkOutcome<ChangeRequestPreviewRow>[],
-): PreviewCounts {
-  const counts = { target: 0, excluded: 0, failed: 0 }
-  for (const outcome of outcomes) {
-    if (outcome.status === "rejected") counts.failed += 1
-    else if (isChangeRequestTarget(outcome.value.precheck)) counts.target += 1
-    else counts.excluded += 1
-  }
-  return counts
-}
-
 // 実行を始めると、一覧の「状態」列が行ごとに処理中→結果へ移り、実行バーが進み具合に替わる。
 // 終わった後の件数と失敗分の再実行は、画面の隅に常駐する `ExecutionProgress` が担当する。
 function PreviewSection({ state }: { state: ReadyState }) {
   const { preview } = state
 
-  switch (preview.status) {
-    case "idle":
-      return (
-        <PreviewPanel>
-          <PreviewPlaceholder status="idle" subject="作られる変更リクエスト" />
-        </PreviewPanel>
-      )
-    case "loading":
-      return (
-        <PreviewPanel>
-          <PreviewPlaceholder status="loading" />
-        </PreviewPanel>
-      )
-    case "error":
-      return (
-        <PreviewPanel>
-          <PreviewPlaceholder
-            status="error"
-            message={preview.message}
-            onRetry={state.buildPreview}
-          />
-        </PreviewPanel>
-      )
-    case "empty":
-      return (
-        <PreviewPanel>
-          <PreviewPlaceholder status="empty" />
-        </PreviewPanel>
-      )
-    case "ready":
-      return (
-        <PreviewPanel
-          summary={{
-            counts: {
-              ...countPreview(preview.report.outcomes),
-              outside: state.selection.outside.length,
-            },
-            fixedAt: preview.now,
-          }}
-          onRebuild={state.buildPreview}
-          staleNotice={state.selection.changeNotice}
-          footer={
-            <ExecuteBar
-              description={
-                <>
-                  <strong className="font-semibold">
-                    {state.namespace.label}
-                  </strong>{" "}
-                  の選択{" "}
-                  <span className="tabular-nums">
-                    {state.selection.selectedCount} 件
-                  </span>
-                  のうち{" "}
-                  <strong className="font-semibold tabular-nums">
-                    {state.targetCount} 件
-                  </strong>
-                  に、
-                  <code className="font-mono text-[13px]">
-                    {preview.source}
-                  </code>{" "}
-                  から
-                  {preview.target === "" ? (
-                    "各リポジトリのデフォルトブランチ"
-                  ) : (
-                    <code className="font-mono text-[13px]">
-                      {preview.target}
-                    </code>
-                  )}
-                  への{preview.draft ? "下書きの" : ""}
-                  変更リクエストを作成します。
-                  <ExcludedNote
-                    outside={state.selection.outside.length}
-                    excluded={countPreview(preview.report.outcomes).excluded}
-                    verb="作成しません"
-                  />
-                </>
-              }
-              notice={state.executeNotice}
-              label={`${state.targetCount} 件に変更リクエストを作成`}
-              icon={GitPullRequestIcon}
-              disabled={!state.canExecute}
-              onExecute={state.execute}
-              progress={state.runProgress}
-            />
-          }
-        >
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[23%] pl-4">リポジトリ</TableHead>
-                <TableHead className="w-[22%]">ソース → ターゲット</TableHead>
-                <TableHead className="w-[22%] max-sm:hidden">
-                  タイトル
-                </TableHead>
-                <TableHead className="max-sm:hidden">事前チェック</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {interleaveUnread(
-                preview.report.outcomes,
-                (outcome) => repositoryPath(outcome.repository),
-                state.selection.change?.added ?? [],
-                state.selection.listOrder,
-              ).map((item) =>
-                item.kind === "unread" ? (
-                  <UnreadRow
-                    key={item.path}
-                    path={item.path}
-                    valueColumns={[
-                      { hiddenOnNarrow: false },
-                      { hiddenOnNarrow: true },
-                    ]}
-                  />
-                ) : (
-                  <PreviewRow
-                    key={repositoryPath(item.outcome.repository)}
-                    outcome={item.outcome}
-                    runStatus={
-                      state.rowRunStatuses[
-                        repositoryPath(item.outcome.repository)
-                      ]
-                    }
-                  />
-                ),
-              )}
-              <OutsideRows
-                repositories={state.selection.outside}
-                columnCount={4}
-              />
-            </TableBody>
-          </Table>
-        </PreviewPanel>
-      )
+  if (preview.status !== "ready") {
+    return (
+      <PreviewPanel>
+        <PreviewPlaceholder
+          {...preview}
+          subject="作られる変更リクエスト"
+          onRetry={state.buildPreview}
+        />
+      </PreviewPanel>
+    )
   }
+
+  const counts = countPreview(preview.report.outcomes, (row) =>
+    isChangeRequestTarget(row.precheck),
+  )
+  return (
+    <PreviewPanel
+      summary={{
+        counts: {
+          ...counts,
+          outside: state.selection.outside.length,
+        },
+        fixedAt: preview.now,
+      }}
+      onRebuild={state.buildPreview}
+      staleNotice={state.selection.changeNotice}
+      footer={
+        <ExecuteBar
+          description={
+            <>
+              <strong className="font-semibold">{state.namespace.label}</strong>{" "}
+              の選択{" "}
+              <span className="tabular-nums">
+                {state.selection.selectedCount} 件
+              </span>
+              のうち{" "}
+              <strong className="font-semibold tabular-nums">
+                {state.targetCount} 件
+              </strong>
+              に、
+              <code className="font-mono text-[13px]">{preview.source}</code>{" "}
+              から
+              {preview.target === "" ? (
+                "各リポジトリのデフォルトブランチ"
+              ) : (
+                <code className="font-mono text-[13px]">{preview.target}</code>
+              )}
+              への{preview.draft ? "下書きの" : ""}
+              変更リクエストを作成します。
+              <ExcludedNote
+                outside={state.selection.outside.length}
+                excluded={counts.excluded}
+                verb="作成しません"
+              />
+            </>
+          }
+          notice={state.executeNotice}
+          label={`${state.targetCount} 件に変更リクエストを作成`}
+          icon={GitPullRequestIcon}
+          disabled={!state.canExecute}
+          onExecute={state.execute}
+          progress={state.runProgress}
+        />
+      }
+    >
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="w-[23%] pl-4">リポジトリ</TableHead>
+            <TableHead className="w-[22%]">ソース → ターゲット</TableHead>
+            <TableHead className="w-[22%] max-sm:hidden">タイトル</TableHead>
+            <TableHead className="max-sm:hidden">事前チェック</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {interleaveUnread(
+            preview.report.outcomes,
+            (outcome) => repositoryPath(outcome.repository),
+            state.selection.change?.added ?? [],
+            state.selection.listOrder,
+          ).map((item) =>
+            item.kind === "unread" ? (
+              <UnreadRow
+                key={item.path}
+                path={item.path}
+                valueColumns={[
+                  { hiddenOnNarrow: false },
+                  { hiddenOnNarrow: true },
+                ]}
+              />
+            ) : (
+              <PreviewRow
+                key={repositoryPath(item.outcome.repository)}
+                outcome={item.outcome}
+                runStatus={
+                  state.rowRunStatuses[repositoryPath(item.outcome.repository)]
+                }
+              />
+            ),
+          )}
+          <OutsideRows repositories={state.selection.outside} columnCount={4} />
+        </TableBody>
+      </Table>
+    </PreviewPanel>
+  )
 }
 
 function ChangeRequestForm({ state }: { state: ReadyState }) {

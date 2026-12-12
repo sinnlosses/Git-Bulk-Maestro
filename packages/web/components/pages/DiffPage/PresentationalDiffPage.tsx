@@ -428,82 +428,59 @@ function ReportToolbar({
 function ReportSection({ state }: { state: ReadyState }) {
   const { report } = state
 
-  switch (report.status) {
-    case "idle":
-      return (
-        <ReportFrame>
-          <Empty className="py-12">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <GitCompareIcon aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>まだレポートがありません</EmptyTitle>
-              <EmptyDescription>
-                上で比較元と比較先を決めて「レポートを作成」を押すと、リポジトリごとのコミットがここに並びます。
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </ReportFrame>
-      )
-    case "loading":
-      return (
-        <ReportFrame>
-          <PreviewPlaceholder status="loading" />
-        </ReportFrame>
-      )
-    case "error":
-      return (
-        <ReportFrame>
-          <PreviewPlaceholder
-            status="error"
-            message={report.message}
-            onRetry={state.buildReport}
-          />
-        </ReportFrame>
-      )
-    case "empty":
-      return (
-        <ReportFrame>
-          <PreviewPlaceholder status="empty" />
-        </ReportFrame>
-      )
-    case "ready":
-      return (
-        <ReportFrame>
-          <ReportToolbar
-            state={state}
-            counts={countRows(report.report.outcomes)}
-          />
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[30%] pl-4">リポジトリ</TableHead>
-                <TableHead className="w-[26%]">比較元 → 比較先</TableHead>
-                <TableHead className="w-[12%]">コミット数</TableHead>
-                <TableHead className="max-sm:hidden">状態</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {state.visibleOutcomes.map((outcome) => {
-                const path = repositoryPath(outcome.repository)
-                return (
-                  <ReportRows
-                    key={path}
-                    outcome={outcome}
-                    open={state.isOpen(path)}
-                    onToggle={() => state.toggleOpen(path)}
-                  />
-                )
-              })}
-              <OutsideRows
-                repositories={state.selection.outside}
-                columnCount={4}
-              />
-            </TableBody>
-          </Table>
-        </ReportFrame>
-      )
+  if (report.status !== "ready") {
+    return (
+      <ReportFrame>
+        <PreviewPlaceholder
+          {...report}
+          idle={
+            <Empty className="py-12">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <GitCompareIcon aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>まだレポートがありません</EmptyTitle>
+                <EmptyDescription>
+                  上で比較元と比較先を決めて「レポートを作成」を押すと、リポジトリごとのコミットがここに並びます。
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          }
+          onRetry={state.buildReport}
+        />
+      </ReportFrame>
+    )
   }
+
+  return (
+    <ReportFrame>
+      <ReportToolbar state={state} counts={countRows(report.report.outcomes)} />
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="w-[30%] pl-4">リポジトリ</TableHead>
+            <TableHead className="w-[26%]">比較元 → 比較先</TableHead>
+            <TableHead className="w-[12%]">コミット数</TableHead>
+            <TableHead className="max-sm:hidden">状態</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {state.visibleOutcomes.map((outcome) => {
+            const path = repositoryPath(outcome.repository)
+            return (
+              <ReportRows
+                key={path}
+                outcome={outcome}
+                open={state.isOpen(path)}
+                onToggle={() => state.toggleOpen(path)}
+              />
+            )
+          })}
+          <OutsideRows repositories={state.selection.outside} columnCount={4} />
+        </TableBody>
+      </Table>
+    </ReportFrame>
+  )
 }
 
 function ReportFrame({ children }: { children: ReactNode }) {

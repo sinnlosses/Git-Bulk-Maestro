@@ -348,77 +348,54 @@ function ResultFrame({ children }: { children: ReactNode }) {
 function ResultSection({ state }: { state: ReadyState }) {
   const { result } = state
 
-  switch (result.status) {
-    case "idle":
-      return (
-        <ResultFrame>
-          <Empty className="py-12">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <SearchIcon aria-hidden="true" />
-              </EmptyMedia>
-              <EmptyTitle>まだ検索結果がありません</EmptyTitle>
-              <EmptyDescription>
-                上で検索語を入れて「検索」を押すと、リポジトリごとに一致した ref
-                がここに並びます。
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        </ResultFrame>
-      )
-    case "loading":
-      return (
-        <ResultFrame>
-          <PreviewPlaceholder status="loading" />
-        </ResultFrame>
-      )
-    case "error":
-      return (
-        <ResultFrame>
-          <PreviewPlaceholder
-            status="error"
-            message={result.message}
-            onRetry={state.search}
-          />
-        </ResultFrame>
-      )
-    case "empty":
-      return (
-        <ResultFrame>
-          <PreviewPlaceholder status="empty" />
-        </ResultFrame>
-      )
-    case "ready":
-      return (
-        <ResultFrame>
-          <ResultToolbar
-            state={state}
-            counts={countRows(result.report.outcomes)}
-          />
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="w-[30%] pl-4">リポジトリ</TableHead>
-                <TableHead className="w-[30%] max-sm:hidden">状態</TableHead>
-                <TableHead>一致した ref</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {state.visibleOutcomes.map((outcome) => (
-                <ResultRow
-                  key={repositoryPath(outcome.repository)}
-                  outcome={outcome}
-                />
-              ))}
-              <OutsideRows
-                repositories={state.selection.outside}
-                columnCount={3}
-              />
-            </TableBody>
-          </Table>
-        </ResultFrame>
-      )
+  if (result.status !== "ready") {
+    return (
+      <ResultFrame>
+        <PreviewPlaceholder
+          {...result}
+          idle={
+            <Empty className="py-12">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <SearchIcon aria-hidden="true" />
+                </EmptyMedia>
+                <EmptyTitle>まだ検索結果がありません</EmptyTitle>
+                <EmptyDescription>
+                  上で検索語を入れて「検索」を押すと、リポジトリごとに一致した
+                  ref がここに並びます。
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          }
+          onRetry={state.search}
+        />
+      </ResultFrame>
+    )
   }
+
+  return (
+    <ResultFrame>
+      <ResultToolbar state={state} counts={countRows(result.report.outcomes)} />
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="w-[30%] pl-4">リポジトリ</TableHead>
+            <TableHead className="w-[30%] max-sm:hidden">状態</TableHead>
+            <TableHead>一致した ref</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {state.visibleOutcomes.map((outcome) => (
+            <ResultRow
+              key={repositoryPath(outcome.repository)}
+              outcome={outcome}
+            />
+          ))}
+          <OutsideRows repositories={state.selection.outside} columnCount={3} />
+        </TableBody>
+      </Table>
+    </ResultFrame>
+  )
 }
 
 function SearchBody({ state }: { state: SearchPageState }) {
