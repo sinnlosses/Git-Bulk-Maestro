@@ -1,3 +1,4 @@
+import { sortBy } from "remeda"
 import type { RepositoryRef, Tag } from "./types"
 
 /** `{date}` の書式。既定は `YYYY-MM-DD`。 */
@@ -62,14 +63,6 @@ function parseSemver(
   }
 }
 
-// 数値として比較する。`v1.10.0` と `v1.2.3` を文字列比較すると `"1.10.0" < "1.2.3"` になって
-// 壊れるため、必ず major → minor → patch の順に数値で比較する。
-function compareSemver(a: Semver, b: Semver): number {
-  if (a.major !== b.major) return a.major - b.major
-  if (a.minor !== b.minor) return a.minor - b.minor
-  return a.patch - b.patch
-}
-
 /**
  * semver として解釈できる(かつプレリリースでない)タグのうち最大のものを返す。
  *
@@ -91,14 +84,18 @@ export function previousReleaseTag(tags: readonly Tag[]): Tag | undefined {
 
 // semver として解釈でき、プレリリースでないタグを、大きい順に並べる。同じ版は入力の順を保つ。
 function releaseTagsDescending(tags: readonly Tag[]): Tag[] {
-  const releases: { tag: Tag; version: Semver }[] = []
-  for (const tag of tags) {
+  const releases = tags.flatMap((tag) => {
     const parsed = parseSemver(tag.name)
-    if (parsed === undefined || parsed.isPrerelease) continue
-    releases.push({ tag, version: parsed.version })
-  }
-  releases.sort((a, b) => compareSemver(b.version, a.version))
-  return releases.map((release) => release.tag)
+    if (parsed === undefined || parsed.isPrerelease) return []
+    return [{ tag, version: parsed.version }]
+  })
+  // `v1.10.0` と `v1.2.3` を文字列比較すると壊れるため、major → minor → patch の順に数値で比較する。
+  return sortBy(
+    releases,
+    [(release) => release.version.major, "desc"],
+    [(release) => release.version.minor, "desc"],
+    [(release) => release.version.patch, "desc"],
+  ).map((release) => release.tag)
 }
 
 function latestReleaseVersion(tags: readonly Tag[]): Semver | undefined {

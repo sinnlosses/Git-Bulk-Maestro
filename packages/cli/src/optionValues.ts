@@ -1,4 +1,5 @@
 import type { Command } from "commander"
+import { filter, isString } from "remeda"
 
 /**
  * 空の値を許す、値を取るオプション(長い名前で書く)。ここに無いオプションは、空か空白だけの値を
@@ -24,11 +25,8 @@ function commandChain(command: Command): Command[] {
 }
 
 function valuesOf(value: unknown): string[] {
-  if (typeof value === "string") return [value]
-  if (Array.isArray(value)) {
-    return value.filter((item): item is string => typeof item === "string")
-  }
-  return []
+  if (isString(value)) return [value]
+  return Array.isArray(value) ? filter(value, isString) : []
 }
 
 /**

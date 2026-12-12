@@ -14,6 +14,7 @@
   "dependencies": {
     "@git-bulk-maestro/core": "workspace:*",
     "commander": "^15.0.0",
+    "remeda": "^2.62.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

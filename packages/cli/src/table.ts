@@ -1,11 +1,12 @@
+import { sumBy } from "remeda"
+
 // 全角文字は端末上で2桁ぶんの幅を取るため、文字数で詰める `padEnd` では列が揃わない。
 const WIDE_CHARACTER =
   /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]/
 
 export function displayWidth(text: string): number {
-  return [...text].reduce(
-    (width, character) => width + (WIDE_CHARACTER.test(character) ? 2 : 1),
-    0,
+  return sumBy([...text], (character) =>
+    WIDE_CHARACTER.test(character) ? 2 : 1,
   )
 }
 

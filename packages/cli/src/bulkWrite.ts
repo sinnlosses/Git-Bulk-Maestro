@@ -88,11 +88,9 @@ export interface BulkWriteDefinition<Row, Artifact> {
 }
 
 function fulfilledValues<T>(report: BulkReport<T>): T[] {
-  const values: T[] = []
-  for (const outcome of report.outcomes) {
-    if (outcome.status === "fulfilled") values.push(outcome.value)
-  }
-  return values
+  return report.outcomes.flatMap((outcome) =>
+    outcome.status === "fulfilled" ? [outcome.value] : [],
+  )
 }
 
 function printPreview<Row, Artifact>(

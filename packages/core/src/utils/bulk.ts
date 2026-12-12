@@ -1,3 +1,4 @@
+import { filter, isDefined } from "remeda"
 import type { RepositoryRef } from "../domain/types"
 import { forEachConcurrently } from "./concurrency"
 
@@ -62,9 +63,7 @@ export async function runBulk<T>(
     },
   )
 
-  const outcomes = slots.filter(
-    (outcome): outcome is BulkOutcome<T> => outcome !== undefined,
-  )
+  const outcomes = filter(slots, isDefined)
 
   return {
     outcomes,

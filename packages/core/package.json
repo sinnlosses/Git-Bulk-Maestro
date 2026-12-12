@@ -17,6 +17,7 @@
   "dependencies": {
     "@gitbeaker/rest": "^43.8.0",
     "@octokit/rest": "^22.0.1",
+    "remeda": "^2.62.4",
     "zod": "^4.6.7"
   }
 }

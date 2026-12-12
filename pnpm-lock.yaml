@@ -26,6 +26,9 @@ importers:
       commander:
         specifier: ^15.0.0
         version: 15.0.0
+      remeda:
+        specifier: ^2.62.4
+        version: 2.62.4
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -51,6 +54,9 @@ importers:
       '@octokit/rest':
         specifier: ^22.0.1
         version: 22.0.1
+      remeda:
+        specifier: ^2.62.4
+        version: 2.62.4
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -2030,6 +2036,10 @@ packages:
     resolution: {integrity: sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog==}
     engines: {node: '>=0.10.0'}
 
+  remeda@2.62.4:
+    resolution: {integrity: sha512-u0uEqb84MKrAEl8oiL98KI0BHT/6h64XlEFv2lg7FBHHMmsWp7FRhPeZo94fzP5UW9dmBgF+067KSwfRczOdoA==}
+    engines: {node: '>=18.0.0'}
+
   rolldown@1.2.8:
     resolution: {integrity: sha512-Z67nTmhZe7anqnM/EjI392w5i/ANUinjip7QYsOyN37oayduxt3ksdX0hf5OOamkAd53BiIHfbfSzfUmzKFQqQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -3986,6 +3996,8 @@ snapshots:
       '@types/react': 19.3.0
 
   react@19.3.0: {}
+
+  remeda@2.62.4: {}
 
   rolldown@1.2.8:
     dependencies:
