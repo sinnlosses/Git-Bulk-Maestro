@@ -1,32 +1,23 @@
 "use client"
 
+import { readJson, writeJson } from "../../lib/storage"
 import {
-  parseStoredSelection,
   type RepositorySelection,
+  repositorySelectionSchema,
   selectionStorageKey,
 } from "./selection"
 
 export function readStoredSelection(
   key: string,
 ): RepositorySelection | undefined {
-  try {
-    const raw = localStorage.getItem(key)
-    return raw === null ? undefined : parseStoredSelection(raw)
-  } catch {
-    // localStorage に触れないときも、記憶が無いものとして全選択で動き続ける。
-    return undefined
-  }
+  return readJson(key, repositorySelectionSchema)
 }
 
 export function writeStoredSelection(
   key: string,
   selection: RepositorySelection,
 ): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(selection))
-  } catch {
-    // 保存に失敗しても、このセッション中はメモリ上の選択を使う
-  }
+  writeJson(key, selection)
 }
 
 /** 前回の選択の件数。パネルの Namespace の切り替えに添える。記憶が無ければ `undefined`。 */

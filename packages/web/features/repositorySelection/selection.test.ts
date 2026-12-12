@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { parseJson } from "../../lib/storage"
 import {
   describeSelectionChange,
   deselectRepositories,
@@ -7,24 +8,27 @@ import {
   isPreviewStale,
   markAllKnown,
   newRepositories,
-  parseStoredSelection,
+  repositorySelectionSchema,
   resolveSelection,
   selectRepositories,
   toggleRepository,
 } from "./selection"
 
-describe("parseStoredSelection", () => {
+const parseStored = (raw: string) => parseJson(raw, repositorySelectionSchema)
+
+describe("保存された選択の読み込み", () => {
   it("壊れた値・古い形は未記憶として扱う", () => {
-    expect(parseStoredSelection("{")).toBeUndefined()
-    expect(parseStoredSelection("null")).toBeUndefined()
-    expect(parseStoredSelection('{"selected":["a/x"]}')).toBeUndefined()
-    expect(parseStoredSelection('{"selected":[1],"known":[]}')).toBeUndefined()
+    expect(parseStored("{")).toBeUndefined()
+    expect(parseStored("null")).toBeUndefined()
+    expect(parseStored('{"selected":["a/x"]}')).toBeUndefined()
+    expect(parseStored('{"selected":[1],"known":[]}')).toBeUndefined()
   })
 
   it("正しい値を読む", () => {
-    expect(
-      parseStoredSelection('{"selected":["a/x"],"known":["a/x"]}'),
-    ).toEqual({ selected: ["a/x"], known: ["a/x"] })
+    expect(parseStored('{"selected":["a/x"],"known":["a/x"]}')).toEqual({
+      selected: ["a/x"],
+      known: ["a/x"],
+    })
   })
 })
 

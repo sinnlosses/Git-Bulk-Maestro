@@ -8,6 +8,7 @@ import {
   useEffect,
   useState,
 } from "react"
+import { writeText } from "../../lib/storage"
 import { THEME_STORAGE_KEY, type Theme } from "./types"
 
 interface ThemeContextValue {
@@ -32,11 +33,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setTheme((previous) => {
       const next: Theme = previous === "dark" ? "light" : "dark"
       document.documentElement.dataset.theme = next
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, next)
-      } catch {
-        // プライベートモード等で localStorage が使えない場合は、このセッションだけ反映する
-      }
+      writeText(THEME_STORAGE_KEY, next)
       return next
     })
   }, [])

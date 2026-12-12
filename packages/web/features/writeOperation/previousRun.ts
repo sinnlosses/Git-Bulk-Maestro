@@ -14,7 +14,7 @@ export interface PreviousRunResultRow {
  * 操作の画面での、直近の実行の記録(`docs/design-mock.md`「前回の実行」)。
  *
  * `ExecutionProgress`(画面の隅の進行状況)が閉じられた後も、直近30日以内であれば
- * 残り続ける(`localStorage` の履歴から読む)。
+ * 残り続ける(保存した履歴から読む)。
  */
 export type PreviousRunState =
   | { status: "none" }

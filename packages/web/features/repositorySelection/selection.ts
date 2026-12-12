@@ -1,3 +1,5 @@
+import { z } from "zod"
+
 /**
  * 対象リポジトリの選択(`docs/glossary.md`「選択」)の判定。描画と保存から切り離した純粋な関数だけを置く。
  *
@@ -19,26 +21,10 @@ export function selectionStorageKey(
   return `gbm:selection:${kind}:${host}:${namespacePath}`
 }
 
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === "string")
-}
-
-/** 保存値を読む。壊れている・古い形のときは `undefined`(呼ぶ側が全選択へ戻す)。 */
-export function parseStoredSelection(
-  raw: string,
-): RepositorySelection | undefined {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    return undefined
-  }
-  if (typeof parsed !== "object" || parsed === null) return undefined
-
-  const { selected, known } = parsed as Record<string, unknown>
-  if (!isStringArray(selected) || !isStringArray(known)) return undefined
-  return { selected, known }
-}
+export const repositorySelectionSchema = z.object({
+  selected: z.array(z.string()),
+  known: z.array(z.string()),
+})
 
 /**
  * 保存された選択を、いま Namespace にあるリポジトリへ合わせる。

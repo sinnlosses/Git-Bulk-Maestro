@@ -1,8 +1,6 @@
-import {
-  describeWriteArtifact,
-  type RepositoryRef,
-  type WriteArtifactSummary,
-} from "@git-bulk-maestro/core"
+import { describeWriteArtifact } from "@git-bulk-maestro/core"
+import { z } from "zod"
+import { parseJson } from "../../lib/storage"
 import type { WriteRun } from "./types"
 import { summarizeRun } from "./types"
 
@@ -10,35 +8,48 @@ import { summarizeRun } from "./types"
 const RETENTION_DAYS = 30
 const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000
 
-/** 履歴1件が持つ、リポジトリ1件分の結果。 */
-export interface WriteRunHistoryResult {
-  repository: RepositoryRef
-  succeeded: boolean
-  /** 失敗の理由。成功した行では undefined。 */
-  reason: string | undefined
-  /**
-   * 作られたものの名前とリンク。失敗した行では undefined。保存済みの記録を読めるよう、
-   * 種別ごとの値ではなく名前とリンクだけを持つ。
-   */
-  artifact: WriteArtifactSummary | undefined
-}
+// 作られたものの名前とリンク。保存済みの記録を読めるよう、種別ごとの値ではなく名前と
+// リンクだけを持つ。壊れているときは捨てて、記録そのものは残す。
+const artifactSchema = z
+  .object({ name: z.string().min(1), url: z.string().optional() })
+  .optional()
+  .catch(undefined)
+
+/**
+ * 履歴1件が持つ、リポジトリ1件分の結果。
+ *
+ * `reason` は失敗の理由で、成功した行では無い。`artifact` は失敗した行では無い。
+ */
+const resultSchema = z.object({
+  repository: z.object({
+    namespace: z.string().min(1),
+    name: z.string().min(1),
+  }),
+  succeeded: z.boolean(),
+  reason: z.string().optional(),
+  artifact: artifactSchema,
+})
+
+export type WriteRunHistoryResult = z.infer<typeof resultSchema>
 
 /**
  * 実行を1回分、記録として残す形(`docs/glossary.md`「実行」)。
  *
  * アクセストークンは持たない(`WriteRun` 自体が持っていないため、変換元にも含まれない)。
  * `startedAt` は ISO 8601 文字列で持つ(`JSON.stringify` でそのまま書き出せて、`Date.parse`
- * で読み戻せる形)。
+ * で読み戻せる形)。結果の1件でも壊れていれば、そのレコード全体を捨てる(部分的な復元はしない)。
  */
-export interface WriteRunHistoryEntry {
-  id: string
-  operationLabel: string
-  startedAt: string
-  targetCount: number
-  succeededCount: number
-  failedCount: number
-  results: readonly WriteRunHistoryResult[]
-}
+const entrySchema = z.object({
+  id: z.string().min(1),
+  operationLabel: z.string().min(1),
+  startedAt: z.string().refine((value) => !Number.isNaN(Date.parse(value))),
+  targetCount: z.number(),
+  succeededCount: z.number(),
+  failedCount: z.number(),
+  results: z.array(resultSchema),
+})
+
+export type WriteRunHistoryEntry = z.infer<typeof entrySchema>
 
 /** 終わった実行から履歴レコードを作る。件数は `summarizeRun()` の値をそのまま使う。 */
 export function toHistoryEntry(run: WriteRun): WriteRunHistoryEntry {
@@ -78,85 +89,6 @@ function isWithinRetention(startedAtMs: number, nowMs: number): boolean {
   return nowMs - startedAtMs <= RETENTION_MS
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
-}
-
-function parseRepository(value: unknown): RepositoryRef | undefined {
-  if (!isRecord(value)) return undefined
-  const { namespace, name } = value
-  if (typeof namespace !== "string" || namespace.length === 0) return undefined
-  if (typeof name !== "string" || name.length === 0) return undefined
-  return { namespace, name }
-}
-
-function parseArtifact(value: unknown): WriteArtifactSummary | undefined {
-  if (value === undefined) return undefined
-  if (!isRecord(value)) return undefined
-  const { name, url } = value
-  if (typeof name !== "string" || name.length === 0) return undefined
-  if (url !== undefined && typeof url !== "string") return undefined
-  return { name, url }
-}
-
-function parseResult(value: unknown): WriteRunHistoryResult | undefined {
-  if (!isRecord(value)) return undefined
-  const { succeeded, reason } = value
-  const repository = parseRepository(value.repository)
-  if (repository === undefined) return undefined
-  if (typeof succeeded !== "boolean") return undefined
-  if (reason !== undefined && typeof reason !== "string") return undefined
-  const artifact = parseArtifact(value.artifact)
-  return { repository, succeeded, reason, artifact }
-}
-
-// 1件でも壊れている行があれば、そのレコード全体を捨てる(部分的な復元はしない)。
-function parseResults(
-  value: unknown,
-): readonly WriteRunHistoryResult[] | undefined {
-  if (!Array.isArray(value)) return undefined
-  const results: WriteRunHistoryResult[] = []
-  for (const raw of value) {
-    const result = parseResult(raw)
-    if (result === undefined) return undefined
-    results.push(result)
-  }
-  return results
-}
-
-function parseEntry(value: unknown): WriteRunHistoryEntry | undefined {
-  if (!isRecord(value)) return undefined
-  const {
-    id,
-    operationLabel,
-    startedAt,
-    targetCount,
-    succeededCount,
-    failedCount,
-  } = value
-  if (typeof id !== "string" || id.length === 0) return undefined
-  if (typeof operationLabel !== "string" || operationLabel.length === 0) {
-    return undefined
-  }
-  if (typeof startedAt !== "string") return undefined
-  if (Number.isNaN(Date.parse(startedAt))) return undefined
-  if (typeof targetCount !== "number") return undefined
-  if (typeof succeededCount !== "number") return undefined
-  if (typeof failedCount !== "number") return undefined
-  const results = parseResults(value.results)
-  if (results === undefined) return undefined
-
-  return {
-    id,
-    operationLabel,
-    startedAt,
-    targetCount,
-    succeededCount,
-    failedCount,
-    results,
-  }
-}
-
 /**
  * 保存されている(かもしれない)JSON 文字列から、有効な履歴レコードだけを取り出す。
  *
@@ -168,21 +100,15 @@ export function parseWriteRunHistory(
   raw: string,
   nowMs: number,
 ): WriteRunHistoryEntry[] {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    return []
-  }
-  if (!Array.isArray(parsed)) return []
+  const items = parseJson(raw, z.array(z.unknown())) ?? []
 
-  const entries: WriteRunHistoryEntry[] = []
-  for (const item of parsed) {
-    const entry = parseEntry(item)
-    if (entry === undefined) continue
-    if (!isWithinRetention(Date.parse(entry.startedAt), nowMs)) continue
-    entries.push(entry)
-  }
+  const entries = items.flatMap((item) => {
+    const parsed = entrySchema.safeParse(item)
+    return parsed.success &&
+      isWithinRetention(Date.parse(parsed.data.startedAt), nowMs)
+      ? [parsed.data]
+      : []
+  })
 
   return entries.sort(
     (a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt),

@@ -89,7 +89,7 @@ export function useWriteOperation<Row, Snapshot extends object>(
   const [startRejection, setStartRejection] = useState<string | undefined>(
     undefined,
   )
-  // 初期値はサーバーと同じ「記録なし」にしておき、マウント後に `localStorage` の履歴へ合わせる
+  // 初期値はサーバーと同じ「記録なし」にしておき、マウント後に 保存した履歴へ合わせる
   // (`features/connection` の ConnectionProvider と同じくハイドレーション不一致を避けるため)。
   const [previousRun, setPreviousRun] = useState<PreviousRunState>({
     status: "none",

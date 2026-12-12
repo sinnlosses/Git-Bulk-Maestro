@@ -14,8 +14,9 @@ import {
   useRef,
   useState,
 } from "react"
+import { readJson, removeKey, writeJson } from "../../lib/storage"
 import { type StoredConnection, useConnection } from "../connection"
-import { NAMESPACE_STORAGE_KEY, type StoredNamespaceSelection } from "./types"
+import { NAMESPACE_STORAGE_KEY, storedNamespaceSelectionSchema } from "./types"
 
 /**
  * Namespace 一覧の取得状態。
@@ -42,56 +43,6 @@ const NamespaceContext = createContext<NamespaceContextValue | undefined>(
   undefined,
 )
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
-}
-
-// 保存値が壊れている(JSON でない・path が無い)場合は「未選択」として扱う。
-function parseStoredSelection(
-  raw: string,
-): StoredNamespaceSelection | undefined {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    return undefined
-  }
-
-  if (!isRecord(parsed)) return undefined
-
-  const { path } = parsed
-  if (typeof path !== "string" || path.length === 0) return undefined
-
-  return { path }
-}
-
-function readStoredSelection(): StoredNamespaceSelection | undefined {
-  try {
-    const raw = localStorage.getItem(NAMESPACE_STORAGE_KEY)
-    return raw === null ? undefined : parseStoredSelection(raw)
-  } catch {
-    // プライベートウィンドウやサイトデータのブロックで localStorage に触れないことがある。
-    // その場合も画面を壊さず「未選択」として扱う。
-    return undefined
-  }
-}
-
-function writeStoredSelection(selection: StoredNamespaceSelection): void {
-  try {
-    localStorage.setItem(NAMESPACE_STORAGE_KEY, JSON.stringify(selection))
-  } catch {
-    // 保存に失敗しても、このセッション中はメモリ上の値をそのまま使う
-  }
-}
-
-function clearStoredSelection(): void {
-  try {
-    localStorage.removeItem(NAMESPACE_STORAGE_KEY)
-  } catch {
-    // 失敗しても致命的ではない(次回起動時に古い値が残るだけ)
-  }
-}
-
 export function NamespaceProvider({ children }: { children: ReactNode }) {
   const { connection } = useConnection()
 
@@ -107,7 +58,9 @@ export function NamespaceProvider({ children }: { children: ReactNode }) {
   const requestIdRef = useRef(0)
 
   useEffect(() => {
-    setSelectedPath(readStoredSelection()?.path)
+    setSelectedPath(
+      readJson(NAMESPACE_STORAGE_KEY, storedNamespaceSelectionSchema)?.path,
+    )
   }, [])
 
   const fetchNamespaces = useCallback((target: StoredConnection) => {
@@ -153,13 +106,13 @@ export function NamespaceProvider({ children }: { children: ReactNode }) {
     )
     if (!stillExists) {
       setSelectedPath(undefined)
-      clearStoredSelection()
+      removeKey(NAMESPACE_STORAGE_KEY)
     }
   }, [list, selectedPath])
 
   const selectNamespace = useCallback((namespace: Namespace) => {
     setSelectedPath(namespace.path)
-    writeStoredSelection({ path: namespace.path })
+    writeJson(NAMESPACE_STORAGE_KEY, { path: namespace.path })
   }, [])
 
   const reload = useCallback(() => {
