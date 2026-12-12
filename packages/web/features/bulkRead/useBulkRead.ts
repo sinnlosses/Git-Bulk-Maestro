@@ -4,6 +4,7 @@ import {
   type BulkReport,
   ConnectionError,
   createPlatformAdapter,
+  type PlatformAdapter,
   type RepositoryRef,
   repositoryPath,
   runBulk,
@@ -30,7 +31,7 @@ import {
 } from "./readState"
 
 /** 1リポジトリぶんを読むときに渡すアダプタ。 */
-export type ReadAdapter = ReturnType<typeof createPlatformAdapter>
+export type ReadAdapter = PlatformAdapter
 
 /**
  * 取得が終わったときの中身。始めた時点の入力の控え(`Snapshot`)と、リポジトリごとの結果、

@@ -76,7 +76,6 @@ export interface ConnectionIdentity {
  * `Pick<PlatformAdapter, "listTags" | "createTag">` のように絞る。
  */
 export interface PlatformAdapter {
-  kind: PlatformKind
   /** 接続できるかを確かめる。失敗は例外で返す。 */
   verifyConnection: () => Promise<ConnectionIdentity>
   listNamespaces: () => Promise<Namespace[]>

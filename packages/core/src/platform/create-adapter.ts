@@ -47,33 +47,8 @@ import type { Connection, PlatformAdapter } from "./adapter"
 /**
  * 接続からプラットフォームごとの実装を選び、関数テーブルとして組み立てる。呼び出し側は
  * これだけを使い、`connection.endpoint.kind` を自分で見ない。
- *
- * 戻り値は今実装があるメソッドだけに絞ってある。後続タスクで実装が増えたら、この `Pick` に
- * 並びを足していく(未実装のメソッドにスタブは置かない)。
  */
-export function createPlatformAdapter(
-  connection: Connection,
-): Pick<
-  PlatformAdapter,
-  | "verifyConnection"
-  | "listNamespaces"
-  | "listRepositories"
-  | "listTags"
-  | "hasCommitsSince"
-  | "createTag"
-  | "findBranch"
-  | "listBranches"
-  | "listAllTags"
-  | "createBranch"
-  | "createChangeRequest"
-  | "findOpenChangeRequest"
-  | "hasCommitsAhead"
-  | "compareRefs"
-  | "setDefaultBranch"
-  | "startCiRun"
-  | "findLatestCiRun"
-  | "findWorkflow"
-> {
+export function createPlatformAdapter(connection: Connection): PlatformAdapter {
   // `default` を置かないのは、プラットフォームを増やしたときに型エラーで気づけるように
   // するため(`platform/labels.ts` と同じ形)。
   switch (connection.endpoint.kind) {

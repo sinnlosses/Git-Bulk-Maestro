@@ -271,9 +271,8 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
    `gitlabClient()` で作り、`new Octokit()`・`new Gitlab()` を直接書かない(GitHub 側は SDK の
    リクエストのログを利用者へ出さないため、ここで止めている)。リポジトリごとに回す処理は
    `runBulk()` か `forEachConcurrently()`(`utils/concurrency.ts`)を使い、並行実行を手書きしない
-   - 漏れたとき: `WriteAdapter` に足すと `packages/web/features/execution/ExecutionProvider.tsx` が
-     型エラー(`createPlatformAdapter()` の戻り値が満たさない)。`create-adapter.ts` の `Pick` に
-     足すと、GitHub と GitLab の実装の片方でも欠けた側が型エラー(TS2741)
+   - 漏れたとき: `PlatformAdapter` にメソッドを足すと、GitHub と GitLab の実装の片方でも欠けた側が
+     型エラー(TS2741)になる(`createPlatformAdapter()` の戻り値の型が `PlatformAdapter` のため)
 4. **偽プラットフォームと契約テスト**: 「偽プラットフォーム」の「エンドポイントを足す手順」に従う
    - 漏れたとき: 契約テストのシナリオを足していれば `src/contract.test.ts` が失敗する。シナリオ
      自体の足し忘れは、ファイルの最後の「アダプタのメソッドの網羅」が、どのシナリオからも呼ばれて
@@ -346,8 +345,8 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
 1. **判定の規則と表示語**: 1リポジトリぶんの読み取りの結果の型と計算、状態の短い文を
    `packages/core/src/domain/` に置き、`src/index.ts` から export する
    - 漏れたとき: 検出なし(書き方の規則。レビューで見る)
-2. **アダプタのメソッド**: 書き込み操作の手順3と同じ。`create-adapter.ts` の `Pick` に足す
-   - 漏れたとき: GitHub と GitLab の実装の片方でも欠けた側が型エラー(TS2741)
+2. **アダプタのメソッド**: 書き込み操作の手順3と同じ。`PlatformAdapter` に足す
+   - 漏れたとき: `PlatformAdapter` に足すと、GitHub と GitLab の実装の片方でも欠けた側が型エラー(TS2741)
 3. **偽プラットフォームと契約テスト**: 書き込み操作の手順4と同じ。アダプタが呼ぶ SDK の経路を
    偽プラットフォームが持たないと、契約テストは 404 の `ConnectionError` で失敗する(一覧の取得
    だけでなく、リンクの導出に引くリポジトリ・プロジェクトの取得も含む)。ページをまたぐ一覧は

@@ -5,6 +5,7 @@ import {
   createPlatformAdapter,
   latestReleaseTag,
   type Namespace,
+  type PlatformAdapter,
   type PlatformKind,
   type RepositoryRef,
   type Tag,
@@ -22,7 +23,7 @@ const consoleSpies = vi.hoisted(() => ({
 // 実際のアダプタを偽プラットフォームに HTTP で接続し、同じシナリオを各プラットフォームで走らせて、
 // 中立の型の結果が一致することを確かめる。
 
-type Adapter = ReturnType<typeof createPlatformAdapter>
+type Adapter = PlatformAdapter
 
 const PLATFORMS: readonly PlatformKind[] = ["github", "gitlab"]
 
@@ -62,7 +63,7 @@ function adapterFor(kind: PlatformKind, token = platform.token): Adapter {
       return method(...args)
     }
   }
-  return recorded as Adapter
+  return recorded as unknown as Adapter
 }
 
 interface PlatformResult<T> {
