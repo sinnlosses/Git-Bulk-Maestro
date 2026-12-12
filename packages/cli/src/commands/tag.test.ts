@@ -1,43 +1,19 @@
-import type {
-  BulkReport,
-  Namespace,
-  RepositoryRef,
-  RepositorySummary,
-  Tag,
-} from "@git-bulk-maestro/core"
+import type { RepositoryRef, Tag } from "@git-bulk-maestro/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  captureConsole,
+  namespace,
+  repo,
+  repositoriesReport,
+} from "../testFixtures"
 import {
   runTagCreate,
   type TagCreateAdapter,
   type TagCreateParams,
 } from "./tag"
 
-function namespace(): Namespace {
-  return { kind: "organization", path: "acme", label: "Acme" }
-}
-
-function repo(name: string): RepositoryRef {
-  return { namespace: "acme", name }
-}
-
 function tag(name: string): Tag {
   return { name, commitSha: `sha-${name}`, webUrl: undefined }
-}
-
-function repositoriesReport(
-  names: readonly string[],
-): BulkReport<RepositorySummary> {
-  const outcomes = names.map((name) => ({
-    status: "fulfilled" as const,
-    repository: repo(name),
-    value: {
-      repository: repo(name),
-      defaultBranch: "main",
-      webUrl: undefined,
-      openChangeRequestCount: 0,
-    },
-  }))
-  return { outcomes, succeeded: outcomes.length, failed: 0 }
 }
 
 interface AdapterOptions {
@@ -87,25 +63,7 @@ function baseParams(overrides: Partial<TagCreateParams> = {}): TagCreateParams {
   }
 }
 
-let logSpy: ReturnType<typeof vi.spyOn>
-
-beforeEach(() => {
-  logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
-  vi.spyOn(console, "error").mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-function lastLoggedJson(): unknown {
-  const lastCall = logSpy.mock.calls.at(-1)
-  const output = lastCall?.[0]
-  if (typeof output !== "string") {
-    throw new Error("console.log に文字列以外が渡されました")
-  }
-  return JSON.parse(output)
-}
+const { loggedText, lastLoggedJson } = captureConsole()
 
 describe("runTagCreate", () => {
   it("--dry-run では createTag を一切呼ばない", async () => {
@@ -287,10 +245,6 @@ function mixedAdapter(): TagCreateAdapter {
       return { name, commitSha: "new-sha", webUrl: undefined }
     }),
   }
-}
-
-function loggedText(): string {
-  return logSpy.mock.calls.map((args: unknown[]) => args.join(" ")).join("\n")
 }
 
 describe("runTagCreate の出力", () => {

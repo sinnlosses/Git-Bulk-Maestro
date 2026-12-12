@@ -1,12 +1,12 @@
-import type {
-  BulkReport,
-  CiRun,
-  Namespace,
-  RepositoryRef,
-  RepositorySummary,
-} from "@git-bulk-maestro/core"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { CiRun, RepositoryRef } from "@git-bulk-maestro/core"
+import { describe, expect, it, vi } from "vitest"
 import { exitCodeOf } from "../exitCode"
+import {
+  captureConsole,
+  namespace,
+  repo,
+  repositoriesReport,
+} from "../testFixtures"
 import {
   type CiRunAdapter,
   type CiRunParams,
@@ -16,10 +16,6 @@ import {
   runCiRun,
   runCiStatus,
 } from "./ci"
-
-function repo(name: string): RepositoryRef {
-  return { namespace: "acme", name }
-}
 
 interface RepositoryFixture {
   defaultBranch: string
@@ -55,28 +51,12 @@ const FIXTURES: Record<string, RepositoryFixture> = {
 function makeAdapter(
   fixtures: Record<string, RepositoryFixture> = FIXTURES,
 ): CiRunAdapter & CiStatusAdapter {
-  const outcomes = Object.entries(fixtures).map(([name, fixture]) => ({
-    status: "fulfilled" as const,
-    repository: repo(name),
-    value: {
-      repository: repo(name),
-      defaultBranch: fixture.defaultBranch,
-      webUrl: undefined,
-      openChangeRequestCount: 0,
-    },
-  }))
-  const report: BulkReport<RepositorySummary> = {
-    outcomes,
-    succeeded: outcomes.length,
-    failed: 0,
-  }
-  const namespace: Namespace = {
-    kind: "organization",
-    path: "acme",
-    label: "Acme",
-  }
+  const report = repositoriesReport(
+    Object.keys(fixtures),
+    (name) => fixtures[name]?.defaultBranch ?? "main",
+  )
   return {
-    listNamespaces: vi.fn(async () => [namespace]),
+    listNamespaces: vi.fn(async () => [namespace()]),
     listRepositories: vi.fn(async () => report),
     findBranch: vi.fn(async (repository: RepositoryRef, name: string) =>
       fixtures[repository.name]?.branches.includes(name)
@@ -130,25 +110,8 @@ function statusParams(overrides: Partial<CiStatusParams> = {}): CiStatusParams {
   }
 }
 
-let logSpy: ReturnType<typeof vi.spyOn>
-let errorSpy: ReturnType<typeof vi.spyOn>
-
-beforeEach(() => {
-  logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
-  errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-function lastLoggedJson(): unknown {
-  const output = logSpy.mock.calls.at(-1)?.[0]
-  if (typeof output !== "string") {
-    throw new Error("console.log に文字列以外が渡されました")
-  }
-  return JSON.parse(output)
-}
+const out = captureConsole()
+const { loggedText, lastLoggedJson } = out
 
 describe("parseCiInputs", () => {
   it("最初の = でキーと値に分け、同じキーは後のものを採る", () => {
@@ -188,7 +151,7 @@ describe("runCiRun", () => {
     )
 
     expect(exitCode).toBe(1)
-    expect(errorSpy.mock.calls.flat().join(" ")).toContain("--workflow")
+    expect(out.error.mock.calls.flat().join(" ")).toContain("--workflow")
     expect(adapter.startCiRun).not.toHaveBeenCalled()
   })
 
@@ -219,7 +182,7 @@ describe("runCiRun", () => {
     )
 
     expect(exitCode).toBe(1)
-    expect(errorSpy.mock.calls.flat().join(" ")).toContain("KEY=VALUE")
+    expect(out.error.mock.calls.flat().join(" ")).toContain("KEY=VALUE")
     expect(adapter.startCiRun).not.toHaveBeenCalled()
   })
 
@@ -342,9 +305,8 @@ describe("runCiStatus", () => {
       repo("widgets"),
       "main",
     )
-    const printed = logSpy.mock.calls.map((args: unknown[]) => args.join(" "))
-    expect(printed.join("\n")).toContain("成功")
-    expect(printed.join("\n")).toContain(SUCCEEDED.webUrl)
+    expect(loggedText()).toContain("成功")
+    expect(loggedText()).toContain(SUCCEEDED.webUrl)
   })
 
   it("取得に失敗したリポジトリは失敗として残り、終了コード 2", async () => {

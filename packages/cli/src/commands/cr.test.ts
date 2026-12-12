@@ -1,24 +1,16 @@
-import type {
-  BulkReport,
-  ChangeRequest,
-  Namespace,
-  RepositoryRef,
-  RepositorySummary,
-} from "@git-bulk-maestro/core"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { ChangeRequest, RepositoryRef } from "@git-bulk-maestro/core"
+import { describe, expect, it, vi } from "vitest"
+import {
+  captureConsole,
+  namespace,
+  repo,
+  repositoriesReport,
+} from "../testFixtures"
 import {
   type ChangeRequestCreateAdapter,
   type ChangeRequestCreateParams,
   runChangeRequestCreate,
 } from "./cr"
-
-function namespace(): Namespace {
-  return { kind: "organization", path: "acme", label: "Acme" }
-}
-
-function repo(name: string): RepositoryRef {
-  return { namespace: "acme", name }
-}
 
 /** リポジトリ名 → 既定ブランチと、持っているブランチ。 */
 interface RepositoryFixture {
@@ -29,28 +21,17 @@ interface RepositoryFixture {
   existing?: ChangeRequest
 }
 
-function repositoriesReport(
-  fixtures: Record<string, RepositoryFixture>,
-): BulkReport<RepositorySummary> {
-  const outcomes = Object.entries(fixtures).map(([name, fixture]) => ({
-    status: "fulfilled" as const,
-    repository: repo(name),
-    value: {
-      repository: repo(name),
-      defaultBranch: fixture.defaultBranch,
-      webUrl: undefined,
-      openChangeRequestCount: 0,
-    },
-  }))
-  return { outcomes, succeeded: outcomes.length, failed: 0 }
-}
-
 function makeAdapter(
   fixtures: Record<string, RepositoryFixture>,
 ): ChangeRequestCreateAdapter {
   return {
     listNamespaces: vi.fn(async () => [namespace()]),
-    listRepositories: vi.fn(async () => repositoriesReport(fixtures)),
+    listRepositories: vi.fn(async () =>
+      repositoriesReport(
+        Object.keys(fixtures),
+        (name) => fixtures[name]?.defaultBranch ?? "main",
+      ),
+    ),
     findBranch: vi.fn(async (repository: RepositoryRef, name: string) =>
       fixtures[repository.name]?.branches.includes(name)
         ? { name, commitSha: `sha-${name}`, webUrl: undefined }
@@ -93,24 +74,7 @@ function baseParams(
   }
 }
 
-let logSpy: ReturnType<typeof vi.spyOn>
-
-beforeEach(() => {
-  logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
-  vi.spyOn(console, "error").mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-function lastLoggedJson(): unknown {
-  const output = logSpy.mock.calls.at(-1)?.[0]
-  if (typeof output !== "string") {
-    throw new Error("console.log に文字列以外が渡されました")
-  }
-  return JSON.parse(output)
-}
+const { loggedText, lastLoggedJson } = captureConsole()
 
 const DEFAULTS: Record<string, RepositoryFixture> = {
   widgets: { defaultBranch: "main", branches: ["main", "release/x"] },
@@ -338,10 +302,7 @@ describe("runChangeRequestCreate", () => {
 
     await runChangeRequestCreate(adapter, baseParams({ json: false }))
 
-    const text = logSpy.mock.calls
-      .map((args: unknown[]) => args.join(" "))
-      .join("\n")
-    expect(text).toContain(
+    expect(loggedText()).toContain(
       "オープンな変更リクエストが既にあります: #9 (https://example.com/9)",
     )
   })

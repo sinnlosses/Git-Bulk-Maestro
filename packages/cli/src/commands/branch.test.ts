@@ -1,43 +1,19 @@
-import type {
-  Branch,
-  BulkReport,
-  Namespace,
-  RepositoryRef,
-  RepositorySummary,
-} from "@git-bulk-maestro/core"
+import type { Branch, RepositoryRef } from "@git-bulk-maestro/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  captureConsole,
+  namespace,
+  repo,
+  repositoriesReport,
+} from "../testFixtures"
 import {
   type BranchCreateAdapter,
   type BranchCreateParams,
   runBranchCreate,
 } from "./branch"
 
-function namespace(): Namespace {
-  return { kind: "organization", path: "acme", label: "Acme" }
-}
-
-function repo(name: string): RepositoryRef {
-  return { namespace: "acme", name }
-}
-
 function branch(name: string): Branch {
   return { name, commitSha: `sha-${name}`, webUrl: undefined }
-}
-
-function repositoriesReport(
-  names: readonly string[],
-): BulkReport<RepositorySummary> {
-  const outcomes = names.map((name) => ({
-    status: "fulfilled" as const,
-    repository: repo(name),
-    value: {
-      repository: repo(name),
-      defaultBranch: "main",
-      webUrl: undefined,
-      openChangeRequestCount: 0,
-    },
-  }))
-  return { outcomes, succeeded: outcomes.length, failed: 0 }
 }
 
 // リポジトリ名ごとに存在するブランチ名を渡す。
@@ -76,24 +52,7 @@ function baseParams(
   }
 }
 
-let logSpy: ReturnType<typeof vi.spyOn>
-
-beforeEach(() => {
-  logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
-  vi.spyOn(console, "error").mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-function lastLoggedJson(): unknown {
-  const output = logSpy.mock.calls.at(-1)?.[0]
-  if (typeof output !== "string") {
-    throw new Error("console.log に文字列以外が渡されました")
-  }
-  return JSON.parse(output)
-}
+const { loggedText, lastLoggedJson } = captureConsole()
 
 describe("runBranchCreate", () => {
   it("--dry-run では createBranch を一切呼ばない", async () => {
@@ -235,10 +194,6 @@ function mixedAdapter(): BranchCreateAdapter {
       }
     }),
   }
-}
-
-function loggedText(): string {
-  return logSpy.mock.calls.map((args: unknown[]) => args.join(" ")).join("\n")
 }
 
 describe("runBranchCreate の出力", () => {

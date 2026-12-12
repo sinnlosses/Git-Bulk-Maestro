@@ -1,18 +1,13 @@
-import type {
-  BulkReport,
-  Comparison,
-  Namespace,
-  RepositoryRef,
-  RepositorySummary,
-  Tag,
-} from "@git-bulk-maestro/core"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { Comparison, RepositoryRef, Tag } from "@git-bulk-maestro/core"
+import { describe, expect, it, vi } from "vitest"
 import { exitCodeOf } from "../exitCode"
+import {
+  captureConsole,
+  namespace,
+  repo,
+  repositoriesReport,
+} from "../testFixtures"
 import { type DiffAdapter, type DiffParams, runDiff } from "./diff"
-
-function repo(name: string): RepositoryRef {
-  return { namespace: "acme", name }
-}
 
 function tag(name: string): Tag {
   return { name, commitSha: "abc", webUrl: undefined }
@@ -48,28 +43,9 @@ function comparisonOf(repository: RepositoryRef, total: number): Comparison {
 function makeAdapter(
   fixtures: Record<string, RepositoryFixture> = FIXTURES,
 ): DiffAdapter {
-  const outcomes = Object.keys(fixtures).map((name) => ({
-    status: "fulfilled" as const,
-    repository: repo(name),
-    value: {
-      repository: repo(name),
-      defaultBranch: "main",
-      webUrl: undefined,
-      openChangeRequestCount: 0,
-    },
-  }))
-  const report: BulkReport<RepositorySummary> = {
-    outcomes,
-    succeeded: outcomes.length,
-    failed: 0,
-  }
-  const namespace: Namespace = {
-    kind: "organization",
-    path: "acme",
-    label: "Acme",
-  }
+  const report = repositoriesReport(Object.keys(fixtures))
   return {
-    listNamespaces: vi.fn(async () => [namespace]),
+    listNamespaces: vi.fn(async () => [namespace()]),
     listRepositories: vi.fn(async () => report),
     listTags: vi.fn(async (repository: RepositoryRef) => [
       ...(fixtures[repository.name]?.tags ?? []),
@@ -104,28 +80,8 @@ function params(overrides: Partial<DiffParams> = {}): DiffParams {
   }
 }
 
-let logSpy: ReturnType<typeof vi.spyOn>
-
-beforeEach(() => {
-  logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
-  vi.spyOn(console, "error").mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-function printed(): string {
-  return logSpy.mock.calls.map((args: unknown[]) => args.join(" ")).join("\n")
-}
-
-function lastLoggedJson(): unknown {
-  const output = logSpy.mock.calls.at(-1)?.[0]
-  if (typeof output !== "string") {
-    throw new Error("console.log に文字列以外が渡されました")
-  }
-  return JSON.parse(output)
-}
+const out = captureConsole()
+const { loggedText, lastLoggedJson } = out
 
 describe("runDiff", () => {
   it("既定は @latest-tag → @default で、未リリースの変更を出す", async () => {
@@ -186,7 +142,7 @@ describe("runDiff", () => {
   it("--format table は、表と成否の件数を出す", async () => {
     expect(await runDiff(makeAdapter(), params({ json: false }))).toBe(0)
 
-    const output = printed()
+    const output = loggedText()
     expect(output).toContain("取得中...")
     expect(output).toContain("acme/widgets")
     expect(output).toContain("v1.1.0 → main")
@@ -196,13 +152,13 @@ describe("runDiff", () => {
 
   it("--format markdown と csv は、組み立てた文字列だけを出す", async () => {
     await runDiff(makeAdapter(), params({ json: false, format: "markdown" }))
-    expect(logSpy).toHaveBeenCalledTimes(1)
-    expect(printed()).toContain("## acme/widgets")
+    expect(out.log).toHaveBeenCalledTimes(1)
+    expect(loggedText()).toContain("## acme/widgets")
 
-    logSpy.mockClear()
+    out.log.mockClear()
     await runDiff(makeAdapter(), params({ json: false, format: "csv" }))
-    expect(logSpy).toHaveBeenCalledTimes(1)
-    expect(printed()).toContain("acme/widgets,v1.1.0,main,widgets-sha0")
+    expect(out.log).toHaveBeenCalledTimes(1)
+    expect(loggedText()).toContain("acme/widgets,v1.1.0,main,widgets-sha0")
   })
 
   it("--json と --format の同時指定、未知の形式、不正な ref は入力の誤り(終了コード 1)", async () => {

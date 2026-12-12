@@ -1,23 +1,22 @@
 import type {
   Branch,
-  BulkReport,
-  Namespace,
   RefList,
   RepositoryRef,
-  RepositorySummary,
   Tag,
 } from "@git-bulk-maestro/core"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { exitCodeOf } from "../exitCode"
+import {
+  captureConsole,
+  namespace,
+  repo,
+  repositoriesReport,
+} from "../testFixtures"
 import {
   type RefSearchAdapter,
   type RefSearchParams,
   runRefSearch,
 } from "./ref"
-
-function repo(name: string): RepositoryRef {
-  return { namespace: "acme", name }
-}
 
 function branch(name: string): Branch {
   return { name, commitSha: "b".repeat(40), webUrl: `https://x/tree/${name}` }
@@ -49,26 +48,7 @@ const FIXTURES: Record<string, Fixture> = {
 }
 
 function makeAdapter(fixtures: Record<string, Fixture> = FIXTURES) {
-  const outcomes = Object.keys(fixtures).map((name) => ({
-    status: "fulfilled" as const,
-    repository: repo(name),
-    value: {
-      repository: repo(name),
-      defaultBranch: "main",
-      webUrl: undefined,
-      openChangeRequestCount: 0,
-    },
-  }))
-  const report: BulkReport<RepositorySummary> = {
-    outcomes,
-    succeeded: outcomes.length,
-    failed: 0,
-  }
-  const namespace: Namespace = {
-    kind: "organization",
-    path: "acme",
-    label: "Acme",
-  }
+  const report = repositoriesReport(Object.keys(fixtures))
   const lookup = (repository: RepositoryRef): Fixture => {
     const fixture = fixtures[repository.name]
     if (fixture === undefined || fixture.fails)
@@ -76,7 +56,7 @@ function makeAdapter(fixtures: Record<string, Fixture> = FIXTURES) {
     return fixture
   }
   return {
-    listNamespaces: vi.fn(async () => [namespace]),
+    listNamespaces: vi.fn(async () => [namespace()]),
     listRepositories: vi.fn(async () => report),
     listBranches: vi.fn(
       async (repository: RepositoryRef) => lookup(repository).branches,
@@ -100,28 +80,7 @@ function params(overrides: Partial<RefSearchParams> = {}): RefSearchParams {
   }
 }
 
-let logSpy: ReturnType<typeof vi.spyOn>
-
-beforeEach(() => {
-  logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
-  vi.spyOn(console, "error").mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-function printed(): string {
-  return logSpy.mock.calls.map((args: unknown[]) => args.join(" ")).join("\n")
-}
-
-function lastLoggedJson(): unknown {
-  const output = logSpy.mock.calls.at(-1)?.[0]
-  if (typeof output !== "string") {
-    throw new Error("console.log に文字列以外が渡されました")
-  }
-  return JSON.parse(output)
-}
+const { loggedText, lastLoggedJson } = captureConsole()
 
 describe("runRefSearch", () => {
   it("既定は部分一致(大文字と小文字を区別しない)で、ブランチとタグの両方を引く", async () => {
@@ -194,7 +153,7 @@ describe("runRefSearch", () => {
   it("表は、リポジトリごとにまとめ、一致なしも1行残し、上限に達したことを注記する", async () => {
     expect(await runRefSearch(makeAdapter(), params({ json: false }))).toBe(0)
 
-    const output = printed()
+    const output = loggedText()
     expect(output).toContain("取得中...")
     expect(output).toContain("acme/widgets")
     expect(output).toContain("release/1")

@@ -1,19 +1,16 @@
-import type {
-  BulkReport,
-  Namespace,
-  RepositoryRef,
-  RepositorySummary,
-} from "@git-bulk-maestro/core"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { RepositoryRef } from "@git-bulk-maestro/core"
+import { describe, expect, it, vi } from "vitest"
+import {
+  captureConsole,
+  namespace,
+  repo,
+  repositoriesReport,
+} from "../testFixtures"
 import {
   type DefaultBranchSetAdapter,
   type DefaultBranchSetParams,
   runDefaultBranchSet,
 } from "./default-branch"
-
-function repo(name: string): RepositoryRef {
-  return { namespace: "acme", name }
-}
 
 interface RepositoryFixture {
   defaultBranch: string
@@ -31,28 +28,12 @@ const FIXTURES: Record<string, RepositoryFixture> = {
 function makeAdapter(
   fixtures: Record<string, RepositoryFixture> = FIXTURES,
 ): DefaultBranchSetAdapter {
-  const outcomes = Object.entries(fixtures).map(([name, fixture]) => ({
-    status: "fulfilled" as const,
-    repository: repo(name),
-    value: {
-      repository: repo(name),
-      defaultBranch: fixture.defaultBranch,
-      webUrl: undefined,
-      openChangeRequestCount: 0,
-    },
-  }))
-  const report: BulkReport<RepositorySummary> = {
-    outcomes,
-    succeeded: outcomes.length,
-    failed: 0,
-  }
-  const namespace: Namespace = {
-    kind: "organization",
-    path: "acme",
-    label: "Acme",
-  }
+  const report = repositoriesReport(
+    Object.keys(fixtures),
+    (name) => fixtures[name]?.defaultBranch ?? "main",
+  )
   return {
-    listNamespaces: vi.fn(async () => [namespace]),
+    listNamespaces: vi.fn(async () => [namespace()]),
     listRepositories: vi.fn(async () => report),
     findBranch: vi.fn(async (repository: RepositoryRef, name: string) =>
       fixtures[repository.name]?.branches.includes(name)
@@ -83,25 +64,8 @@ function baseParams(
   }
 }
 
-let logSpy: ReturnType<typeof vi.spyOn>
-let errorSpy: ReturnType<typeof vi.spyOn>
-
-beforeEach(() => {
-  logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
-  errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-function lastLoggedJson(): unknown {
-  const output = logSpy.mock.calls.at(-1)?.[0]
-  if (typeof output !== "string") {
-    throw new Error("console.log に文字列以外が渡されました")
-  }
-  return JSON.parse(output)
-}
+const out = captureConsole()
+const { loggedText, lastLoggedJson } = out
 
 describe("runDefaultBranchSet", () => {
   it("--yes なしでは、プレビューを出して実行せず、--yes が要ることを標準エラーに出して終了コード 1", async () => {
@@ -114,9 +78,8 @@ describe("runDefaultBranchSet", () => {
 
     expect(exitCode).toBe(1)
     expect(adapter.setDefaultBranch).not.toHaveBeenCalled()
-    const printed = logSpy.mock.calls.map((args: unknown[]) => args.join(" "))
-    expect(printed.join("\n")).toContain("master → main")
-    expect(errorSpy.mock.calls.flat().join(" ")).toContain("--yes")
+    expect(loggedText()).toContain("master → main")
+    expect(out.error.mock.calls.flat().join(" ")).toContain("--yes")
   })
 
   it("--dry-run は --yes なしで終了コード 0、--yes 付きでも実行しない", async () => {

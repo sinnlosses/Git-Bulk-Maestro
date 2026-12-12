@@ -1,5 +1,6 @@
 import type { Namespace } from "@git-bulk-maestro/core"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import { captureConsole } from "../testFixtures"
 import { runNamespaceList } from "./namespace"
 
 const NAMESPACES: Namespace[] = [
@@ -11,19 +12,7 @@ function adapterOf(namespaces: Namespace[]) {
   return { listNamespaces: vi.fn(async () => namespaces) }
 }
 
-let logSpy: ReturnType<typeof vi.spyOn>
-
-beforeEach(() => {
-  logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-function printed(): string {
-  return logSpy.mock.calls.map((call: unknown[]) => String(call[0])).join("\n")
-}
+const { loggedText } = captureConsole()
 
 describe("runNamespaceList", () => {
   it.each([
@@ -38,7 +27,7 @@ describe("runNamespaceList", () => {
 
       expect(code).toBe(0)
       expect(
-        printed()
+        loggedText()
           .split("\n")
           .map((line) => line.trimEnd().split(/ {2,}/)),
       ).toEqual([
@@ -52,7 +41,7 @@ describe("runNamespaceList", () => {
   it("--json の kind は内部の値のまま", async () => {
     await runNamespaceList(adapterOf(NAMESPACES), "gitlab", { json: true })
 
-    expect(JSON.parse(printed())).toEqual(NAMESPACES)
+    expect(JSON.parse(loggedText())).toEqual(NAMESPACES)
   })
 
   it("0 件なら案内の1行を出して 0", async () => {
@@ -61,6 +50,6 @@ describe("runNamespaceList", () => {
     })
 
     expect(code).toBe(0)
-    expect(printed()).toBe("選べる Namespace がありません。")
+    expect(loggedText()).toBe("選べる Namespace がありません。")
   })
 })

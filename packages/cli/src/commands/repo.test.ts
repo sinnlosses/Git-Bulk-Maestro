@@ -1,23 +1,15 @@
 import type {
   BulkReport,
   CiRun,
-  Namespace,
   RepositoryRef,
   RepositorySummary,
   Tag,
 } from "@git-bulk-maestro/core"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
+import { captureConsole, namespace, repo } from "../testFixtures"
 import { type RepoListParams, runRepoList } from "./repo"
 
 type RepoListAdapter = Parameters<typeof runRepoList>[0]
-
-function namespace(): Namespace {
-  return { kind: "organization", path: "acme", label: "Acme" }
-}
-
-function repo(name: string): RepositoryRef {
-  return { namespace: "acme", name }
-}
 
 function tag(name: string): Tag {
   return { name, commitSha: `sha-${name}`, webUrl: `https://git.test/${name}` }
@@ -88,32 +80,17 @@ function params(overrides: Partial<RepoListParams> = {}): RepoListParams {
   }
 }
 
-let logSpy: ReturnType<typeof vi.spyOn>
-
-beforeEach(() => {
-  logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-function printed(): string {
-  return logSpy.mock.calls.map((call: unknown[]) => String(call[0])).join("\n")
-}
-
-function lastLoggedJson(): {
+type LoggedJson = {
   succeeded: number
   failed: number
   repositories: Record<string, unknown>[]
-} {
-  const output = logSpy.mock.calls.at(-1)?.[0]
-  if (typeof output !== "string") throw new Error("JSON が出力されていない")
-  return JSON.parse(output)
 }
 
+const out = captureConsole()
+const { loggedText, lastLoggedJson } = out
+
 function rowOf(name: string): string {
-  const row = printed()
+  const row = loggedText()
     .split("\n")
     .find((line) => line.startsWith(`acme/${name} `))
   if (row === undefined) throw new Error(`${name} の行が無い`)
@@ -125,7 +102,7 @@ describe("runRepoList の表", () => {
     const code = await runRepoList(makeAdapter(), "github", params())
 
     expect(code).toBe(0)
-    const lines = printed().split("\n")
+    const lines = loggedText().split("\n")
     expect(lines).toContain("取得中...")
     const header = lines.find((line) => line.startsWith("リポジトリ"))
     expect(header).toMatch(
@@ -138,8 +115,8 @@ describe("runRepoList の表", () => {
       "2",
       "成功",
     ])
-    expect(printed()).not.toContain("https://")
-    expect(printed()).toContain("成功: 1 件 / 失敗: 0 件")
+    expect(loggedText()).not.toContain("https://")
+    expect(loggedText()).toContain("成功: 1 件 / 失敗: 0 件")
   })
 
   it("semver のタグが無ければ「なし」、CiRun が無ければ「実行なし」", async () => {
@@ -175,7 +152,7 @@ describe("runRepoList の表", () => {
     expect(rowOf("widgets")).toContain("取得失敗: タグ一覧が失敗")
     expect(rowOf("widgets")).toContain("成功")
     expect(rowOf("gadgets")).toContain("v1.0.0")
-    expect(printed()).toContain("成功: 1 件 / 失敗: 1 件")
+    expect(loggedText()).toContain("成功: 1 件 / 失敗: 1 件")
   })
 
   it("CI だけ失敗すると、その列に理由を出し、最新タグは出して終了コード 2", async () => {
@@ -200,13 +177,10 @@ describe("runRepoList の表", () => {
     expect(code).toBe(2)
     expect(rowOf("broken")).toContain("取得失敗: 一覧の取得に失敗")
     expect(adapter.listTags).toHaveBeenCalledTimes(1)
-    expect(printed()).toContain("成功: 1 件 / 失敗: 1 件")
+    expect(loggedText()).toContain("成功: 1 件 / 失敗: 1 件")
   })
 
   it("--repos で絞り込み、無い名前を警告し、追加の取得も件数も絞ったあとの行で決める", async () => {
-    const errorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined)
     const adapter = makeAdapter({
       names: ["widgets", "gadgets"],
       rejected: ["broken"],
@@ -219,34 +193,32 @@ describe("runRepoList の表", () => {
     )
 
     expect(code).toBe(0)
-    expect(printed()).toContain("acme/widgets")
-    expect(printed()).not.toContain("gadgets")
-    expect(printed()).not.toContain("broken")
-    expect(printed()).toContain("成功: 1 件 / 失敗: 0 件")
+    expect(loggedText()).toContain("acme/widgets")
+    expect(loggedText()).not.toContain("gadgets")
+    expect(loggedText()).not.toContain("broken")
+    expect(loggedText()).toContain("成功: 1 件 / 失敗: 0 件")
     expect(adapter.listTags).toHaveBeenCalledTimes(1)
-    expect(errorSpy).toHaveBeenCalledWith(
+    expect(out.error).toHaveBeenCalledWith(
       "--repos に指定した次の名前は Namespace 内に見つかりません: nothing",
     )
   })
 
   it("--repos の結果が 0 件なら「対象リポジトリがありません。」を出し、--json は行が空", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined)
-
     const code = await runRepoList(
       makeAdapter(),
       "github",
       params({ reposOption: "nothing" }),
     )
     expect(code).toBe(0)
-    expect(printed()).toContain("対象リポジトリがありません。")
+    expect(loggedText()).toContain("対象リポジトリがありません。")
 
-    logSpy.mockClear()
+    out.log.mockClear()
     await runRepoList(
       makeAdapter(),
       "github",
       params({ reposOption: "nothing", json: true }),
     )
-    expect(lastLoggedJson()).toMatchObject({
+    expect(lastLoggedJson<LoggedJson>()).toMatchObject({
       succeeded: 0,
       failed: 0,
       repositories: [],
@@ -256,8 +228,8 @@ describe("runRepoList の表", () => {
   it("GitLab では列の見出しがプラットフォームの語になる", async () => {
     await runRepoList(makeAdapter(), "gitlab", params())
 
-    expect(printed()).toContain("未対応のMR")
-    expect(printed()).toContain("直近のパイプライン")
+    expect(loggedText()).toContain("未対応のMR")
+    expect(loggedText()).toContain("直近のパイプライン")
   })
 })
 
@@ -270,7 +242,7 @@ describe("runRepoList の --json", () => {
     )
 
     expect(code).toBe(0)
-    const json = lastLoggedJson()
+    const json = lastLoggedJson<LoggedJson>()
     expect(json.succeeded).toBe(1)
     expect(json.failed).toBe(0)
     expect(json.repositories[0]).toMatchObject({
@@ -289,7 +261,7 @@ describe("runRepoList の --json", () => {
       ci: async () => undefined,
     })
     await runRepoList(none, "github", params({ json: true }))
-    expect(lastLoggedJson().repositories[0]).toMatchObject({
+    expect(lastLoggedJson<LoggedJson>().repositories[0]).toMatchObject({
       latestTag: null,
       latestCi: null,
     })
@@ -304,7 +276,7 @@ describe("runRepoList の --json", () => {
     })
     const code = await runRepoList(failing, "github", params({ json: true }))
     expect(code).toBe(2)
-    const json = lastLoggedJson()
+    const json = lastLoggedJson<LoggedJson>()
     expect(json.repositories[0]).toMatchObject({
       latestTag: { error: "タグ一覧が失敗" },
       latestCi: { error: "CI が失敗" },
@@ -321,7 +293,7 @@ describe("runRepoList の --json", () => {
     )
 
     expect(code).toBe(2)
-    expect(lastLoggedJson().repositories[1]).toEqual({
+    expect(lastLoggedJson<LoggedJson>().repositories[1]).toEqual({
       status: "rejected",
       repository: repo("broken"),
       reason: "一覧の取得に失敗",

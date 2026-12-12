@@ -4,8 +4,9 @@ import {
   type ConnectionIdentity,
   connectionFailureGuidance,
 } from "@git-bulk-maestro/core"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { exitCodeOf } from "../exitCode"
+import { captureConsole } from "../testFixtures"
 import { runConnectionTest } from "./connection"
 
 const TOKEN_MARKER = "secret-token-marker"
@@ -16,24 +17,11 @@ function adapterOf(identity: ConnectionIdentity) {
   return { verifyConnection: vi.fn(async () => identity) }
 }
 
-let logSpy: ReturnType<typeof vi.spyOn>
-let errorSpy: ReturnType<typeof vi.spyOn>
-
-beforeEach(() => {
-  logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
-  errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
-
-function printed(): string {
-  return logSpy.mock.calls.map((call: unknown[]) => String(call[0])).join("\n")
-}
+const out = captureConsole()
+const { loggedText } = out
 
 function rowTexts(): string[][] {
-  return printed()
+  return loggedText()
     .split("\n")
     .map((line) => line.trimEnd().split(/ {2,}/))
 }
@@ -68,9 +56,9 @@ describe("runConnectionTest の表", () => {
       { json: false },
     )
 
-    expect(printed()).not.toContain("スコープ")
-    expect(printed()).not.toContain("有効期限")
-    expect(printed()).toContain("alice")
+    expect(loggedText()).not.toContain("スコープ")
+    expect(loggedText()).not.toContain("有効期限")
+    expect(loggedText()).toContain("alice")
   })
 })
 
@@ -82,7 +70,7 @@ describe("runConnectionTest の --json", () => {
       { json: true },
     )
 
-    expect(JSON.parse(printed())).toEqual({
+    expect(JSON.parse(loggedText())).toEqual({
       platform: "github",
       host: "https://git.test/api",
       username: "alice",
@@ -102,7 +90,7 @@ describe("runConnectionTest の --json", () => {
       { json: true },
     )
 
-    expect(JSON.parse(printed())).toMatchObject({
+    expect(JSON.parse(loggedText())).toMatchObject({
       scopes: ["repo"],
       expiresAt: "2026-12-31T00:00:00Z",
     })
@@ -121,7 +109,7 @@ describe("アクセストークン", () => {
     await runConnectionTest(adapter, connection.endpoint, { json: false })
     await runConnectionTest(adapter, connection.endpoint, { json: true })
 
-    expect(printed()).not.toContain(TOKEN_MARKER)
+    expect(loggedText()).not.toContain(TOKEN_MARKER)
   })
 })
 
@@ -153,14 +141,14 @@ describe("接続の失敗", () => {
       )
 
       expect(code).toBe(1)
-      const lines = errorSpy.mock.calls.map((call: unknown[]) =>
+      const lines = out.error.mock.calls.map((call: unknown[]) =>
         String(call[0]),
       )
       const guidance = connectionFailureGuidance(kind)
       expect(lines).toEqual(
         guidance === undefined ? [error.message] : [error.message, guidance],
       )
-      expect(logSpy).not.toHaveBeenCalled()
+      expect(out.log).not.toHaveBeenCalled()
     },
   )
 })

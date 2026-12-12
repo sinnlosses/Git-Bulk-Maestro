@@ -6,7 +6,7 @@ import {
   type RepositorySummary,
   type WriteOperationKind,
 } from "@git-bulk-maestro/core"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import {
   type BulkWriteDefinition,
   type BulkWriteParams,
@@ -14,10 +14,7 @@ import {
 } from "./bulkWrite"
 import { ConnectionConfigError } from "./connection"
 import { exitCodeOf } from "./exitCode"
-
-function repo(name: string): RepositoryRef {
-  return { namespace: "acme", name }
-}
+import { captureConsole, repo } from "./testFixtures"
 
 const NAMESPACE: Namespace = {
   kind: "organization",
@@ -109,19 +106,10 @@ function params(overrides: Partial<BulkWriteParams> = {}): BulkWriteParams {
   }
 }
 
-let errorSpy: ReturnType<typeof vi.spyOn>
-
-beforeEach(() => {
-  vi.spyOn(console, "log").mockImplementation(() => undefined)
-  errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined)
-})
-
-afterEach(() => {
-  vi.restoreAllMocks()
-})
+const out = captureConsole()
 
 function errorLines(): string[] {
-  return errorSpy.mock.calls.map((args: unknown[]) => args.join(" "))
+  return out.error.mock.calls.map((args: unknown[]) => args.join(" "))
 }
 
 describe("runBulkWrite", () => {
@@ -150,8 +138,6 @@ describe("runBulkWrite", () => {
   })
 
   it("本実行で実行の対象が 0 件なら、空の結果の表と件数の代わりに「実行の対象がありません。」を出す", async () => {
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined)
-
     const code = await exitCodeOf(() =>
       runBulkWrite(adapter(), params(), {
         ...definition(),
@@ -159,7 +145,7 @@ describe("runBulkWrite", () => {
       }),
     )
 
-    const output = logSpy.mock.calls.map((args) => String(args[0]))
+    const output = out.log.mock.calls.map((args) => String(args[0]))
     expect(code).toBe(0)
     expect(output).toContain("実行の対象がありません。")
     expect(output.some((line) => line.startsWith("成功:"))).toBe(false)
