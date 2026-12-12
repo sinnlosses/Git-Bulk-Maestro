@@ -11,6 +11,7 @@ import {
   type Tag,
 } from "@git-bulk-maestro/core"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+import { type ControlClient, controlClient } from "./controlClient"
 import { type FakePlatform, startFakePlatform } from "./server"
 
 // SDK(Octokit)は console.error / console.warn を読み込み時に束ねる。出力を数えるため、
@@ -28,9 +29,11 @@ type Adapter = PlatformAdapter
 const PLATFORMS: readonly PlatformKind[] = ["github", "gitlab"]
 
 let platform: FakePlatform
+let control: ControlClient
 
 beforeAll(async () => {
   platform = await startFakePlatform()
+  control = controlClient(platform.url)
 })
 
 afterAll(async () => {
@@ -78,7 +81,7 @@ async function runOnEach<T>(
 ): Promise<PlatformResult<T>[]> {
   const results: PlatformResult<T>[] = []
   for (const kind of PLATFORMS) {
-    await fetch(`${platform.url}/_control/reset`, { method: "POST" })
+    await control.reset()
     results.push({ kind, value: await scenario(adapterFor(kind, token)) })
   }
   return results
@@ -111,6 +114,21 @@ async function failureOf(run: () => Promise<unknown>): Promise<string> {
     return classify(error)
   }
   return "成功した"
+}
+
+/** 失敗の理由の全文(`classify` を通さない)。 */
+async function messageOf(run: () => Promise<unknown>): Promise<string> {
+  try {
+    await run()
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error)
+  }
+  return "成功した"
+}
+
+// 拒否の理由の括弧の中はプラットフォームの応答の原文なので、比べない。
+function withoutDetail(failure: string): string {
+  return failure.replace(/\(.+\)$/, "(原文)")
 }
 
 // webUrl はプラットフォームごとに形が違うので、取れたかどうかだけを比べる。
@@ -410,19 +428,12 @@ async function addRefRepository(
     Object.fromEntries(
       Array.from({ length: count }, (_, index) => [`${prefix}${index}`, 1]),
     )
-  const response = await fetch(`${platform.url}/_control/repositories`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      namespace: "acme-platform",
-      repository: {
-        name,
-        defaultBranch: "main",
-        history: ["Initial commit"],
-        branches: numbered(extraBranches, "b/"),
-        tags: numbered(tags, "t"),
-      },
-    }),
+  const response = await control.addRepository("acme-platform", {
+    name,
+    defaultBranch: "main",
+    history: ["Initial commit"],
+    branches: numbered(extraBranches, "b/"),
+    tags: numbered(tags, "t"),
   })
   expect(response.status).toBe(201)
 }
@@ -640,19 +651,7 @@ describe("契約: 失敗の経路", () => {
   it("レートリミットに達した状態では、読み取りも書き込みも同じ種類と文面で失敗する", async () => {
     const failures = sameOnAll(
       await runOnEach(async (adapter) => {
-        await fetch(`${platform.url}/_control/rate-limit`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ limited: true }),
-        })
-        const messageOf = async (run: () => Promise<unknown>) => {
-          try {
-            await run()
-          } catch (error) {
-            return error instanceof Error ? error.message : String(error)
-          }
-          return "成功した"
-        }
+        await control.setRateLimited(true)
         return {
           verifyConnection: await failureOf(() => adapter.verifyConnection()),
           read: await failureOf(() => adapter.listNamespaces()),
@@ -923,16 +922,8 @@ describe("契約: CI 実行", () => {
   }
 
   async function startedInputs(name: string) {
-    const response = await fetch(
-      `${platform.url}/_control/ci-runs?namespace=acme-platform&repository=${name}`,
-    )
-    const runs = (await response.json()) as { inputs: Record<string, string> }[]
+    const runs = await control.ciRuns("acme-platform", name)
     return runs.at(-1)?.inputs
-  }
-
-  // 拒否の理由の括弧の中はプラットフォームの応答の原文なので、比べない。
-  function withoutDetail(failure: string) {
-    return failure.replace(/\(.+\)$/, "(原文)")
   }
 
   it("findLatestCiRun が、成功・失敗・実行中・実行なしを中立の状態で返す", async () => {
@@ -1061,12 +1052,11 @@ describe("契約: デフォルトブランチ変更", () => {
   it("ブランチが無いリポジトリでは変更せず、一覧のデフォルトブランチはそのまま", async () => {
     const failure = sameOnAll(
       await runOnEach(async (adapter) => ({
-        // 拒否の理由の括弧の中はプラットフォームの応答の原文なので、比べない。
-        failure: (
+        failure: withoutDetail(
           await failureOf(() =>
             adapter.setDefaultBranch(ref("legacy-importer"), "main"),
-          )
-        ).replace(/\(.+\)$/, "(原文)"),
+          ),
+        ),
         after: await defaultBranchOf(adapter, "legacy-importer"),
       })),
     )

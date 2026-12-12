@@ -1,4 +1,6 @@
 export { CONTROL_PREFIX } from "./control"
+export type { ControlClient, RepositorySummary } from "./controlClient"
+export { controlClient } from "./controlClient"
 export type {
   ChangeRequestSeed,
   NamespaceSeed,

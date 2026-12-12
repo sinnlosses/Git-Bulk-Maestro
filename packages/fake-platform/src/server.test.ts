@@ -1,10 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { type ControlClient, controlClient } from "./controlClient"
 import { type FakePlatform, startFakePlatform } from "./server"
 
 let platform: FakePlatform
+let control: ControlClient
 
 beforeAll(async () => {
   platform = await startFakePlatform()
+  control = controlClient(platform.url)
 })
 
 afterAll(async () => {
@@ -12,26 +15,18 @@ afterAll(async () => {
 })
 
 beforeEach(async () => {
-  await fetch(`${platform.url}/_control/reset`, { method: "POST" })
+  await control.reset()
 })
 
 const ORIGIN = "http://localhost:3000"
 
 async function repositoryNames(namespace: string): Promise<string[]> {
-  const response = await fetch(
-    `${platform.url}/_control/repositories?namespace=${namespace}`,
-  )
-  const body: unknown = await response.json()
-  if (!Array.isArray(body)) throw new Error(`一覧ではない応答: ${body}`)
-  return body.map((repository) => repository.name)
+  return (await control.listRepositories(namespace)).map(({ name }) => name)
 }
 
-function addRepository(namespace: string, repository: unknown) {
-  return fetch(`${platform.url}/_control/repositories`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ namespace, repository }),
-  })
+/** ヘッダの値をカンマで分け、小文字にして返す。 */
+function headerList(response: Response, name: string): string[] {
+  return (response.headers.get(name) ?? "").toLowerCase().split(/,\s*/)
 }
 
 describe("startFakePlatform", () => {
@@ -52,27 +47,31 @@ describe("startFakePlatform", () => {
 })
 
 describe("アクセストークンの検査", () => {
-  it("GitHub 互換の面は、誤ったトークンにも無いトークンにも 401 を返す", async () => {
-    const wrong = await fetch(`${platform.baseUrlOf("github")}/user`, {
-      headers: { Authorization: "token wrong-token" },
-    })
-    const missing = await fetch(`${platform.baseUrlOf("github")}/user`)
+  it.each([
+    {
+      kind: "github" as const,
+      path: "/user",
+      wrongHeaders: { Authorization: "token wrong-token" },
+      body: expect.objectContaining({ message: "Bad credentials" }),
+    },
+    {
+      kind: "gitlab" as const,
+      path: "/api/v4/user",
+      wrongHeaders: { "PRIVATE-TOKEN": "wrong-token" },
+      body: { message: "401 Unauthorized" },
+    },
+  ])(
+    "$kind 互換の面は、誤ったトークンにも無いトークンにも 401 を返す",
+    async ({ kind, path, wrongHeaders, body }) => {
+      const url = `${platform.baseUrlOf(kind)}${path}`
+      const wrong = await fetch(url, { headers: wrongHeaders })
+      const missing = await fetch(url)
 
-    expect(wrong.status).toBe(401)
-    expect(await wrong.json()).toMatchObject({ message: "Bad credentials" })
-    expect(missing.status).toBe(401)
-  })
-
-  it("GitLab 互換の面は、誤ったトークンにも無いトークンにも 401 を返す", async () => {
-    const wrong = await fetch(`${platform.baseUrlOf("gitlab")}/api/v4/user`, {
-      headers: { "PRIVATE-TOKEN": "wrong-token" },
-    })
-    const missing = await fetch(`${platform.baseUrlOf("gitlab")}/api/v4/user`)
-
-    expect(wrong.status).toBe(401)
-    expect(await wrong.json()).toEqual({ message: "401 Unauthorized" })
-    expect(missing.status).toBe(401)
-  })
+      expect(wrong.status).toBe(401)
+      expect(await wrong.json()).toEqual(body)
+      expect(missing.status).toBe(401)
+    },
+  )
 
   it("固定のトークンは両方の面で通り、無い経路は 404 になる", async () => {
     const github = await fetch(`${platform.baseUrlOf("github")}/no-such-path`, {
@@ -107,9 +106,7 @@ describe("CORS", () => {
     expect(response.headers.get("access-control-allow-methods")).toContain(
       "POST",
     )
-    const allowed = (response.headers.get("access-control-allow-headers") ?? "")
-      .toLowerCase()
-      .split(/,\s*/)
+    const allowed = headerList(response, "access-control-allow-headers")
     expect(allowed).toEqual(
       expect.arrayContaining([
         "authorization",
@@ -126,11 +123,7 @@ describe("CORS", () => {
 
     expect(response.status).toBe(401)
     expect(response.headers.get("access-control-allow-origin")).toBe(ORIGIN)
-    const exposed = (
-      response.headers.get("access-control-expose-headers") ?? ""
-    )
-      .toLowerCase()
-      .split(/,\s*/)
+    const exposed = headerList(response, "access-control-expose-headers")
     expect(exposed).toEqual(
       expect.arrayContaining([
         "link",
@@ -149,14 +142,6 @@ describe("CORS", () => {
   })
 })
 
-function setRateLimited(body: unknown) {
-  return fetch(`${platform.url}/_control/rate-limit`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  })
-}
-
 describe("レートリミットの切り替え", () => {
   const github = () =>
     fetch(`${platform.baseUrlOf("github")}/user`, {
@@ -168,7 +153,7 @@ describe("レートリミットの切り替え", () => {
     })
 
   it("切り替えると両方の面が、面ごとの形のレートリミットの応答を返す", async () => {
-    expect((await setRateLimited({ limited: true })).status).toBe(204)
+    expect((await control.setRateLimited(true)).status).toBe(204)
 
     const githubResponse = await github()
     expect(githubResponse.status).toBe(403)
@@ -186,7 +171,7 @@ describe("レートリミットの切り替え", () => {
   })
 
   it("トークンを確かめる前のリクエストには、これまでどおり 401 を返す", async () => {
-    await setRateLimited({ limited: true })
+    await control.setRateLimited(true)
 
     const response = await fetch(`${platform.baseUrlOf("github")}/user`, {
       headers: { Authorization: "token wrong-token" },
@@ -196,23 +181,19 @@ describe("レートリミットの切り替え", () => {
   })
 
   it("limited: false とリセットで戻る", async () => {
-    await setRateLimited({ limited: true })
-    await setRateLimited({ limited: false })
+    await control.setRateLimited(true)
+    await control.setRateLimited(false)
     expect((await github()).status).toBe(200)
 
-    await setRateLimited({ limited: true })
-    await fetch(`${platform.url}/_control/reset`, { method: "POST" })
+    await control.setRateLimited(true)
+    await control.reset()
     expect((await gitlab()).status).toBe(200)
   })
 
   it("レートリミットのヘッダを CORS で公開する", async () => {
-    await setRateLimited({ limited: true })
+    await control.setRateLimited(true)
 
-    const exposed = (
-      (await github()).headers.get("access-control-expose-headers") ?? ""
-    )
-      .toLowerCase()
-      .split(/,\s*/)
+    const exposed = headerList(await github(), "access-control-expose-headers")
 
     expect(exposed).toEqual(
       expect.arrayContaining([
@@ -224,7 +205,13 @@ describe("レートリミットの切り替え", () => {
   })
 
   it("本文が { limited: boolean } でなければ 400", async () => {
-    expect((await setRateLimited({ limited: "yes" })).status).toBe(400)
+    const response = await fetch(`${platform.url}/_control/rate-limit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ limited: "yes" }),
+    })
+
+    expect(response.status).toBe(400)
   })
 })
 
@@ -236,7 +223,7 @@ describe("制御用の口", () => {
   })
 
   it("足したリポジトリが一覧に出る", async () => {
-    const response = await addRepository("acme-labs", {
+    const response = await control.addRepository("acme-labs", {
       name: "new-service",
       defaultBranch: "main",
       history: ["Initial commit"],
@@ -248,42 +235,47 @@ describe("制御用の口", () => {
 
   it("リセットで、足したリポジトリが消えて初期状態に戻る", async () => {
     const before = await repositoryNames("acme-platform")
-    await addRepository("acme-platform", {
+    await control.addRepository("acme-platform", {
       name: "temporary",
       defaultBranch: "main",
       history: ["Initial commit"],
     })
 
-    const reset = await fetch(`${platform.url}/_control/reset`, {
-      method: "POST",
-    })
+    const reset = await control.reset()
 
     expect(reset.status).toBe(204)
     expect(await repositoryNames("acme-platform")).toEqual(before)
   })
 
   it("同名のリポジトリ・無い Namespace・履歴を外れた種データを拒む", async () => {
-    const duplicate = await addRepository("acme-platform", {
+    const duplicate = await control.addRepository("acme-platform", {
       name: "billing-api",
       defaultBranch: "main",
       history: ["Initial commit"],
     })
-    const missingNamespace = await addRepository("no-such-group", {
+    const missingNamespace = await control.addRepository("no-such-group", {
       name: "x",
       defaultBranch: "main",
       history: ["Initial commit"],
     })
-    const outOfHistory = await addRepository("acme-labs", {
+    const outOfHistory = await control.addRepository("acme-labs", {
       name: "broken",
       defaultBranch: "main",
       history: ["Initial commit"],
       tags: { "v1.0.0": 2 },
     })
-    const bogusCiStatus = await addRepository("acme-labs", {
-      name: "bogus-ci",
-      defaultBranch: "main",
-      history: ["Initial commit"],
-      ciRuns: { main: ["bogus"] },
+    const bogusCiStatus = await fetch(`${platform.url}/_control/repositories`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        namespace: "acme-labs",
+        repository: {
+          name: "bogus-ci",
+          defaultBranch: "main",
+          history: ["Initial commit"],
+          ciRuns: { main: ["bogus"] },
+        },
+      }),
     })
 
     expect(duplicate.status).toBe(409)
