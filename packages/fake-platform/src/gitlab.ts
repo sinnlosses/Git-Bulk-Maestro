@@ -1,13 +1,19 @@
 import type { IncomingHttpHeaders } from "node:http"
 import {
+  dispatch,
   type FakeRequest,
   type FakeResponse,
   isRecord,
-  positiveInteger,
+  pageLink,
+  pageWindow,
+  type Route,
+  type RouteCall,
+  route,
   type Surface,
 } from "./http"
 import type { CiRunSeedStatus } from "./seed"
 import {
+  allRepositories,
   type ChangeRequest,
   type CiRun,
   type Commit,
@@ -244,26 +250,20 @@ function branchJson(
 }
 
 const DEFAULT_PER_PAGE = 20
-const MAX_PER_PAGE = 100
 
 /**
  * `page`・`per_page` で切り出し、GitLab と同じ `X-Total` などのヘッダと `Link` を付ける。
  * Gitbeaker は `Link` の `next` を辿って全ページを集める。
  */
 function paginate(request: FakeRequest, items: readonly unknown[]) {
-  const perPage = Math.min(
-    positiveInteger(request.query.get("per_page"), DEFAULT_PER_PAGE),
-    MAX_PER_PAGE,
-  )
-  const page = positiveInteger(request.query.get("page"), 1)
-  const totalPages = Math.max(1, Math.ceil(items.length / perPage))
-
-  const linkTo = (target: number, rel: string) => {
-    const query = new URLSearchParams(request.query)
-    query.set("page", `${target}`)
-    query.set("per_page", `${perPage}`)
-    return `<${request.baseUrl}${request.path}?${query}>; rel="${rel}"`
-  }
+  const {
+    perPage,
+    page,
+    lastPage: totalPages,
+    body,
+  } = pageWindow(request, items, DEFAULT_PER_PAGE)
+  const linkTo = (target: number, rel: string) =>
+    pageLink(request, perPage, target, rel)
   const links = [
     ...(page > 1 ? [linkTo(page - 1, "prev")] : []),
     ...(page < totalPages ? [linkTo(page + 1, "next")] : []),
@@ -273,7 +273,7 @@ function paginate(request: FakeRequest, items: readonly unknown[]) {
 
   return {
     status: 200,
-    body: items.slice((page - 1) * perPage, page * perPage),
+    body,
     headers: {
       Link: links.join(", "),
       "X-Total": `${items.length}`,
@@ -300,17 +300,11 @@ function findNamespace(
 }
 
 function findProject(state: PlatformState, id: string): Repository | undefined {
-  for (const namespace of state.namespaces.values()) {
-    for (const repository of namespace.repositories.values()) {
-      if (
-        `${repository.namespace}/${repository.name}` === id ||
-        `${repository.id}` === id
-      ) {
-        return repository
-      }
-    }
-  }
-  return undefined
+  return allRepositories(state).find(
+    (repository) =>
+      `${repository.namespace}/${repository.name}` === id ||
+      `${repository.id}` === id,
+  )
 }
 
 function listProjects(
@@ -637,125 +631,100 @@ function createPipeline(
   }
 }
 
-function handleProject(
-  request: FakeRequest,
-  state: PlatformState,
-  repository: Repository,
-  rest: readonly string[],
-): FakeResponse | undefined {
-  const [first, second, ...tail] = rest
-  const { method } = request
-
-  if (method === "GET" && first === undefined) {
-    return { status: 200, body: projectJson(request, state, repository) }
-  }
-  if (method === "PUT" && first === undefined) {
-    return editProject(request, state, repository)
-  }
-  if (method === "GET" && first === "merge_requests" && second === undefined) {
-    return listMergeRequests(request, state, repository)
-  }
-  if (method === "POST" && first === "merge_requests" && second === undefined) {
-    return createMergeRequest(request, state, repository)
-  }
-  if (method === "GET" && first === "pipelines" && second === undefined) {
-    return listPipelines(request, repository)
-  }
-  if (method === "POST" && first === "pipeline" && second === undefined) {
-    return createPipeline(request, repository)
-  }
-  if (first !== "repository") return undefined
-
-  if (method === "GET" && second === "tags" && tail.length === 0) {
-    return listTags(request, repository)
-  }
-  if (method === "POST" && second === "tags" && tail.length === 0) {
-    return create(request, repository, "tag")
-  }
-  if (method === "GET" && second === "compare" && tail.length === 0) {
-    return compare(request, repository)
-  }
-  if (method === "GET" && second === "branches" && tail.length === 0) {
-    return listBranches(request, repository)
-  }
-  if (method === "GET" && second === "branches" && tail.length > 0) {
-    return showBranch(request, repository, tail.join("/"))
-  }
-  if (method === "POST" && second === "branches" && tail.length === 0) {
-    return create(request, repository, "branch")
-  }
-  return undefined
+function apiRoute(
+  method: string,
+  path: string,
+  handler: Route<PlatformState>["handler"],
+): Route<PlatformState> {
+  return route(method, `${API_PREFIX}${path}`, handler)
 }
 
-function handle(
-  request: FakeRequest,
-  state: PlatformState,
-): FakeResponse | undefined {
-  if (!request.path.startsWith(`${API_PREFIX}/`)) return undefined
-  // Gitbeaker はパスの変数を `encodeURIComponent` するので、`acme-platform/billing-api` は
-  // 1つの区切りで届く。区切ってから戻す。
-  const segments = request.path
-    .slice(API_PREFIX.length)
-    .split("/")
-    .slice(1)
-    .map(decodeURIComponent)
-  const [first, second, third, ...rest] = segments
-  const { method } = request
+/** `/projects/:id` の下の経路。無いプロジェクトは 404。 */
+function projectRoute(
+  method: string,
+  path: string,
+  handler: (
+    request: FakeRequest,
+    repository: Repository,
+    param: RouteCall["param"],
+    state: PlatformState,
+  ) => FakeResponse,
+): Route<PlatformState> {
+  return apiRoute(method, `/projects/:id${path}`, (call, state) => {
+    const repository = findProject(state, call.param("id"))
+    return repository === undefined
+      ? gitlabError(404, "404 Project Not Found")
+      : handler(call.request, repository, call.param, state)
+  })
+}
 
-  if (method === "GET" && first === "user" && second === undefined) {
-    return { status: 200, body: currentUser(request, state) }
-  }
-  if (
-    method === "GET" &&
-    first === "personal_access_tokens" &&
-    second === "self" &&
-    third === undefined
-  ) {
-    return { status: 200, body: currentToken(state) }
-  }
-  if (method === "GET" && first === "namespaces" && second === undefined) {
-    return paginate(
+const ROUTES: readonly Route<PlatformState>[] = [
+  apiRoute("GET", "/user", ({ request }, state) => ({
+    status: 200,
+    body: currentUser(request, state),
+  })),
+  apiRoute("GET", "/personal_access_tokens/self", (_call, state) => ({
+    status: 200,
+    body: currentToken(state),
+  })),
+  apiRoute("GET", "/namespaces", ({ request }, state) =>
+    paginate(
       request,
       [...state.namespaces.values()].map((namespace) =>
         namespaceJson(request, namespace),
       ),
-    )
-  }
-  if (
-    method === "GET" &&
-    second !== undefined &&
-    third === "projects" &&
-    rest.length === 0
-  ) {
-    if (first === "groups") {
-      return listProjects(
-        request,
-        state,
-        findNamespace(state, second, "organization"),
-        gitlabError(404, "404 Group Not Found"),
-      )
-    }
-    if (first === "users") {
-      return listProjects(
-        request,
-        state,
-        findNamespace(state, second, "user"),
-        gitlabError(404, "404 User Not Found"),
-      )
-    }
-  }
-  if (first === "projects" && second !== undefined) {
-    const repository = findProject(state, second)
-    if (repository === undefined) {
-      return gitlabError(404, "404 Project Not Found")
-    }
-    return handleProject(request, state, repository, [
-      ...(third === undefined ? [] : [third]),
-      ...rest,
-    ])
-  }
-  return undefined
-}
+    ),
+  ),
+  apiRoute("GET", "/groups/:id/projects", ({ request, param }, state) =>
+    listProjects(
+      request,
+      state,
+      findNamespace(state, param("id"), "organization"),
+      gitlabError(404, "404 Group Not Found"),
+    ),
+  ),
+  apiRoute("GET", "/users/:id/projects", ({ request, param }, state) =>
+    listProjects(
+      request,
+      state,
+      findNamespace(state, param("id"), "user"),
+      gitlabError(404, "404 User Not Found"),
+    ),
+  ),
+  projectRoute("GET", "", (request, repository, _param, state) => ({
+    status: 200,
+    body: projectJson(request, state, repository),
+  })),
+  projectRoute("PUT", "", (request, repository, _param, state) =>
+    editProject(request, state, repository),
+  ),
+  projectRoute("GET", "/merge_requests", (request, repository, _param, state) =>
+    listMergeRequests(request, state, repository),
+  ),
+  projectRoute(
+    "POST",
+    "/merge_requests",
+    (request, repository, _param, state) =>
+      createMergeRequest(request, state, repository),
+  ),
+  projectRoute("GET", "/pipelines", listPipelines),
+  projectRoute("POST", "/pipeline", createPipeline),
+  projectRoute("GET", "/repository/tags", listTags),
+  projectRoute("POST", "/repository/tags", (request, repository) =>
+    create(request, repository, "tag"),
+  ),
+  projectRoute("GET", "/repository/compare", compare),
+  projectRoute("GET", "/repository/branches", listBranches),
+  projectRoute(
+    "GET",
+    "/repository/branches/:branch+",
+    (request, repository, param) =>
+      showBranch(request, repository, param("branch")),
+  ),
+  projectRoute("POST", "/repository/branches", (request, repository) =>
+    create(request, repository, "branch"),
+  ),
+]
 
 /** GitLab 互換の REST の面。`<接頭辞>` を Gitbeaker の `host` に渡す(SDK が `/api/v4` を足す)。 */
 export const gitlabSurface: Surface = {
@@ -764,7 +733,7 @@ export const gitlabSurface: Surface = {
     tokenOf(headers) === FAKE_PLATFORM_TOKEN
       ? undefined
       : gitlabError(401, "401 Unauthorized"),
-  handle,
+  handle: (request, state) => dispatch(ROUTES, request, state),
   notFound: () => NOT_FOUND,
   rateLimited: () => ({
     ...gitlabError(429, "Retry later"),

@@ -1,7 +1,15 @@
-import { type FakeRequest, type FakeResponse, isRecord } from "./http"
+import {
+  dispatch,
+  type FakeRequest,
+  type FakeResponse,
+  isRecord,
+  type Route,
+  route,
+} from "./http"
 import type { ChangeRequestSeed, RepositorySeed } from "./seed"
 import {
   addRepository,
+  allRepositories,
   findRepository,
   type PlatformState,
   type Repository,
@@ -77,19 +85,14 @@ function listRepositories(
   state: PlatformState,
   namespace: string | null,
 ): FakeResponse {
-  const namespaces =
-    namespace === null
-      ? [...state.namespaces.values()]
-      : [state.namespaces.get(namespace)].filter((found) => found !== undefined)
-  if (namespace !== null && namespaces.length === 0) {
+  if (namespace === null) {
+    return { status: 200, body: allRepositories(state).map(summary) }
+  }
+  const found = state.namespaces.get(namespace)
+  if (found === undefined) {
     return error(404, `Namespace ${namespace} がありません`)
   }
-  return {
-    status: 200,
-    body: namespaces.flatMap((found) =>
-      [...found.repositories.values()].map(summary),
-    ),
-  }
+  return { status: 200, body: [...found.repositories.values()].map(summary) }
 }
 
 function createRepository(state: PlatformState, body: unknown): FakeResponse {
@@ -124,25 +127,22 @@ function createRepository(state: PlatformState, body: unknown): FakeResponse {
 }
 
 /** `/_control` を除いた経路を受け持つ。 */
-export function handleControl(
-  request: FakeRequest,
-  holder: StateHolder,
-): FakeResponse {
-  if (request.path === "/reset" && request.method === "POST") {
+const ROUTES: readonly Route<StateHolder>[] = [
+  route("POST", "/reset", (_call, holder) => {
     holder.reset()
     return { status: 204 }
-  }
-  if (request.path === "/rate-limit" && request.method === "POST") {
+  }),
+  route("POST", "/rate-limit", ({ request }, holder) => {
     if (!isRecord(request.body) || typeof request.body.limited !== "boolean") {
       return error(400, "本文は { limited: boolean } の形にしてください")
     }
     holder.rateLimited = request.body.limited
     return { status: 204 }
-  }
-  if (request.path === "/repositories" && request.method === "GET") {
-    return listRepositories(holder.current, request.query.get("namespace"))
-  }
-  if (request.path === "/ci-runs" && request.method === "GET") {
+  }),
+  route("GET", "/repositories", ({ request }, holder) =>
+    listRepositories(holder.current, request.query.get("namespace")),
+  ),
+  route("GET", "/ci-runs", ({ request }, holder) => {
     const repository = findRepository(
       holder.current,
       request.query.get("namespace") ?? "",
@@ -152,12 +152,18 @@ export function handleControl(
       return error(404, "namespace と repository で指すリポジトリがありません")
     }
     return { status: 200, body: repository.ciRuns }
-  }
-  if (request.path === "/repositories" && request.method === "POST") {
-    return createRepository(holder.current, request.body)
-  }
-  return error(
-    404,
-    `制御用の口に ${request.method} ${request.path} はありません`,
+  }),
+  route("POST", "/repositories", ({ request }, holder) =>
+    createRepository(holder.current, request.body),
+  ),
+]
+
+export function handleControl(
+  request: FakeRequest,
+  holder: StateHolder,
+): FakeResponse {
+  return (
+    dispatch(ROUTES, request, holder) ??
+    error(404, `制御用の口に ${request.method} ${request.path} はありません`)
   )
 }

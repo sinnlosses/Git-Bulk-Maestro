@@ -108,6 +108,88 @@ export function positiveInteger(
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
 }
 
+/** 経路に一致したときの呼び出し。`param(name)` は `:name` で捕まえた値(`decodeURIComponent` 済み)。 */
+export interface RouteCall {
+  request: FakeRequest
+  param: (name: string) => string
+}
+
+export interface Route<Context> {
+  method: string
+  pattern: URLPattern
+  handler: (call: RouteCall, context: Context) => FakeResponse
+}
+
+/**
+ * `path` は `URLPattern` の書き方(`/repos/:owner/:repo/branches/:branch+`)。SDK はパスの変数を
+ * `encodeURIComponent` するので、`release/2026-07` は1つの区切りで届く。
+ */
+export function route<Context>(
+  method: string,
+  path: string,
+  handler: Route<Context>["handler"],
+): Route<Context> {
+  return { method, pattern: new URLPattern({ pathname: path }), handler }
+}
+
+/** 最初に一致した経路の応答。どれにも一致しなければ `undefined`。 */
+export function dispatch<Context>(
+  routes: readonly Route<Context>[],
+  request: FakeRequest,
+  context: Context,
+): FakeResponse | undefined {
+  for (const { method, pattern, handler } of routes) {
+    if (method !== request.method) continue
+    const groups = pattern.exec({ pathname: request.path })?.pathname.groups
+    if (groups === undefined) continue
+    const param = (name: string) => decodeURIComponent(groups[name] ?? "")
+    return handler({ request, param }, context)
+  }
+  return undefined
+}
+
+const MAX_PER_PAGE = 100
+
+/** `per_page` を読む。上限は 100。 */
+export function perPageOf(
+  request: FakeRequest,
+  defaultPerPage: number,
+): number {
+  return Math.min(
+    positiveInteger(request.query.get("per_page"), defaultPerPage),
+    MAX_PER_PAGE,
+  )
+}
+
+/** `page`・`per_page` で切り出した結果。`Link` の組み立ては面の側に残す。 */
+export function pageWindow(
+  request: FakeRequest,
+  items: readonly unknown[],
+  defaultPerPage: number,
+) {
+  const perPage = perPageOf(request, defaultPerPage)
+  const page = positiveInteger(request.query.get("page"), 1)
+  return {
+    perPage,
+    page,
+    lastPage: Math.max(1, Math.ceil(items.length / perPage)),
+    body: items.slice((page - 1) * perPage, page * perPage),
+  }
+}
+
+/** `target` ページを指す `Link` ヘッダの1要素。 */
+export function pageLink(
+  request: FakeRequest,
+  perPage: number,
+  target: number,
+  rel: string,
+): string {
+  const query = new URLSearchParams(request.query)
+  query.set("page", `${target}`)
+  query.set("per_page", `${perPage}`)
+  return `<${request.baseUrl}${request.path}?${query}>; rel="${rel}"`
+}
+
 /** 本文を JSON として読む。空なら `undefined`。JSON として読めなければ例外を投げる。 */
 export async function readJsonBody(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = []

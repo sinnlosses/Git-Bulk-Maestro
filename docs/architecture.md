@@ -151,8 +151,10 @@ GitLab の `https://docs.gitlab.com/administration/settings/user_and_ip_rate_lim
    組み立て、README の種データの一覧を合わせる
 2. SDK のメソッドが送るパスとパラメータを `node_modules` の SDK で確かめる(Octokit は
    `@octokit/plugin-rest-endpoint-methods` の `endpoints.js`、Gitbeaker は `@gitbeaker/core` の
-   `dist/index.mjs`)。GitHub 互換は `src/github.ts` の `handle()`、GitLab 互換は `src/gitlab.ts`
-   の `handle()` に経路を足し、応答の欄を上の根拠の型から拾う
+   `dist/index.mjs`)。GitHub 互換は `src/github.ts` の `ROUTES`、GitLab 互換は `src/gitlab.ts`
+   の `ROUTES` に、`URLPattern` の書き方(`/branches/:branch+`)の経路を1行足し、応答の欄を上の
+   根拠の型から拾う。リポジトリ・プロジェクトの下の経路は `repositoryRoute()`・`projectRoute()` で
+   足すと、無いときの 404 を共通で返す
 3. `src/contract.test.ts` に、アダプタのメソッドを呼ぶシナリオを `runOnEach()` と `sameOnAll()`
    で足す。失敗の経路も同じ形で分類を比べる。`adapterFor()` は呼ばれたメソッドを記録するので、
    足したメソッドをどのシナリオも呼ばないと、ファイルの最後の網羅の検査が失敗する

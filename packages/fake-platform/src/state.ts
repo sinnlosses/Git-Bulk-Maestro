@@ -250,14 +250,14 @@ export function buildState(seed: PlatformSeed): PlatformState {
   return state
 }
 
+export function allRepositories(state: PlatformState): Repository[] {
+  return [...state.namespaces.values()].flatMap((namespace) => [
+    ...namespace.repositories.values(),
+  ])
+}
+
 function nextRepositoryId(state: PlatformState): number {
-  let max = 0
-  for (const namespace of state.namespaces.values()) {
-    for (const repository of namespace.repositories.values()) {
-      max = Math.max(max, repository.id)
-    }
-  }
-  return max + 1
+  return Math.max(0, ...allRepositories(state).map(({ id }) => id)) + 1
 }
 
 /**

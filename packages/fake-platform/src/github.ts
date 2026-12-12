@@ -1,9 +1,15 @@
 import type { IncomingHttpHeaders } from "node:http"
 import {
+  dispatch,
   type FakeRequest,
   type FakeResponse,
   isRecord,
-  positiveInteger,
+  pageLink,
+  pageWindow,
+  perPageOf,
+  type Route,
+  type RouteCall,
+  route,
   type Surface,
 } from "./http"
 import type { CiRunSeedStatus } from "./seed"
@@ -45,6 +51,10 @@ function githubError(status: number, message: string): FakeResponse {
 }
 
 const NOT_FOUND = githubError(404, "Not Found")
+const FORBIDDEN = githubError(
+  403,
+  "Resource not accessible by personal access token",
+)
 
 // @octokit/auth-token は PAT を `token <値>`、JWT の形の値を `bearer <値>` で送る。
 function tokenOf(headers: IncomingHttpHeaders): string | undefined {
@@ -230,27 +240,16 @@ function pullJson(
 }
 
 const DEFAULT_PER_PAGE = 30
-const MAX_PER_PAGE = 100
 
 /** `page`・`per_page` で切り出し、GitHub と同じ形の `Link` ヘッダを付ける。 */
-function perPageOf(request: FakeRequest): number {
-  return Math.min(
-    positiveInteger(request.query.get("per_page"), DEFAULT_PER_PAGE),
-    MAX_PER_PAGE,
-  )
-}
-
 function paginate(request: FakeRequest, items: readonly unknown[]) {
-  const perPage = perPageOf(request)
-  const page = positiveInteger(request.query.get("page"), 1)
-  const lastPage = Math.max(1, Math.ceil(items.length / perPage))
-
-  const linkTo = (target: number, rel: string) => {
-    const query = new URLSearchParams(request.query)
-    query.set("page", `${target}`)
-    query.set("per_page", `${perPage}`)
-    return `<${request.baseUrl}${request.path}?${query}>; rel="${rel}"`
-  }
+  const { perPage, page, lastPage, body } = pageWindow(
+    request,
+    items,
+    DEFAULT_PER_PAGE,
+  )
+  const linkTo = (target: number, rel: string) =>
+    pageLink(request, perPage, target, rel)
   const links = [
     ...(page > 1 ? [linkTo(page - 1, "prev"), linkTo(1, "first")] : []),
     ...(page < lastPage
@@ -260,7 +259,7 @@ function paginate(request: FakeRequest, items: readonly unknown[]) {
 
   return {
     status: 200,
-    body: items.slice((page - 1) * perPage, page * perPage),
+    body,
     headers: links.length > 0 ? { Link: links.join(", ") } : undefined,
   }
 }
@@ -354,10 +353,7 @@ function createPull(
   })
   switch (result.status) {
     case "read-only":
-      return githubError(
-        403,
-        "Resource not accessible by personal access token",
-      )
+      return FORBIDDEN
     case "missing-branch":
       return githubError(
         422,
@@ -440,7 +436,7 @@ function compare(
       total_commits: ahead.length,
       // 実 API は `per_page` で1ページ目だけを返し、`total_commits` は全件の数。
       commits: ahead
-        .slice(0, perPageOf(request))
+        .slice(0, perPageOf(request, DEFAULT_PER_PAGE))
         .map((commit) => commitJson(urls, commit)),
       files: [],
     },
@@ -511,10 +507,7 @@ function createGitRef(
   const result = createRef(repository, kind, name, body.sha)
   switch (result.status) {
     case "read-only":
-      return githubError(
-        403,
-        "Resource not accessible by personal access token",
-      )
+      return FORBIDDEN
     case "exists":
       return githubError(422, "Reference already exists")
     case "missing-commit":
@@ -550,10 +543,7 @@ function updateRepository(
   const result = setDefaultBranch(repository, body.default_branch)
   switch (result.status) {
     case "read-only":
-      return githubError(
-        403,
-        "Resource not accessible by personal access token",
-      )
+      return FORBIDDEN
     case "missing-branch":
       return githubError(422, "Validation Failed: Cannot set default branch")
     case "changed":
@@ -670,10 +660,7 @@ function dispatchWorkflow(
   })
   switch (result.status) {
     case "read-only":
-      return githubError(
-        403,
-        "Resource not accessible by personal access token",
-      )
+      return FORBIDDEN
     case "missing-workflow":
       return NOT_FOUND
     case "missing-branch":
@@ -688,115 +675,83 @@ function dispatchWorkflow(
   }
 }
 
-function handleActions(
-  request: FakeRequest,
-  repository: Repository,
-  tail: readonly string[],
-): FakeResponse | undefined {
-  const [resource, file, action] = tail
-  if (request.method === "GET" && resource === "runs" && file === undefined) {
-    return listWorkflowRuns(request, repository)
-  }
-  if (resource !== "workflows" || file === undefined) return undefined
-  if (request.method === "GET" && action === undefined) {
-    return getWorkflow(request, repository, file)
-  }
-  if (
-    request.method === "POST" &&
-    action === "dispatches" &&
-    tail.length === 3
-  ) {
-    return dispatchWorkflow(request, repository, file)
-  }
-  return undefined
+/** `/repos/:owner/:repo` の下の経路。無いリポジトリは 404。 */
+function repositoryRoute(
+  method: string,
+  path: string,
+  handler: (
+    request: FakeRequest,
+    repository: Repository,
+    param: RouteCall["param"],
+    state: PlatformState,
+  ) => FakeResponse,
+): Route<PlatformState> {
+  return route(method, `/repos/:owner/:repo${path}`, (call, state) => {
+    const repository = findRepository(
+      state,
+      call.param("owner"),
+      call.param("repo"),
+    )
+    return repository === undefined
+      ? NOT_FOUND
+      : handler(call.request, repository, call.param, state)
+  })
 }
 
-function handleRepository(
-  request: FakeRequest,
-  state: PlatformState,
-  repository: Repository,
-  rest: readonly string[],
-): FakeResponse | undefined {
-  const [resource, ...tail] = rest
-  if (request.method === "GET" && resource === undefined) {
-    return { status: 200, body: repositoryJson(request, state, repository) }
-  }
-  if (request.method === "PATCH" && resource === undefined) {
-    return updateRepository(request, state, repository)
-  }
-  if (request.method === "GET" && resource === "pulls" && tail.length === 0) {
-    return listPulls(request, state, repository)
-  }
-  if (request.method === "POST" && resource === "pulls" && tail.length === 0) {
-    return createPull(request, state, repository)
-  }
-  if (resource === "actions") return handleActions(request, repository, tail)
-  if (request.method === "GET" && resource === "tags" && tail.length === 0) {
-    return listTags(request, repository)
-  }
-  if (request.method === "GET" && resource === "compare" && tail.length > 0) {
-    return compare(request, repository, tail.join("/"))
-  }
-  if (
-    request.method === "GET" &&
-    resource === "branches" &&
-    tail.length === 0
-  ) {
-    return listBranches(request, repository)
-  }
-  if (request.method === "GET" && resource === "branches" && tail.length > 0) {
-    return getBranch(request, repository, tail.join("/"))
-  }
-  if (
-    request.method === "POST" &&
-    resource === "git" &&
-    tail.length === 1 &&
-    tail[0] === "refs"
-  ) {
-    return createGitRef(request, repository)
-  }
-  return undefined
-}
-
-function handle(
-  request: FakeRequest,
-  state: PlatformState,
-): FakeResponse | undefined {
-  // Octokit はパスの変数を `encodeURIComponent` するので、`release/2026-07` は1つの区切りで届く。
-  // 区切ってから戻す。
-  const segments = request.path.split("/").slice(1).map(decodeURIComponent)
-  const [first, second, third, ...rest] = segments
-
-  if (request.method === "GET" && first === "user" && second === undefined) {
-    return {
-      status: 200,
-      body: authenticatedUser(request, state),
-      headers: {
-        "X-OAuth-Scopes": TOKEN_SCOPES,
-        "GitHub-Authentication-Token-Expiration": TOKEN_EXPIRATION,
-      },
-    }
-  }
-  if (request.method === "GET" && first === "user" && third === undefined) {
-    if (second === "orgs") return listOrganizations(request, state)
-    if (second === "repos") return listOwnRepositories(request, state)
-  }
-  if (
-    request.method === "GET" &&
-    first === "orgs" &&
-    second !== undefined &&
-    third === "repos" &&
-    rest.length === 0
-  ) {
-    return listOrganizationRepositories(request, state, second)
-  }
-  if (first === "repos" && second !== undefined && third !== undefined) {
-    const repository = findRepository(state, second, third)
-    if (repository === undefined) return NOT_FOUND
-    return handleRepository(request, state, repository, rest)
-  }
-  return undefined
-}
+const ROUTES: readonly Route<PlatformState>[] = [
+  route("GET", "/user", ({ request }, state) => ({
+    status: 200,
+    body: authenticatedUser(request, state),
+    headers: {
+      "X-OAuth-Scopes": TOKEN_SCOPES,
+      "GitHub-Authentication-Token-Expiration": TOKEN_EXPIRATION,
+    },
+  })),
+  route("GET", "/user/orgs", ({ request }, state) =>
+    listOrganizations(request, state),
+  ),
+  route("GET", "/user/repos", ({ request }, state) =>
+    listOwnRepositories(request, state),
+  ),
+  route("GET", "/orgs/:org/repos", ({ request, param }, state) =>
+    listOrganizationRepositories(request, state, param("org")),
+  ),
+  repositoryRoute("GET", "", (request, repository, _param, state) => ({
+    status: 200,
+    body: repositoryJson(request, state, repository),
+  })),
+  repositoryRoute("PATCH", "", (request, repository, _param, state) =>
+    updateRepository(request, state, repository),
+  ),
+  repositoryRoute("GET", "/pulls", (request, repository, _param, state) =>
+    listPulls(request, state, repository),
+  ),
+  repositoryRoute("POST", "/pulls", (request, repository, _param, state) =>
+    createPull(request, state, repository),
+  ),
+  repositoryRoute("GET", "/actions/runs", listWorkflowRuns),
+  repositoryRoute(
+    "GET",
+    "/actions/workflows/:file",
+    (request, repository, param) =>
+      getWorkflow(request, repository, param("file")),
+  ),
+  repositoryRoute(
+    "POST",
+    "/actions/workflows/:file/dispatches",
+    (request, repository, param) =>
+      dispatchWorkflow(request, repository, param("file")),
+  ),
+  repositoryRoute("GET", "/tags", listTags),
+  repositoryRoute("GET", "/compare/:spec+", (request, repository, param) =>
+    compare(request, repository, param("spec")),
+  ),
+  repositoryRoute("GET", "/branches", listBranches),
+  repositoryRoute("GET", "/branches/:branch+", (request, repository, param) =>
+    getBranch(request, repository, param("branch")),
+  ),
+  repositoryRoute("POST", "/git/refs", createGitRef),
+]
 
 /** GitHub 互換の REST の面。`<接頭辞>` を Octokit の `baseUrl` に渡す。 */
 export const githubSurface: Surface = {
@@ -811,7 +766,7 @@ export const githubSurface: Surface = {
     }
     return undefined
   },
-  handle,
+  handle: (request, state) => dispatch(ROUTES, request, state),
   notFound: () => NOT_FOUND,
   rateLimited: () => ({
     ...githubError(403, "API rate exceeded for the fake platform"),
