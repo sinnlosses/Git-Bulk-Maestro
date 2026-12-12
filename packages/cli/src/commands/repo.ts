@@ -14,7 +14,7 @@ import {
   repositoryPath,
 } from "@git-bulk-maestro/core"
 import type { Command } from "commander"
-import { bulkGlobalOptionsOf } from "../bulkWrite"
+import { bulkGlobalOptionsOf, rejectedToJson } from "../bulkWrite"
 import { latestText } from "../ciText"
 import { loadConnection } from "../connection"
 import { commandAction, type ExitCode, exitCodeForFailures } from "../exitCode"
@@ -122,11 +122,7 @@ function toJson(
     failed: totals.failed,
     repositories: report.outcomes.map((outcome) => {
       if (outcome.status === "rejected") {
-        return {
-          status: outcome.status,
-          repository: outcome.repository,
-          reason: outcome.reason,
-        }
+        return rejectedToJson(outcome)
       }
       const row = extras.get(repositoryPath(outcome.repository))
       return {

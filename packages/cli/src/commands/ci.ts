@@ -23,6 +23,7 @@ import {
   type BulkWriteDefinition,
   type BulkWriteParams,
   bulkGlobalOptionsOf,
+  rejectedToJson,
   runBulkWrite,
 } from "../bulkWrite"
 import { latestText, linkSuffix } from "../ciText"
@@ -229,11 +230,7 @@ export async function runCiStatus(
                         ),
                       },
               }
-            : {
-                status: outcome.status,
-                repository: outcome.repository,
-                reason: outcome.reason,
-              },
+            : rejectedToJson(outcome),
         ),
       }),
     )

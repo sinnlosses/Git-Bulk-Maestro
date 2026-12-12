@@ -133,7 +133,7 @@ function printResult<Row, Artifact>(
   console.log(`成功: ${report.succeeded} 件 / 失敗: ${report.failed} 件`)
 }
 
-function rejectedToJson<T>(
+export function rejectedToJson<T>(
   outcome: Extract<BulkOutcome<T>, { status: "rejected" }>,
 ) {
   return {

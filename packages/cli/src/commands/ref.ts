@@ -13,7 +13,7 @@ import {
   shortSha,
 } from "@git-bulk-maestro/core"
 import type { Command } from "commander"
-import { bulkGlobalOptionsOf } from "../bulkWrite"
+import { bulkGlobalOptionsOf, rejectedToJson } from "../bulkWrite"
 import { loadConnection } from "../connection"
 import {
   commandAction,
@@ -73,11 +73,7 @@ function tableRowsOf(outcome: BulkOutcome<RefSearchRow>): string[][] {
 
 function jsonRowOf(outcome: BulkOutcome<RefSearchRow>) {
   if (outcome.status === "rejected") {
-    return {
-      status: outcome.status,
-      repository: outcome.repository,
-      reason: outcome.reason,
-    }
+    return rejectedToJson(outcome)
   }
   const row = outcome.value
   return {
