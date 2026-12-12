@@ -1,6 +1,7 @@
 import {
   createPlatformAdapter,
   type PlatformKind,
+  type RepositoryRef,
 } from "@git-bulk-maestro/core"
 import { FAKE_PLATFORM_TOKEN } from "@git-bulk-maestro/fake-platform"
 import { FAKE_PLATFORM_ORIGIN } from "./origins"
@@ -90,4 +91,8 @@ export function adapterFor(target: PlatformKind) {
     endpoint: { kind: target, baseUrl: TARGETS[target].host },
     token: FAKE_PLATFORM_TOKEN,
   })
+}
+
+export function ref(name: string): RepositoryRef {
+  return { namespace: "acme-platform", name }
 }

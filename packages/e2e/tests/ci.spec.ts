@@ -1,15 +1,19 @@
 import { CONTROL_PREFIX } from "@git-bulk-maestro/fake-platform"
 import { expect, test } from "../src/fixtures"
 import { FAKE_PLATFORM_ORIGIN } from "../src/origins"
-import { previewCiRuns, repositoryRow } from "../src/steps"
-import { adapterFor, TARGETS } from "../src/targets"
+import {
+  executeAndWait,
+  expectExcluded,
+  previewCiRuns,
+  repositoryRow,
+  retryFailed,
+} from "../src/steps"
+import { adapterFor, ref, TARGETS } from "../src/targets"
 
 test.use({ connected: true })
 
 const OPERATION = "CI 実行"
 const RELEASE_BRANCH = "release/2026-08"
-
-const ref = (name: string) => ({ namespace: "acme-platform", name })
 
 async function startedInputs(
   request: Parameters<Parameters<typeof test>[2]>[0]["request"],
@@ -87,10 +91,7 @@ test("プレビューが、直近の CI と、ワークフローの無いリポ�
     await expect(noWorkflow).toContainText("対象")
     await expect(noWorkflow).not.toContainText("ワークフローがありません")
   } else {
-    await expect(noWorkflow).toContainText("対象外")
-    await expect(noWorkflow).toContainText(
-      `ワークフローがありません: ${ciWorkflow}`,
-    )
+    await expectExcluded(noWorkflow, `ワークフローがありません: ${ciWorkflow}`)
   }
 })
 
@@ -105,8 +106,8 @@ test("プレビューが、ブランチの無いリポジトリを対象外に�
     targets: ciReleaseTargets,
   })
 
-  await expect(repositoryRow(page, "billing-api")).toContainText("対象外")
-  await expect(repositoryRow(page, "billing-api")).toContainText(
+  await expectExcluded(
+    repositoryRow(page, "billing-api"),
     `ブランチがありません: ${RELEASE_BRANCH}`,
   )
   await expect(repositoryRow(page, "payment-gateway")).toContainText("対象")
@@ -150,12 +151,11 @@ test("実行すると開始した CiRun へのリンクを表示し、CiInput �
   await page.getByLabel("入力 1 の値").fill("stg")
   await previewCiRuns(page, { workflow: ciWorkflow, targets: ciTargets })
 
-  await page
-    .getByRole("button", { name: `${ciTargets} 件で CI を実行` })
-    .click()
-
-  const progress = page.getByRole("region", { name: "実行の進行状況" })
-  await expect(progress).toContainText("CI 実行が完了")
+  const progress = await executeAndWait(
+    page,
+    `${ciTargets} 件で CI を実行`,
+    "CI 実行が完了",
+  )
   await expect(progress).toContainText(`成功 ${ciTargets - 2} 件`)
   await expect(progress).toContainText("失敗 2 件")
   const started = repositoryRow(page, "search-indexer")
@@ -183,20 +183,10 @@ test("実行すると開始した CiRun へのリンクを表示し、CiInput �
 test("失敗分のみを再実行でき、前回の実行に残る", async ({ page, target }) => {
   const { ciWorkflow, ciTargets } = TARGETS[target]
   await previewCiRuns(page, { workflow: ciWorkflow, targets: ciTargets })
-  await page
-    .getByRole("button", { name: `${ciTargets} 件で CI を実行` })
-    .click()
-  const progress = page.getByRole("region", { name: "実行の進行状況" })
-  await expect(progress).toContainText("CI 実行が完了")
+  await executeAndWait(page, `${ciTargets} 件で CI を実行`, "CI 実行が完了")
 
-  await progress.getByRole("button", { name: "失敗分のみ再実行(2 件)" }).click()
+  await retryFailed(page, 2)
 
-  await expect(progress).toContainText("成功 0 件")
-  await expect(progress).toContainText("失敗 2 件")
-  const previous = page.getByRole("region", { name: "前回の実行" })
-  await expect(previous).toContainText("対象 2 件")
-  await expect(previous).toContainText("成功 0 件")
-  await expect(previous).toContainText("失敗 2 件")
   await expect(repositoryRow(page, "search-indexer")).toContainText("開始済み")
   await expect(repositoryRow(page, "payment-gateway")).toContainText("失敗")
 })

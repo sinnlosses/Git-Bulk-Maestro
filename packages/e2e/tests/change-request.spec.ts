@@ -1,12 +1,17 @@
 import { expect, test } from "../src/fixtures"
-import { previewChangeRequests, repositoryRow } from "../src/steps"
-import { adapterFor, TARGETS } from "../src/targets"
+import {
+  executeAndWait,
+  expectExcluded,
+  previewChangeRequests,
+  previewCounts,
+  repositoryRow,
+  retryFailed,
+} from "../src/steps"
+import { adapterFor, ref, TARGETS } from "../src/targets"
 
 test.use({ connected: true })
 
 const SOURCE = "release/2026-08"
-
-const ref = (name: string) => ({ namespace: "acme-platform", name })
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/change-request")
@@ -32,21 +37,19 @@ test("プレビューが、差分の無い・ブランチの無い・既に提�
 }) => {
   await previewChangeRequests(page)
 
-  await expect(
-    page.getByRole("region", { name: "プレビュー" }).getByRole("definition"),
-  ).toHaveText(["2", "10"])
+  await expect(previewCounts(page)).toHaveText(["2", "10"])
   await expect(repositoryRow(page, "admin-portal")).toContainText("対象")
   await expect(repositoryRow(page, "admin-portal")).toContainText(SOURCE)
   await expect(repositoryRow(page, "admin-portal")).toContainText(
     `Merge ${SOURCE} into main`,
   )
-  await expect(repositoryRow(page, "legacy-importer")).toContainText("対象外")
-  await expect(repositoryRow(page, "legacy-importer")).toContainText(
+  await expectExcluded(
+    repositoryRow(page, "legacy-importer"),
     `ソースブランチがありません: ${SOURCE}`,
   )
 
   const existing = repositoryRow(page, "web-console")
-  await expect(existing).toContainText("対象外")
+  await expectExcluded(existing, "オープンな変更リクエストが既にあります: #1")
   const link = existing
     .getByRole("link", { name: "オープンな変更リクエストが既にあります: #1" })
     .first()
@@ -61,8 +64,8 @@ test("取り込み済みのブランチは、差分がないので対象外に�
 }) => {
   await previewChangeRequests(page, { source: "release/2026-07", targets: 0 })
 
-  await expect(repositoryRow(page, "admin-portal")).toContainText("対象外")
-  await expect(repositoryRow(page, "admin-portal")).toContainText(
+  await expectExcluded(
+    repositoryRow(page, "admin-portal"),
     "取り込む差分がありません: release/2026-07 → main",
   )
 })
@@ -77,10 +80,11 @@ test("実行すると、番号とリンクを表示し、偽プラットフォ�
   ).toBeUndefined()
   await previewChangeRequests(page)
 
-  await page.getByRole("button", { name: "2 件に変更リクエストを作成" }).click()
-
-  const progress = page.getByRole("region", { name: "実行の進行状況" })
-  await expect(progress).toContainText("変更リクエスト作成が完了")
+  const progress = await executeAndWait(
+    page,
+    "2 件に変更リクエストを作成",
+    "変更リクエスト作成が完了",
+  )
   await expect(progress).toContainText("成功 1 件")
   await expect(progress).toContainText("失敗 1 件")
   const created = repositoryRow(page, "admin-portal")
@@ -110,11 +114,11 @@ test("実行すると、番号とリンクを表示し、偽プラットフォ�
 test("下書きとして作成できる", async ({ page, target }) => {
   await previewChangeRequests(page, { draft: true })
 
-  await page.getByRole("button", { name: "2 件に変更リクエストを作成" }).click()
-
-  await expect(
-    page.getByRole("region", { name: "実行の進行状況" }),
-  ).toContainText("変更リクエスト作成が完了")
+  await executeAndWait(
+    page,
+    "2 件に変更リクエストを作成",
+    "変更リクエスト作成が完了",
+  )
   const found = await adapterFor(target).findOpenChangeRequest(
     ref("admin-portal"),
     SOURCE,
@@ -125,18 +129,14 @@ test("下書きとして作成できる", async ({ page, target }) => {
 
 test("失敗分のみを再実行でき、前回の実行に残る", async ({ page }) => {
   await previewChangeRequests(page)
-  await page.getByRole("button", { name: "2 件に変更リクエストを作成" }).click()
-  const progress = page.getByRole("region", { name: "実行の進行状況" })
-  await expect(progress).toContainText("変更リクエスト作成が完了")
+  await executeAndWait(
+    page,
+    "2 件に変更リクエストを作成",
+    "変更リクエスト作成が完了",
+  )
 
-  await page.getByRole("button", { name: "失敗分のみ再実行(1 件)" }).click()
+  await retryFailed(page, 1)
 
-  await expect(progress).toContainText("成功 0 件")
-  await expect(progress).toContainText("失敗 1 件")
-  const previous = page.getByRole("region", { name: "前回の実行" })
-  await expect(previous).toContainText("対象 1 件")
-  await expect(previous).toContainText("成功 0 件")
-  await expect(previous).toContainText("失敗 1 件")
   await expect(repositoryRow(page, "admin-portal")).toContainText("作成済み")
   await expect(repositoryRow(page, "payment-gateway")).toContainText("失敗")
 })

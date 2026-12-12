@@ -1,6 +1,12 @@
 import { expect, test } from "../src/fixtures"
-import { previewBranches, repositoryRow } from "../src/steps"
-import { adapterFor } from "../src/targets"
+import {
+  executeAndWait,
+  expectExcluded,
+  previewBranches,
+  previewCounts,
+  repositoryRow,
+} from "../src/steps"
+import { adapterFor, ref } from "../src/targets"
 
 test.use({ connected: true })
 
@@ -14,15 +20,13 @@ test.beforeEach(async ({ page }) => {
 test("同名のブランチがある・元ブランチが無いリポジトリを対象外にする", async ({
   page,
 }) => {
-  await expect(
-    page.getByRole("region", { name: "プレビュー" }).getByRole("definition"),
-  ).toHaveText(["10", "2"])
-  await expect(repositoryRow(page, "admin-portal")).toContainText("対象外")
-  await expect(repositoryRow(page, "admin-portal")).toContainText(
+  await expect(previewCounts(page)).toHaveText(["10", "2"])
+  await expectExcluded(
+    repositoryRow(page, "admin-portal"),
     `同名のブランチがあります: ${BRANCH}`,
   )
-  await expect(repositoryRow(page, "legacy-importer")).toContainText("対象外")
-  await expect(repositoryRow(page, "legacy-importer")).toContainText(
+  await expectExcluded(
+    repositoryRow(page, "legacy-importer"),
     "元ブランチがありません: main",
   )
 })
@@ -32,13 +36,13 @@ test("実行すると、偽プラットフォームにブランチが作成さ�
   target,
 }) => {
   const adapter = adapterFor(target)
-  const ref = (name: string) => ({ namespace: "acme-platform", name })
   expect(await adapter.findBranch(ref("billing-api"), BRANCH)).toBeUndefined()
 
-  await page.getByRole("button", { name: "10 件にブランチを作成" }).click()
-
-  const progress = page.getByRole("region", { name: "実行の進行状況" })
-  await expect(progress).toContainText("ブランチ作成が完了")
+  const progress = await executeAndWait(
+    page,
+    "10 件にブランチを作成",
+    "ブランチ作成が完了",
+  )
   await expect(progress).toContainText("成功 9 件")
   await expect(progress).toContainText("失敗 1 件")
   await expect(repositoryRow(page, "payment-gateway")).toContainText("失敗")

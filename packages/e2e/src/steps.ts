@@ -29,6 +29,20 @@ export function repositoryRow(page: Page, name: string): Locator {
   return page.getByRole("row").filter({ hasText: name })
 }
 
+export function previewCounts(page: Page): Locator {
+  return page
+    .getByRole("region", { name: "プレビュー" })
+    .getByRole("definition")
+}
+
+export async function expectExcluded(
+  row: Locator,
+  reason: string,
+): Promise<void> {
+  await expect(row).toContainText("対象外")
+  await expect(row).toContainText(reason)
+}
+
 /** GitHub は `/orgs/acme-platform/repos`、GitLab は `/groups/acme-platform/projects`。 */
 export function isRepositoryListRequest(url: URL): boolean {
   return (
@@ -80,6 +94,15 @@ export async function openSelectionPanel(page: Page): Promise<Locator> {
 export async function closeSelectionPanel(page: Page): Promise<void> {
   await selectionPanel(page).getByRole("button", { name: "完了" }).click()
   await expect(selectionPanel(page)).toBeHidden()
+}
+
+export async function deselectRepository(
+  page: Page,
+  name: string,
+): Promise<void> {
+  const panel = await openSelectionPanel(page)
+  await panel.getByRole("checkbox", { name: new RegExp(`^${name} `) }).uncheck()
+  await closeSelectionPanel(page)
 }
 
 export async function chooseNamespace(
@@ -144,23 +167,53 @@ export async function previewCiRuns(
   ).toBeVisible()
 }
 
+export function progressRegion(page: Page): Locator {
+  return page.getByRole("region", { name: "実行の進行状況" })
+}
+
+export async function executeAndWait(
+  page: Page,
+  button: string,
+  done: string,
+): Promise<Locator> {
+  await page.getByRole("button", { name: button }).click()
+  const progress = progressRegion(page)
+  await expect(progress).toContainText(done)
+  return progress
+}
+
+/** 再実行しても全件が再び失敗する場面(成功 0 件)専用。 */
+export async function retryFailed(page: Page, failed: number): Promise<void> {
+  const progress = progressRegion(page)
+  await progress
+    .getByRole("button", { name: `失敗分のみ再実行(${failed} 件)` })
+    .click()
+
+  await expect(progress).toContainText("成功 0 件")
+  await expect(progress).toContainText(`失敗 ${failed} 件`)
+  const previous = page.getByRole("region", { name: "前回の実行" })
+  await expect(previous).toContainText(`対象 ${failed} 件`)
+  await expect(previous).toContainText("成功 0 件")
+  await expect(previous).toContainText(`失敗 ${failed} 件`)
+}
+
 /**
  * タグ作成(8 件・成功 6 件・失敗 2 件)とブランチ作成(10 件)を、この順に実行する。
  * 実行履歴に2件が残る。狭い幅ではサイドバーが閉じているので、画面は URL で移動する
  * (履歴は `localStorage` に残る)。
  */
 export async function runTagAndBranchCreation(page: Page): Promise<void> {
-  const progress = page.getByRole("region", { name: "実行の進行状況" })
-
   await page.goto("/tag")
   await previewTags(page)
-  await page.getByRole("button", { name: "8 件にタグを作成" }).click()
-  await expect(progress).toContainText("タグ作成が完了")
+  await executeAndWait(page, "8 件にタグを作成", "タグ作成が完了")
 
   await page.goto("/branch")
   await previewBranches(page)
-  await page.getByRole("button", { name: "10 件にブランチを作成" }).click()
-  await expect(progress).toContainText("ブランチ作成が完了")
+  const progress = await executeAndWait(
+    page,
+    "10 件にブランチを作成",
+    "ブランチ作成が完了",
+  )
   // 進行状況は画面の隅に重なり、履歴の行の右端のボタンを覆うので閉じておく。
   await progress.getByRole("button", { name: "実行結果を閉じる" }).click()
   await expect(progress).toBeHidden()
@@ -286,4 +339,32 @@ export async function searchRefs(
   await expect(
     searchResultRegion(page).getByRole("columnheader", { name: "リポジトリ" }),
   ).toBeVisible()
+}
+
+export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+}
+
+/** `scope` を渡すとその要素の中だけ、省略すると文書全体のアニメーションを待つ。 */
+export async function waitForAnimations(
+  page: Page,
+  scope?: Locator,
+): Promise<void> {
+  await (scope ?? page.locator(":root")).evaluate(
+    (element, whole) =>
+      Promise.allSettled(
+        (whole ? document : element)
+          .getAnimations()
+          .filter((a) =>
+            Number.isFinite(a.effect?.getComputedTiming().endTime ?? 0),
+          )
+          .map((a) => a.finished),
+      ),
+    scope === undefined,
+  )
 }

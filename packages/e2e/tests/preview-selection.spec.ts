@@ -2,7 +2,9 @@ import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "../src/fixtures"
 import {
   closeSelectionPanel,
+  deselectRepository,
   openSelectionPanel,
+  previewCounts,
   repositoryRow,
   selectionPanel,
 } from "../src/steps"
@@ -25,14 +27,6 @@ async function setSelection(
   await closeSelectionPanel(page)
 }
 
-function uncheck(name: string) {
-  return async (panel: Locator) => {
-    await panel
-      .getByRole("checkbox", { name: new RegExp(`^${name} `) })
-      .uncheck()
-  }
-}
-
 async function fillTagConditions(page: Page): Promise<void> {
   await page.getByLabel("対象ブランチ").fill("main")
   await page.getByLabel("タグ名のパターン").fill("v{next-patch}")
@@ -41,10 +35,8 @@ async function fillTagConditions(page: Page): Promise<void> {
 test("プレビューは選択したリポジトリだけを事前チェックし、選択外を末尾に畳む", async ({
   page,
 }) => {
-  await setSelection(page, async (panel) => {
-    await uncheck("billing-api")(panel)
-    await uncheck("auth-service")(panel)
-  })
+  await deselectRepository(page, "billing-api")
+  await deselectRepository(page, "auth-service")
 
   const touched: string[] = []
   page.on("request", (request) => {
@@ -60,7 +52,7 @@ test("プレビューは選択したリポジトリだけを事前チェック�
   ).toBeVisible()
 
   const preview = page.getByRole("region", { name: "プレビュー" })
-  await expect(preview.getByRole("definition")).toHaveText(["7", "3", "2"])
+  await expect(previewCounts(page)).toHaveText(["7", "3", "2"])
   await expect(preview).toContainText("選択外 2 件")
   await expect(preview).toContainText("acme-platform の選択 10 件のうち 7 件に")
   expect(touched).toEqual([])
@@ -80,7 +72,7 @@ test("プレビューの作成後に選択を変えると、内容を示す帯�
   const execute = page.getByRole("button", { name: "8 件にタグを作成" })
   await expect(execute).toBeEnabled()
 
-  await setSelection(page, uncheck("billing-api"))
+  await deselectRepository(page, "billing-api")
 
   const preview = page.getByRole("region", { name: "プレビュー" })
   await expect(preview).toContainText(
@@ -98,7 +90,7 @@ test("プレビューの作成後に選択を変えると、内容を示す帯�
 test("プレビューの後に選択へ加えたリポジトリは「未取得」と表示する", async ({
   page,
 }) => {
-  await setSelection(page, uncheck("billing-api"))
+  await deselectRepository(page, "billing-api")
   await fillTagConditions(page)
   await page.getByRole("button", { name: "プレビューを作成" }).click()
   await expect(

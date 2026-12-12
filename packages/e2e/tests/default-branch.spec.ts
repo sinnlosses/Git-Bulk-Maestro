@@ -1,7 +1,9 @@
 import { expect, test } from "../src/fixtures"
 import {
   confirmationDialog,
+  previewCounts,
   previewDefaultBranch,
+  progressRegion,
   repositoryRow,
 } from "../src/steps"
 import { adapterFor } from "../src/targets"
@@ -38,9 +40,7 @@ test("プレビューが、既にデフォルトのブランチと、ブラン�
 }) => {
   await previewDefaultBranch(page)
 
-  await expect(
-    page.getByRole("region", { name: "プレビュー" }).getByRole("definition"),
-  ).toHaveText(["1", "11"])
+  await expect(previewCounts(page)).toHaveText(["1", "11"])
   await expect(repositoryRow(page, "mobile-bff")).toContainText("対象")
   await expect(repositoryRow(page, "mobile-bff")).toContainText("develop")
   await expect(repositoryRow(page, "billing-api")).toContainText(
@@ -81,9 +81,9 @@ test("確認のタイプ入力が一致するまで実行できず、一致す�
   await execute.click()
 
   await expect(dialog).toBeHidden()
-  await expect(
-    page.getByRole("region", { name: "実行の進行状況" }),
-  ).toContainText("デフォルトブランチ変更が完了")
+  await expect(progressRegion(page)).toContainText(
+    "デフォルトブランチ変更が完了",
+  )
   await expect(repositoryRow(page, "mobile-bff")).toContainText("変更済み")
   await expect(page.locator("[data-execute-bar]")).toContainText(
     "もう一度実行するには",
@@ -110,7 +110,7 @@ test("権限の無いリポジトリでは失敗し、失敗分のみの再実�
   await dialog.getByRole("textbox").fill(PHRASE)
   await dialog.getByRole("button", { name: "3 件に実行" }).click()
 
-  const progress = page.getByRole("region", { name: "実行の進行状況" })
+  const progress = progressRegion(page)
   await expect(progress).toContainText("デフォルトブランチ変更が完了")
   await expect(progress).toContainText("成功 2 件")
   await expect(progress).toContainText("失敗 1 件")

@@ -8,6 +8,8 @@ import {
   buildDiffReport,
   closeSelectionPanel,
   confirmationDialog,
+  deselectRepository,
+  executeAndWait,
   isTagListRequest,
   openSelectionPanel,
   previewBranches,
@@ -15,6 +17,7 @@ import {
   previewCiRuns,
   previewDefaultBranch,
   previewTags,
+  progressRegion,
   repositoryRow,
   runTagAndBranchCreation,
   searchRefs,
@@ -76,12 +79,6 @@ async function openHistoryAfterRuns(page: Page): Promise<void> {
   ).toHaveCount(2)
 }
 
-async function deselect(page: Page, name: string): Promise<void> {
-  const panel = await openSelectionPanel(page)
-  await panel.getByRole("checkbox", { name: new RegExp(`^${name} `) }).uncheck()
-  await closeSelectionPanel(page)
-}
-
 // 入力の行を1つ入れた状態で、既定のブランチのプレビューを作る。
 async function previewCiScreen(page: Page, target: PlatformKind) {
   const { ciWorkflow, ciTargets } = TARGETS[target]
@@ -93,14 +90,11 @@ async function previewCiScreen(page: Page, target: PlatformKind) {
 
 async function executeCiScreen(page: Page, target: PlatformKind) {
   await previewCiScreen(page, target)
-  await page
-    .getByRole("button", {
-      name: `${TARGETS[target].ciTargets} 件で CI を実行`,
-    })
-    .click()
-  await expect(
-    page.getByRole("region", { name: "実行の進行状況" }),
-  ).toContainText("CI 実行が完了")
+  await executeAndWait(
+    page,
+    `${TARGETS[target].ciTargets} 件で CI を実行`,
+    "CI 実行が完了",
+  )
 }
 
 const SCREENS: readonly Screen[] = [
@@ -155,8 +149,8 @@ const SCREENS: readonly Screen[] = [
     name: "dashboard-selection",
     path: "/",
     prepare: async (page) => {
-      await deselect(page, "search-indexer")
-      await deselect(page, "admin-portal")
+      await deselectRepository(page, "search-indexer")
+      await deselectRepository(page, "admin-portal")
       const created = await page.request.post(
         `${FAKE_PLATFORM_ORIGIN}${CONTROL_PREFIX}/repositories`,
         {
@@ -181,7 +175,7 @@ const SCREENS: readonly Screen[] = [
     name: "selection-panel",
     path: "/tag",
     prepare: async (page) => {
-      await deselect(page, "search-indexer")
+      await deselectRepository(page, "search-indexer")
       await openSelectionPanel(page)
     },
   },
@@ -198,7 +192,7 @@ const SCREENS: readonly Screen[] = [
     name: "tag-stale",
     path: "/tag",
     prepare: async (page) => {
-      await deselect(page, "search-indexer")
+      await deselectRepository(page, "search-indexer")
       await previewTags(page, 7)
       const panel = await openSelectionPanel(page)
       await panel.getByRole("checkbox", { name: /^search-indexer / }).check()
@@ -210,7 +204,7 @@ const SCREENS: readonly Screen[] = [
     name: "branch-stale",
     path: "/branch",
     prepare: async (page) => {
-      await deselect(page, "search-indexer")
+      await deselectRepository(page, "search-indexer")
       await previewBranches(page, 9)
       const panel = await openSelectionPanel(page)
       await panel.getByRole("checkbox", { name: /^search-indexer / }).check()
@@ -230,12 +224,11 @@ const SCREENS: readonly Screen[] = [
     path: "/change-request",
     prepare: async (page) => {
       await previewChangeRequests(page)
-      await page
-        .getByRole("button", { name: "2 件に変更リクエストを作成" })
-        .click()
-      await expect(
-        page.getByRole("region", { name: "実行の進行状況" }),
-      ).toContainText("変更リクエスト作成が完了")
+      await executeAndWait(
+        page,
+        "2 件に変更リクエストを作成",
+        "変更リクエスト作成が完了",
+      )
     },
   },
   {
@@ -280,9 +273,9 @@ const SCREENS: readonly Screen[] = [
       const dialog = confirmationDialog(page)
       await dialog.getByRole("textbox").fill("change-default")
       await dialog.getByRole("button", { name: "1 件に実行" }).click()
-      await expect(
-        page.getByRole("region", { name: "実行の進行状況" }),
-      ).toContainText("デフォルトブランチ変更が完了")
+      await expect(progressRegion(page)).toContainText(
+        "デフォルトブランチ変更が完了",
+      )
     },
   },
   {

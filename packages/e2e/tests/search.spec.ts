@@ -1,8 +1,8 @@
 import { expect, test } from "../src/fixtures"
 import {
   chooseNamespace,
-  closeSelectionPanel,
-  openSelectionPanel,
+  deselectRepository,
+  expectNoHorizontalOverflow,
   repositoryRow,
   searchRefs,
   searchResultRegion,
@@ -169,9 +169,7 @@ test("入力・選択・Namespace を変えると、結果が消える", async (
 
   await page.getByRole("button", { name: "検索", exact: true }).click()
   await expect(repositoryRow(page, "billing-api")).toBeVisible()
-  const panel = await openSelectionPanel(page)
-  await panel.getByRole("checkbox", { name: /^billing-api / }).uncheck()
-  await closeSelectionPanel(page)
+  await deselectRepository(page, "billing-api")
   await expect(empty).toBeVisible()
 
   await page.getByRole("button", { name: "検索", exact: true }).click()
@@ -189,11 +187,6 @@ test.describe("狭い画面", () => {
       "release/2026-07",
     )
 
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(0)
+    await expectNoHorizontalOverflow(page)
   })
 })

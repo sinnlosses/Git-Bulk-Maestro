@@ -4,17 +4,16 @@ import { expect, test } from "../src/fixtures"
 import {
   buildDiffReport,
   chooseNamespace,
-  closeSelectionPanel,
   DIFF_DEFAULT_COUNTS,
+  deselectRepository,
   diffReportRegion,
-  openSelectionPanel,
+  expectNoHorizontalOverflow,
   repositoryRow,
+  waitForAnimations,
 } from "../src/steps"
-import { adapterFor, TARGETS } from "../src/targets"
+import { adapterFor, ref, TARGETS } from "../src/targets"
 
 test.use({ connected: true })
-
-const ref = (name: string) => ({ namespace: "acme-platform", name })
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/diff")
@@ -222,9 +221,7 @@ test("入力・選択・Namespace を変えると、結果が消える", async (
   await expect(empty).toBeVisible()
 
   await buildDiffReport(page)
-  const panel = await openSelectionPanel(page)
-  await panel.getByRole("checkbox", { name: /^billing-api / }).uncheck()
-  await closeSelectionPanel(page)
+  await deselectRepository(page, "billing-api")
   await expect(empty).toBeVisible()
 
   await buildDiffReport(page)
@@ -247,22 +244,8 @@ test.describe("狭い画面", () => {
       })
       .click()
     await expect(page.getByText("Change 8")).toBeVisible()
-    await page.evaluate(() =>
-      Promise.allSettled(
-        document
-          .getAnimations()
-          .filter((a) =>
-            Number.isFinite(a.effect?.getComputedTiming().endTime ?? 0),
-          )
-          .map((a) => a.finished),
-      ),
-    )
+    await waitForAnimations(page)
 
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    )
-    expect(overflow).toBeLessThanOrEqual(0)
+    await expectNoHorizontalOverflow(page)
   })
 })

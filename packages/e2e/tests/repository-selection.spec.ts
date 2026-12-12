@@ -4,6 +4,7 @@ import { FAKE_PLATFORM_ORIGIN } from "../src/origins"
 import {
   chooseNamespace,
   closeSelectionPanel,
+  deselectRepository,
   isRepositoryListRequest,
   openSelectionPanel,
   selectionPill,
@@ -30,9 +31,7 @@ test("パネルで外した選択が、ダッシュボードの行と再読み�
     /acme-platform 12 \/ 12 リポジトリ$/,
   )
 
-  const panel = await openSelectionPanel(page)
-  await panel.getByRole("checkbox", { name: /^billing-api / }).uncheck()
-  await closeSelectionPanel(page)
+  await deselectRepository(page, "billing-api")
 
   await expect(selectionPill(page)).toHaveAccessibleName(/11 \/ 12 リポジトリ/)
   await expect(
@@ -69,9 +68,7 @@ test("Namespace を切り替えて戻すと、前回の選択が復元される"
   target,
 }) => {
   await page.goto("/")
-  const panel = await openSelectionPanel(page)
-  await panel.getByRole("checkbox", { name: /^billing-api / }).uncheck()
-  await closeSelectionPanel(page)
+  await deselectRepository(page, "billing-api")
 
   await chooseNamespace(page, target, "acme-labs")
   await expect(selectionPill(page)).toHaveAccessibleName(/acme-labs/)
