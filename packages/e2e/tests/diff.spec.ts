@@ -107,29 +107,14 @@ test("「差分ありだけを表示」で、差分なしと比較できない�
   await expect(repositoryRow(page, "auth-service")).toBeVisible()
 })
 
-test("比較元を @previous-tag、比較先を @latest-tag にして作り直せる", async ({
-  page,
-}) => {
-  await buildDiffReport(page, { base: "@previous-tag", head: "@latest-tag" })
-
-  const region = diffReportRegion(page)
-  await expect(region.getByRole("definition")).toHaveText(["3", "0", "9"])
-  const released = repositoryRow(page, "billing-api")
-  await expect(released).toContainText("v1.0.0 → v1.1.0")
-  await expect(released).toContainText("2")
-  const single = repositoryRow(page, "feature-flags")
-  await expect(single).toContainText("比較できない")
-  await expect(single).toContainText("タグが1つしかありません")
-})
-
-test("名前の指定は、ブランチ名もタグ名も使え、無い名前は比較できない結果になる", async ({
+test("ブランチ名の指定は完全一致で解決し、無いブランチは比較できない結果になる", async ({
   page,
 }) => {
   const build = page.getByRole("button", { name: "レポートを作成" })
 
   await page
     .getByRole("radiogroup", { name: "比較先の種類" })
-    .getByRole("radio", { name: /名前を指定/ })
+    .getByRole("radio", { name: "ブランチ", exact: true })
     .check()
   await expect(page.getByText("名前を入力してください")).toBeVisible()
   await expect(build).toBeDisabled()
@@ -145,14 +130,15 @@ test("名前の指定は、ブランチ名もタグ名も使え、無い名前�
   await expect(repositoryRow(page, "admin-portal")).toContainText("2")
   const missingRef = repositoryRow(page, "inventory-api")
   await expect(missingRef).toContainText("比較できない")
-  await expect(missingRef).toContainText("ref がありません: release/2026-08")
+  await expect(missingRef).toContainText(
+    "ブランチがありません: release/2026-08",
+  )
   await expect(region.getByRole("definition")).toHaveText(["3", "0", "9"])
 
   await buildDiffReport(page, { base: { name: "v1.0.0" }, head: "@default" })
-  await expect(repositoryRow(page, "billing-api")).toContainText(
-    "v1.0.0 → main",
-  )
-  await expect(repositoryRow(page, "billing-api")).toContainText("5")
+  const tagOnly = repositoryRow(page, "billing-api")
+  await expect(tagOnly).toContainText("比較できない")
+  await expect(tagOnly).toContainText("ブランチがありません: v1.0.0")
 })
 
 test("Markdown をクリップボードへコピーできる", async ({ page, context }) => {
@@ -216,7 +202,7 @@ test("入力・選択・Namespace を変えると、結果が消える", async (
   await buildDiffReport(page)
   await page
     .getByRole("radiogroup", { name: "比較元の種類" })
-    .getByRole("radio", { name: /@previous-tag/ })
+    .getByRole("radio", { name: /@default/ })
     .check()
   await expect(empty).toBeVisible()
 

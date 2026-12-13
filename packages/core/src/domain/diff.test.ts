@@ -21,18 +21,13 @@ function tag(name: string): Tag {
 
 const DEFAULT: RefSpec = { kind: "default" }
 const LATEST: RefSpec = { kind: "latest-tag" }
-const PREVIOUS: RefSpec = { kind: "previous-tag" }
 
 describe("parseRefSpec", () => {
-  it("4種類の指定を解釈する", () => {
+  it("3種類の指定を解釈する", () => {
     expect(parseRefSpec("@default")).toEqual({ status: "valid", spec: DEFAULT })
     expect(parseRefSpec("@latest-tag")).toEqual({
       status: "valid",
       spec: LATEST,
-    })
-    expect(parseRefSpec("@previous-tag")).toEqual({
-      status: "valid",
-      spec: PREVIOUS,
     })
     expect(parseRefSpec(" release/1 ")).toEqual({
       status: "valid",
@@ -43,10 +38,11 @@ describe("parseRefSpec", () => {
   it("空文字と未知の @ 指定は入力の誤り", () => {
     expect(parseRefSpec("  ").status).toBe("invalid")
     expect(parseRefSpec("@latest").status).toBe("invalid")
+    expect(parseRefSpec("@previous").status).toBe("invalid")
   })
 
   it("describeRefSpec は入力と同じ表記に戻す", () => {
-    for (const text of ["@default", "@latest-tag", "@previous-tag", "main"]) {
+    for (const text of ["@default", "@latest-tag", "main"]) {
       const parsed = parseRefSpec(text)
       if (parsed.status !== "valid") throw new Error("解釈できる")
       expect(describeRefSpec(parsed.spec)).toBe(text)
@@ -65,74 +61,40 @@ describe("resolveRef", () => {
     })
   })
 
-  it("@latest-tag と @previous-tag は大きいほうから1番目と2番目", () => {
+  it("@latest-tag は大きいほうから1番目のタグ", () => {
     expect(resolveRef(LATEST, context)).toEqual({
       status: "resolved",
       name: "v1.2.0",
     })
-    expect(resolveRef(PREVIOUS, context)).toEqual({
-      status: "resolved",
-      name: "v1.1.0",
-    })
   })
 
-  it("名前は、ブランチがあるか同名のタグがあれば解決し、どちらも無ければ解決できない", () => {
+  it("名前は、同名のブランチがあれば解決し、無ければ同名のタグがあっても解決できない", () => {
     const spec = (name: string): RefSpec => ({ kind: "name", name })
     expect(resolveRef(spec("dev"), { ...context, branchExists: true })).toEqual(
       { status: "resolved", name: "dev" },
     )
     expect(resolveRef(spec("v1.0.0"), context)).toEqual({
-      status: "resolved",
-      name: "v1.0.0",
-    })
-    expect(resolveRef(spec("nope"), context)).toEqual({
       status: "unresolvable",
-      reason: "ref がありません: nope",
+      reason: "ブランチがありません: v1.0.0",
     })
   })
 
-  it.each([
-    { label: "@latest-tag", spec: LATEST },
-    { label: "@previous-tag", spec: PREVIOUS },
-  ])("タグが無ければ、$label は解決できない", ({ spec }) => {
-    expect(resolveRef(spec, { ...context, tags: [] })).toEqual({
+  it("タグが無ければ、@latest-tag は解決できない", () => {
+    expect(resolveRef(LATEST, { ...context, tags: [] })).toEqual({
       status: "unresolvable",
       reason: "タグがありません",
     })
   })
 
-  it("タグが1つなら、@latest-tag は解決し @previous-tag は解決できない", () => {
-    const single = { ...context, tags: [tag("v1.0.0")] }
-    expect(resolveRef(LATEST, single).status).toBe("resolved")
-    expect(resolveRef(PREVIOUS, single)).toEqual({
-      status: "unresolvable",
-      reason: "タグが1つしかありません",
-    })
-  })
-
-  it.each([
-    { label: "@latest-tag", spec: LATEST, names: ["stable", "nightly"] },
-    { label: "@previous-tag", spec: PREVIOUS, names: ["stable", "nightly"] },
-    { label: "@latest-tag", spec: LATEST, names: ["v1.0.0-rc.1"] },
-    { label: "@previous-tag", spec: PREVIOUS, names: ["v1.0.0-rc.1"] },
-  ])(
-    "基準を満たすタグが無ければ、$label はその旨の理由で解決できない($names)",
-    ({ spec, names }) => {
-      expect(resolveRef(spec, { ...context, tags: names.map(tag) })).toEqual({
+  it.each([{ names: ["stable", "nightly"] }, { names: ["v1.0.0-rc.1"] }])(
+    "基準を満たすタグが無ければ、@latest-tag はその旨の理由で解決できない($names)",
+    ({ names }) => {
+      expect(resolveRef(LATEST, { ...context, tags: names.map(tag) })).toEqual({
         status: "unresolvable",
         reason: "プレリリースでない semver のタグがありません",
       })
     },
   )
-
-  it("@previous-tag は、タグが2つ以上あり基準を満たすタグが1つだけならその旨の理由で解決できない", () => {
-    const one = { ...context, tags: [tag("v1.0.0"), tag("stable")] }
-    expect(resolveRef(LATEST, one).status).toBe("resolved")
-    expect(resolveRef(PREVIOUS, one)).toEqual({
-      status: "unresolvable",
-      reason: "プレリリースでない semver のタグが1つしかありません",
-    })
-  })
 })
 
 function comparison(total: number): Comparison {
@@ -216,31 +178,20 @@ describe("computeDiffRow", () => {
     expect(calls).toEqual(["listTags", "compare:v1.2.0...main"])
   })
 
-  it("@previous-tag → @latest-tag を解決する", async () => {
-    const { value, calls } = fakeAdapter({ tags })
-    const row = await computeDiffRow(
-      value,
-      repository,
-      "main",
-      PREVIOUS,
-      LATEST,
-    )
-
-    expect(row).toMatchObject({ base: "v1.1.0", head: "v1.2.0" })
-    expect(calls.filter((call) => call === "listTags")).toHaveLength(1)
-  })
-
-  it("名前はブランチ名でもタグ名でも解決でき、ブランチがあればタグを引かない", async () => {
+  it("名前はブランチ名で解決し、タグを引かない", async () => {
     const branch = fakeAdapter({ branches: ["main", "dev"] })
-    await computeDiffRow(
+    const row = await computeDiffRow(
       branch.value,
       repository,
       "main",
       { kind: "name", name: "dev" },
       DEFAULT,
     )
+    expect(row).toMatchObject({ status: "changed", base: "dev" })
     expect(branch.calls).not.toContain("listTags")
+  })
 
+  it("タグだけがある名前は解決できず、ブランチがありませんの理由にする", async () => {
     const byTag = fakeAdapter({ tags })
     const row = await computeDiffRow(
       byTag.value,
@@ -249,7 +200,13 @@ describe("computeDiffRow", () => {
       { kind: "name", name: "v1.0.0" },
       DEFAULT,
     )
-    expect(row).toMatchObject({ status: "changed", base: "v1.0.0" })
+    expect(row).toMatchObject({
+      status: "unavailable",
+      base: undefined,
+      head: "main",
+      reason: "ブランチがありません: v1.0.0",
+    })
+    expect(byTag.calls).not.toContain("listTags")
   })
 
   it("コミットが0件なら差分なし", async () => {
@@ -279,19 +236,6 @@ describe("computeDiffRow", () => {
     })
     expect(none.calls.some((call) => call.startsWith("compare"))).toBe(false)
 
-    const one = fakeAdapter({ tags: [tag("v1.0.0")] })
-    const single = await computeDiffRow(
-      one.value,
-      repository,
-      "main",
-      PREVIOUS,
-      LATEST,
-    )
-    expect(single).toMatchObject({
-      status: "unavailable",
-      reason: "タグが1つしかありません",
-    })
-
     const missing = await computeDiffRow(
       fakeAdapter().value,
       repository,
@@ -303,10 +247,10 @@ describe("computeDiffRow", () => {
       status: "unavailable",
       base: "main",
       head: undefined,
-      reason: "ref がありません: ghost",
+      reason: "ブランチがありません: ghost",
     })
     expect(describeDiffStatus(missing)).toBe(
-      "比較できない(ref がありません: ghost)",
+      "比較できない(ブランチがありません: ghost)",
     )
   })
 

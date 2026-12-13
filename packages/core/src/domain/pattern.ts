@@ -74,14 +74,6 @@ export function latestReleaseTag(tags: readonly Tag[]): Tag | undefined {
   return releaseTagsDescending(tags)[0]
 }
 
-/**
- * `latestReleaseTag()` と同じ基準で2番目に大きいタグ。対象のタグが1つ以下なら `undefined`。
- * 「前回のリリース」を指す `@previous-tag` の解決に使う。
- */
-export function previousReleaseTag(tags: readonly Tag[]): Tag | undefined {
-  return releaseTagsDescending(tags)[1]
-}
-
 // semver として解釈でき、プレリリースでないタグを、大きい順に並べる。同じ版は入力の順を保つ。
 function releaseTagsDescending(tags: readonly Tag[]): Tag[] {
   const releases = tags.flatMap((tag) => {

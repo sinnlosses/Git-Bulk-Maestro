@@ -192,11 +192,11 @@ export default function registerDiffCommands(program: Command): void {
     .description("2つの ref の間のコミットを、リポジトリごとに一覧する")
     .option(
       "--base <ref>",
-      `比較元(@default・@latest-tag・@previous-tag・名前。既定: ${DEFAULT_BASE})`,
+      `比較元(@default・@latest-tag・ブランチ名。既定: ${DEFAULT_BASE})`,
     )
     .option(
       "--head <ref>",
-      `比較先(@default・@latest-tag・@previous-tag・名前。既定: ${DEFAULT_HEAD})`,
+      `比較先(@default・@latest-tag・ブランチ名。既定: ${DEFAULT_HEAD})`,
     )
     .option(
       "--format <format>",

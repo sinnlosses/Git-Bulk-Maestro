@@ -87,7 +87,6 @@ export {
   KNOWN_PLACEHOLDER_NAMES,
   latestReleaseTag,
   parsePattern,
-  previousReleaseTag,
   resolvePattern,
 } from "./domain/pattern"
 export type {

@@ -62,14 +62,12 @@ type ReadyState = Extract<DiffPageState, { status: "ready" }>
 const REF_KIND_LABELS: Readonly<Record<RefKind, string>> = {
   default: "デフォルトブランチ",
   "latest-tag": "最新タグ",
-  "previous-tag": "1つ前のタグ",
-  name: "名前を指定",
+  name: "ブランチ",
 }
 
 const REF_KIND_KEYWORDS: Readonly<Record<RefKind, string | undefined>> = {
   default: "@default",
   "latest-tag": "@latest-tag",
-  "previous-tag": "@previous-tag",
   name: undefined,
 }
 
@@ -118,7 +116,7 @@ function RefField({
       {input.kind === "name" && (
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${idPrefix}-name-input`} className="font-normal">
-            {title}のブランチ名またはタグ名
+            {title}のブランチ名
           </Label>
           <Input
             id={`${idPrefix}-name-input`}

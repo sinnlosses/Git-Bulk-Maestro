@@ -126,7 +126,7 @@ describe("runDiff", () => {
     await runDiff(
       adapter,
       params({
-        base: "@previous-tag",
+        base: "develop",
         head: "@latest-tag",
         reposOption: "widgets",
       }),
@@ -134,7 +134,7 @@ describe("runDiff", () => {
 
     expect(adapter.compareRefs).toHaveBeenCalledWith(
       repo("widgets"),
-      "v1.0.0",
+      "develop",
       "v1.1.0",
     )
   })

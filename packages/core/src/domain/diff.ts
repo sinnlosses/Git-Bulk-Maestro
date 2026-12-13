@@ -1,5 +1,5 @@
 import type { PlatformAdapter } from "../platform/adapter"
-import { latestReleaseTag, previousReleaseTag } from "./pattern"
+import { latestReleaseTag } from "./pattern"
 import type { Comparison, RepositoryRef, Tag } from "./types"
 
 /**
@@ -9,7 +9,6 @@ import type { Comparison, RepositoryRef, Tag } from "./types"
 export type RefSpec =
   | { kind: "default" }
   | { kind: "latest-tag" }
-  | { kind: "previous-tag" }
   | { kind: "name"; name: string }
 
 export type RefSpecParseResult =
@@ -19,11 +18,10 @@ export type RefSpecParseResult =
 const KEYWORD_SPECS: Readonly<Record<string, RefSpec>> = {
   "@default": { kind: "default" },
   "@latest-tag": { kind: "latest-tag" },
-  "@previous-tag": { kind: "previous-tag" },
 }
 
 /**
- * 入力の文字列を `RefSpec` に解釈する。`@` で始まる指定は3種類だけで、それ以外と
+ * 入力の文字列を `RefSpec` に解釈する。`@` で始まる指定は2種類だけで、それ以外と
  * 空文字は入力の誤り。
  */
 export function parseRefSpec(text: string): RefSpecParseResult {
@@ -38,7 +36,7 @@ export function parseRefSpec(text: string): RefSpecParseResult {
   if (trimmed.startsWith("@")) {
     return {
       status: "invalid",
-      message: `ref の指定が不正です: ${trimmed}(@default・@latest-tag・@previous-tag のいずれか、または ref の名前)`,
+      message: `ref の指定が不正です: ${trimmed}(@default・@latest-tag のいずれか、またはブランチ名)`,
     }
   }
   return { status: "valid", spec: { kind: "name", name: trimmed } }
@@ -51,8 +49,6 @@ export function describeRefSpec(spec: RefSpec): string {
       return "@default"
     case "latest-tag":
       return "@latest-tag"
-    case "previous-tag":
-      return "@previous-tag"
     case "name":
       return spec.name
   }
@@ -89,30 +85,13 @@ export function resolveRef(
         ? { status: "unresolvable", reason: noReleaseTagReason(context.tags) }
         : { status: "resolved", name: latest.name }
     }
-    case "previous-tag": {
-      if (latestReleaseTag(context.tags) === undefined) {
-        return {
-          status: "unresolvable",
-          reason: noReleaseTagReason(context.tags),
-        }
-      }
-      const previous = previousReleaseTag(context.tags)
-      if (previous !== undefined) {
-        return { status: "resolved", name: previous.name }
-      }
-      return {
-        status: "unresolvable",
-        reason:
-          context.tags.length === 1
-            ? "タグが1つしかありません"
-            : "プレリリースでない semver のタグが1つしかありません",
-      }
-    }
     case "name":
-      return context.branchExists ||
-        context.tags.some((tag) => tag.name === spec.name)
+      return context.branchExists
         ? { status: "resolved", name: spec.name }
-        : { status: "unresolvable", reason: `ref がありません: ${spec.name}` }
+        : {
+            status: "unresolvable",
+            reason: `ブランチがありません: ${spec.name}`,
+          }
   }
 }
 
@@ -136,8 +115,7 @@ export type DiffRow =
     }
 
 /**
- * 1リポジトリぶんの差分の行を組み立てる。タグは、タグ基準の指定があるとき、または名前の指定が
- * ブランチに無いときだけ1回引く。ref が解決できなければ比較せず `unavailable` で返す。
+ * 1リポジトリぶんの差分の行を組み立てる。タグは、タグ基準の指定があるときだけ1回引く。ref が解決できなければ比較せず `unavailable` で返す。
  * 通信や権限の失敗は例外のまま投げる(`runBulk()` の `rejected` になる)。
  */
 export async function computeDiffRow(
@@ -158,11 +136,7 @@ export async function computeDiffRow(
       spec.kind === "name"
         ? (await adapter.findBranch(repository, spec.name)) !== undefined
         : false
-    const needsTags =
-      spec.kind === "latest-tag" ||
-      spec.kind === "previous-tag" ||
-      (spec.kind === "name" && !branchExists)
-    const tags = needsTags ? await loadTags() : []
+    const tags = spec.kind === "latest-tag" ? await loadTags() : []
     return resolveRef(spec, { defaultBranch, tags, branchExists })
   }
 

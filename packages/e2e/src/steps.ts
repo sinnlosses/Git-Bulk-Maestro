@@ -357,11 +357,7 @@ export async function previewChangeRequests(
   ).toBeVisible()
 }
 
-export type DiffRefChoice =
-  | "@default"
-  | "@latest-tag"
-  | "@previous-tag"
-  | { name: string }
+export type DiffRefChoice = "@default" | "@latest-tag" | { name: string }
 
 export function diffReportRegion(page: Page): Locator {
   return page.getByRole("region", { name: "差分レポート" })
@@ -377,8 +373,8 @@ export async function chooseDiffRef(
     await group.getByRole("radio", { name: new RegExp(choice) }).check()
     return
   }
-  await group.getByRole("radio", { name: /名前を指定/ }).check()
-  await page.getByLabel(`${side}のブランチ名またはタグ名`).fill(choice.name)
+  await group.getByRole("radio", { name: "ブランチ", exact: true }).check()
+  await page.getByLabel(`${side}のブランチ名`).fill(choice.name)
 }
 
 /**

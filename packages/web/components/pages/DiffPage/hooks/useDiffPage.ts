@@ -23,12 +23,7 @@ import { downloadTextFile } from "../../../../lib/download"
 /** 入力欄で選べる ref の指定の種類。名前の指定だけが名前の入力を持つ。 */
 export type RefKind = RefSpec["kind"]
 
-export const REF_KINDS: readonly RefKind[] = [
-  "default",
-  "latest-tag",
-  "previous-tag",
-  "name",
-]
+export const REF_KINDS: readonly RefKind[] = ["default", "latest-tag", "name"]
 
 /** 取得を始めた時点の入力の控え。表示と書き出しはこの値を使い、入力欄の現在値は使わない。 */
 export interface DiffSnapshot {
