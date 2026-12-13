@@ -122,7 +122,7 @@ test("プレビューの後に選択へ加えたリポジトリは「未取得�
   ).toBeVisible()
 
   await setSelection(page, async (panel) => {
-    await panel.getByRole("checkbox", { name: /^billing-api / }).check()
+    await panel.getByRole("checkbox", { name: /^billing-api( |$)/ }).check()
   })
 
   const preview = page.getByRole("region", { name: "プレビュー" })

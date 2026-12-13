@@ -203,7 +203,9 @@ export async function deselectRepository(
     return
   }
   const panel = await openSelectionPanel(page)
-  await panel.getByRole("checkbox", { name: new RegExp(`^${name} `) }).uncheck()
+  await panel
+    .getByRole("checkbox", { name: new RegExp(`^${name}( |$)`) })
+    .uncheck()
   await closeSelectionPanel(page)
 }
 

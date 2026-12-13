@@ -25,8 +25,6 @@ export interface PanelNamespace {
 export interface PanelRepository {
   path: string
   name: string
-  /** 取得に失敗した行では `undefined`。 */
-  defaultBranch: string | undefined
   selected: boolean
   isNew: boolean
 }
@@ -157,10 +155,6 @@ export function useRepositorySelectionPanel(): RepositorySelectionPanelState {
           return {
             path,
             name: outcome.repository.name,
-            defaultBranch:
-              outcome.status === "fulfilled"
-                ? outcome.value.defaultBranch
-                : undefined,
             selected: selectedSet.has(path),
             isNew: newSet.has(path),
           }

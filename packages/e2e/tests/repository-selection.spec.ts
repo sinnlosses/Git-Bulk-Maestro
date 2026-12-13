@@ -135,7 +135,7 @@ test.describe("狭い画面", () => {
     const panel = await openSelectionPanel(page)
     await expect(panel.getByText("新規", { exact: true })).toBeVisible()
     await expect(
-      panel.getByRole("checkbox", { name: /^release-tools / }),
+      panel.getByRole("checkbox", { name: /^release-tools( |$)/ }),
     ).not.toBeChecked()
     await closeSelectionPanel(page)
 
@@ -346,7 +346,7 @@ test("固定パネルでチェックを外すと、件数とプレビューの�
   const panel = targetPanel(page)
   await expect(panel).toContainText("12 / 12 件")
 
-  await panel.getByRole("checkbox", { name: /^billing-api / }).uncheck()
+  await panel.getByRole("checkbox", { name: /^billing-api( |$)/ }).uncheck()
 
   await expect(panel).toContainText("11 / 12 件")
   await expect(
@@ -372,7 +372,7 @@ test("固定パネルから Namespace を切り替えられる", async ({ page, 
 
   await expect(panel).toContainText("acme-labs")
   await expect(
-    panel.getByRole("checkbox", { name: /^billing-api / }),
+    panel.getByRole("checkbox", { name: /^billing-api( |$)/ }),
   ).toHaveCount(0)
 })
 
@@ -400,3 +400,45 @@ test("固定パネルに出た「新規」の印は、画面を移ると既知�
     targetPanel(page).getByText("新規", { exact: true }),
   ).toHaveCount(0)
 })
+
+const LONG_REPOSITORY_NAME =
+  "platform-notification-delivery-retry-scheduler-worker-service"
+
+for (const [title, viewport] of [
+  ["固定パネル", { width: 1440, height: 900 }],
+  ["シート", { width: 390, height: 844 }],
+] as const) {
+  test.describe(title, () => {
+    test.use({ viewport })
+
+    test("パネルの幅より長いリポジトリ名が省略されずに全文出て、枠からはみ出さず、既定ブランチは出ない", async ({
+      page,
+      controlClient,
+    }) => {
+      const created = await controlClient.addRepository("acme-platform", {
+        name: LONG_REPOSITORY_NAME,
+        defaultBranch: "main",
+        history: ["init"],
+      })
+      expect(created.status).toBe(201)
+
+      await page.goto("/tag")
+      const panel = await openSelectionPanel(page)
+      const name = panel.getByText(LONG_REPOSITORY_NAME, { exact: true })
+      await expect(name).toBeVisible()
+
+      const [nameBox, panelBox] = await Promise.all([
+        name.boundingBox(),
+        panel.boundingBox(),
+      ])
+      expect(nameBox).not.toBeNull()
+      expect(panelBox).not.toBeNull()
+      if (nameBox === null || panelBox === null) return
+      expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(
+        panelBox.x + panelBox.width,
+      )
+      expect(nameBox.height).toBeGreaterThan(20)
+      await expect(panel.getByText("main", { exact: true })).toHaveCount(0)
+    })
+  })
+}

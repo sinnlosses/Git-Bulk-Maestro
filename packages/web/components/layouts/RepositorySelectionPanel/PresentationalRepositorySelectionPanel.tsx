@@ -144,25 +144,23 @@ function RepositoryList({
           <li key={row.path}>
             <label
               htmlFor={id}
-              className="flex cursor-pointer items-center gap-3 px-4 py-2 text-sm hover:bg-accent/60"
+              className="flex cursor-pointer items-start gap-3 px-4 py-2 text-sm hover:bg-accent/60"
             >
               <Checkbox
                 id={id}
+                className="mt-0.5"
                 checked={row.selected}
                 onCheckedChange={() => repositories.onToggle(row.path)}
               />
               <span
                 className={cn(
-                  "min-w-0 flex-1 truncate font-mono text-[13px]",
+                  "min-w-0 flex-1 break-all font-mono text-[13px]",
                   !row.selected && "text-muted-foreground",
                 )}
               >
                 {row.name}
               </span>
               {row.isNew && <NewBadge />}
-              <span className="flex-none font-mono text-xs text-muted-foreground">
-                {row.defaultBranch ?? "—"}
-              </span>
             </label>
           </li>
         )

@@ -77,7 +77,9 @@ function staleScreen(
       await deselectRepository(page, "search-indexer")
       await preview(page)
       const panel = await openSelectionPanel(page)
-      await panel.getByRole("checkbox", { name: /^search-indexer / }).check()
+      await panel
+        .getByRole("checkbox", { name: /^search-indexer( |$)/ })
+        .check()
       await closeSelectionPanel(page)
       await expect(page.getByText("選択が変わりました")).toBeVisible()
     },
@@ -171,7 +173,15 @@ const SCREENS: readonly Screen[] = [
   {
     name: "selection-panel",
     path: "/tag",
-    prepare: async (page) => {
+    prepare: async (page, control) => {
+      const created = await control.addRepository("acme-platform", {
+        name: "platform-notification-delivery-retry-scheduler-worker-service",
+        defaultBranch: "main",
+        history: ["init"],
+      })
+      expect(created.status).toBe(201)
+      await page.reload()
+      await expect(page.locator("body")).toContainText("13 / 13 件")
       await deselectRepository(page, "search-indexer")
       await openSelectionPanel(page)
     },
