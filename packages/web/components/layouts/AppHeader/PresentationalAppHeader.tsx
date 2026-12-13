@@ -35,10 +35,12 @@ export function PresentationalAppHeader({
   return (
     <header className="sticky top-0 z-30 flex h-12 flex-none items-center gap-2 border-b bg-background px-3 md:px-4">
       <SidebarTrigger className="-ml-1" aria-label="サイドバーを開閉" />
-      <Separator
-        orientation="vertical"
-        className="mr-1 data-[orientation=vertical]:h-4"
-      />
+      {location !== undefined && (
+        <Separator
+          orientation="vertical"
+          className="mr-1 max-md:hidden data-[orientation=vertical]:h-4"
+        />
+      )}
 
       <div className="flex min-w-0 flex-1 items-center gap-2">
         {location !== undefined && <Breadcrumb location={location} />}
