@@ -14,6 +14,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { InfoHint } from "../../layouts/InfoHint"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreviousRunResultTable } from "../../layouts/PreviousRunResultTable"
 import type { HistoryListRow, HistoryPageState } from "./hooks/useHistoryPage"
@@ -23,9 +24,6 @@ export interface PresentationalHistoryPageProps {
 }
 
 type ReadyState = Extract<HistoryPageState, { status: "ready" }>
-
-const RETENTION_NOTE =
-  "直近30日の実行を保持し、30日を超えたものは自動で削除されます。残したいものは JSON で書き出してください。"
 
 function EmptyHistory() {
   return (
@@ -111,9 +109,6 @@ function HistoryItem({
 function HistoryList({ state }: { state: ReadyState }) {
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-xs text-muted-foreground">
-        失敗分のみの再実行は、操作の画面の「前回の実行」から行います。
-      </p>
       <ul className="flex flex-col gap-3" aria-label="実行の一覧">
         {state.items.map((item) => (
           <HistoryItem key={item.id} item={item} exportOne={state.exportOne} />
@@ -132,18 +127,24 @@ export function PresentationalHistoryPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="実行履歴"
-        lead={`書き込み操作の実行を、新しい順に確認します。${RETENTION_NOTE}`}
         actions={
           state.status === "ready" && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={empty}
-              onClick={state.exportAll}
-            >
-              <DownloadIcon aria-hidden="true" />
-              全件を JSON で書き出す
-            </Button>
+            <>
+              <InfoHint label="実行履歴の保持について">
+                直近30日の実行を保持し、30日を超えたものは自動で削除されます。残したいものは
+                JSON
+                で書き出してください。失敗分のみの再実行は、操作の画面の「前回の実行」から行います。
+              </InfoHint>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={empty}
+                onClick={state.exportAll}
+              >
+                <DownloadIcon aria-hidden="true" />
+                全件を JSON で書き出す
+              </Button>
+            </>
           )
         }
       />

@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils"
 import type { RowExtras } from "../../../features/repositoryExtras"
 import { CiRunStatus } from "../../layouts/CiRunStatus"
 import { ExternalLink } from "../../layouts/ExternalLink"
+import { InfoHint } from "../../layouts/InfoHint"
 import { NewBadge } from "../../layouts/NewBadge"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
@@ -516,15 +517,19 @@ export function PresentationalDashboardPage({
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title="ダッシュボード"
-        lead="選択中の Namespace のリポジトリを一覧します。ページングは持たず全件を出します。取得結果は画面を移っても保持し、再同期か再読み込みで取得し直します。"
         actions={
           <>
             <NamespaceSwitch />
             {state.status === "connection-required" ||
             state.status === "namespace-required" ||
-            state.status === "error"
-              ? undefined
-              : resync}
+            state.status === "error" ? undefined : (
+              <span className="inline-flex items-center gap-1">
+                {resync}
+                <InfoHint label="取得結果の保持について">
+                  取得結果は画面を移っても保持し、再同期か再読み込みで取得し直します。ページングは持たず全件を出します。
+                </InfoHint>
+              </span>
+            )}
           </>
         }
       />

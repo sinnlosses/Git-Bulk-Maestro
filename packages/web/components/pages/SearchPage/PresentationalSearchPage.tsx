@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 import { ExternalLink } from "../../layouts/ExternalLink"
+import { InfoHint } from "../../layouts/InfoHint"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
 import { PreviewPlaceholder } from "../../layouts/PreviewPlaceholder"
@@ -186,10 +187,13 @@ function SearchForm({ state }: { state: ReadyState }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t px-4 py-3 md:px-5">
-        <p className="text-xs text-muted-foreground">
-          名前の一部に一致すれば当たりです。ブランチとタグは、種別ごとに1リポジトリあたり最大
-          1,000 件まで取得します。
-        </p>
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          一致と取得の範囲
+          <InfoHint label="一致と取得の範囲について">
+            名前の一部に一致すれば当たりです。ブランチとタグは、種別ごとに1リポジトリあたり最大
+            1,000 件まで取得します。
+          </InfoHint>
+        </span>
         {state.selection.blockedReason !== undefined && (
           <SelectionBlockedNote reason={state.selection.blockedReason} />
         )}
@@ -418,14 +422,7 @@ export function PresentationalSearchPage({
   state,
 }: PresentationalSearchPageProps) {
   return (
-    <TargetPanelLayout
-      header={
-        <PageHeader
-          title="ブランチ・タグ検索"
-          lead="選択中の Namespace のリポジトリで、名前からブランチとタグを探します。ある・無いの確認に使えます。"
-        />
-      }
-    >
+    <TargetPanelLayout header={<PageHeader title="ブランチ・タグ検索" />}>
       <SearchBody state={state} />
     </TargetPanelLayout>
   )

@@ -35,6 +35,7 @@ import {
 import { cn } from "@/lib/utils"
 import { DiffStatus } from "../../layouts/DiffStatus"
 import { ExternalLink } from "../../layouts/ExternalLink"
+import { InfoHint } from "../../layouts/InfoHint"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
 import { PreviewPlaceholder } from "../../layouts/PreviewPlaceholder"
@@ -156,10 +157,13 @@ function DiffForm({ state }: { state: ReadyState }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t px-4 py-3 md:px-5">
-        <p className="text-xs text-muted-foreground">
-          比較先が比較元より先に持つコミットを一覧します。タグの指定は、リポジトリごとに
-          semver として解釈できるタグから決めます。
-        </p>
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          比較の向き
+          <InfoHint label="比較の向きについて">
+            比較先が比較元より先に持つコミットを一覧します。タグの指定は、リポジトリごとに
+            semver として解釈できるタグから決めます。
+          </InfoHint>
+        </span>
         {state.selection.blockedReason !== undefined && (
           <SelectionBlockedNote reason={state.selection.blockedReason} />
         )}
@@ -512,14 +516,7 @@ function DiffBody({ state }: { state: DiffPageState }) {
 
 export function PresentationalDiffPage({ state }: PresentationalDiffPageProps) {
   return (
-    <TargetPanelLayout
-      header={
-        <PageHeader
-          title="差分レポート"
-          lead="選択中の Namespace のリポジトリで、2つの ref の間のコミットを一覧します。未リリースの変更の確認と、リリースノートの下書きに使えます。"
-        />
-      }
-    >
+    <TargetPanelLayout header={<PageHeader title="差分レポート" />}>
       <DiffBody state={state} />
     </TargetPanelLayout>
   )

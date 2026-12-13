@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { InfoHint } from "../../layouts/InfoHint"
 import { PageHeader } from "../../layouts/PageHeader"
 import {
   PLATFORM_OPTIONS,
@@ -69,10 +70,7 @@ export function PresentationalConnectionPage({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title="接続設定"
-        lead="一括操作の対象にする GitHub / GitLab への接続を1つだけ設定します。切り替えは、ここで上書き保存すると反映されます。"
-      />
+      <PageHeader title="接続設定" />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,44rem)_20rem]">
         <form
@@ -135,7 +133,12 @@ export function PresentationalConnectionPage({
             </div>
 
             <div className="flex flex-col gap-2.5">
-              <Label htmlFor="connection-token">アクセストークン</Label>
+              <div className="flex items-center gap-1">
+                <Label htmlFor="connection-token">アクセストークン</Label>
+                <InfoHint label="トークンの扱いについて">
+                  個人アクセストークンを使います。操作はプラットフォーム上であなたの名前で記録されます。
+                </InfoHint>
+              </div>
               <Input
                 id="connection-token"
                 type="password"
@@ -144,14 +147,7 @@ export function PresentationalConnectionPage({
                 onChange={(event) => setToken(event.target.value)}
                 autoComplete="off"
                 spellCheck={false}
-                aria-describedby="connection-token-hint"
               />
-              <p
-                id="connection-token-hint"
-                className="text-xs text-muted-foreground"
-              >
-                個人アクセストークンを使います。操作はプラットフォーム上であなたの名前で記録されます。
-              </p>
             </div>
           </div>
 
@@ -253,6 +249,9 @@ export function PresentationalConnectionPage({
                   aria-hidden="true"
                 />
                 必要なスコープの目安
+                <InfoHint label="スコープの不足について">
+                  スコープが足りなくても保存はできます。実際の操作のときに権限不足として失敗します。
+                </InfoHint>
               </h2>
               <ul className="flex flex-col gap-1.5">
                 {scopeNotes.map((scope) => (
@@ -264,9 +263,6 @@ export function PresentationalConnectionPage({
                   </li>
                 ))}
               </ul>
-              <p className="text-xs text-muted-foreground">
-                スコープが足りなくても保存はできます。実際の操作のときに権限不足として失敗します。
-              </p>
             </section>
           )}
         </aside>

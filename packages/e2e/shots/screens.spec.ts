@@ -222,6 +222,56 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
+    name: "info-hint-dashboard",
+    path: "/",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "取得結果の保持について" }).hover()
+      await expect(
+        page.getByText("ページングは持たず全件を出します。"),
+      ).toBeVisible()
+    },
+  },
+  {
+    name: "info-hint-search",
+    path: "/search",
+    prepare: async (page) => {
+      await page
+        .getByRole("button", { name: "一致と取得の範囲について" })
+        .hover()
+      await expect(
+        page.getByText("名前の一部に一致すれば当たりです。"),
+      ).toBeVisible()
+    },
+  },
+  {
+    name: "info-hint-diff",
+    path: "/diff",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "比較の向きについて" }).hover()
+      await expect(
+        page.getByText("比較先が比較元より先に持つコミット"),
+      ).toBeVisible()
+    },
+  },
+  {
+    name: "info-hint-history",
+    path: "/history",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "実行履歴の保持について" }).hover()
+      await expect(page.getByText("直近30日の実行を保持し")).toBeVisible()
+    },
+  },
+  {
+    name: "info-hint-connection",
+    path: "/connection",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "トークンの扱いについて" }).hover()
+      await expect(
+        page.getByText("個人アクセストークンを使います。"),
+      ).toBeVisible()
+    },
+  },
+  {
     name: "selection-namespaces",
     path: "/tag",
     prepare: async (page) => {
