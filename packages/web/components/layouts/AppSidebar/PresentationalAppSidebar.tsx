@@ -1,4 +1,5 @@
-import { LayersIcon, PlugIcon } from "lucide-react"
+import { PlugIcon } from "lucide-react"
+import Image from "next/image"
 import Link from "next/link"
 import {
   Sidebar,
@@ -34,8 +35,16 @@ export function PresentationalAppSidebar({
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild tooltip={brandName}>
               <Link href="/">
-                <span className="flex aspect-square size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                  <LayersIcon className="size-4" aria-hidden="true" />
+                <span className="flex aspect-square size-8 items-center justify-center rounded-md bg-white">
+                  <Image
+                    src="/logo.png"
+                    alt=""
+                    aria-hidden="true"
+                    width={128}
+                    height={128}
+                    unoptimized
+                    className="size-7"
+                  />
                 </span>
                 <span className="truncate font-semibold text-sidebar-accent-foreground">
                   {brandName}

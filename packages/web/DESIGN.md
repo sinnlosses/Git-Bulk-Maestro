@@ -217,7 +217,7 @@ Git Bulk Maestro の Web UI は、shadcn/ui new-york の定番の管理画面(�
 寒色を帯びたグレーの階層に、同じ hue 152 の緑を2段(主要操作の `primary` と状態の `success`)、琥珀と赤を1つずつ添えた配色。全トークンは `app/globals.css` の oklch が正典で、frontmatter の `-light` 付きのキーはライトテーマの値。
 
 ### Primary
-- **GitHub グリーン(Primary)** (`primary` / `primary-light`): 主要操作の塗りのボタン(「9 件にタグを作成」などの実行の CTA)、サイドバーの製品ロゴの地、選択中のナビゲーションのアイコン、`caret-color`、選択範囲(`color-mix(in oklch, var(--primary) 28%, transparent)`)、「処理中」の点。`sidebar-primary` は同値。
+- **GitHub グリーン(Primary)** (`primary` / `primary-light`): 主要操作の塗りのボタン(「9 件にタグを作成」などの実行の CTA)、選択中のナビゲーションのアイコン、`caret-color`、選択範囲(`color-mix(in oklch, var(--primary) 28%, transparent)`)、「処理中」の点。`sidebar-primary` は同値。
 - **フォーカスリング(Ring)** (`ring` / `ring-light`): `focus-visible` の 3px のリング(`ring/50`)と既定の `outline-ring/50`。ダークでは primary より一段明るい。
 
 ### Secondary
@@ -330,7 +330,7 @@ Git Bulk Maestro の Web UI は、shadcn/ui new-york の定番の管理画面(�
 - **プレースホルダの候補:** `{next-patch}` などの候補は `muted/60` の地・1px の線・6px の角丸・12px の等幅のチップで、hover で線を `ring/60` に、文字を `foreground` に。
 
 ### Navigation
-- **Sidebar:** `sidebar` の沈んだ地。上端に `primary` の地の 32px の角丸ロゴと製品名(600)。群のラベル(ワークスペース・一括操作・設定)は `muted-foreground`。項目はアイコン 16px + 14px の文字、選択中は `sidebar-accent` の地と強い文字、アイコンだけ `primary`。下端に接続中のプラットフォームとホスト(枠付きのアイコンの右下に 10px の接続の点。接続中は緑、未接続は灰色)。アイコン幅に畳める。
+- **Sidebar:** `sidebar` の沈んだ地。上端に白い地の 32px の角丸に背景を透過したロゴを載せ(明暗のテーマとも白)、製品名(600)を添える。群のラベル(ワークスペース・一括操作・設定)は `muted-foreground`。項目はアイコン 16px + 14px の文字、選択中は `sidebar-accent` の地と強い文字、アイコンだけ `primary`。下端に接続中のプラットフォームとホスト(枠付きのアイコンの右下に 10px の接続の点。接続中は緑、未接続は灰色)。アイコン幅に畳める。
 - **Header:** 48px、`background` の地と下端の 1px の線。パンくずは「群 › 画面」(群は灰色、画面は 500)。⌘K の検索は outline の 240px 幅のボタンに Kbd を右寄せ。
 - **Mobile:** サイドバーはシートになり、パンくずは省く。
 
