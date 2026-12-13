@@ -44,6 +44,7 @@ import {
   type RowStatusProps,
   rowStatusOfRun,
 } from "../../layouts/RowStatus"
+import { TargetPanelLayout } from "../../layouts/TargetPanelLayout"
 import {
   BRANCH_CREATE_OPERATION_LABEL,
   type BranchCreatePageState,
@@ -403,13 +404,15 @@ export function PresentationalBranchCreatePage({
   state,
 }: PresentationalBranchCreatePageProps) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title={BRANCH_CREATE_OPERATION_LABEL}
-        lead="元ブランチの最新コミットから、選択中の Namespace のリポジトリにブランチを一括で作成します。プレビューで対象と名前を確かめてから実行します。実行の結果は一覧の行ごとに出て、実行中も他の画面へ移動できます。"
-      />
-
+    <TargetPanelLayout
+      header={
+        <PageHeader
+          title={BRANCH_CREATE_OPERATION_LABEL}
+          lead="元ブランチの最新コミットから、選択中の Namespace のリポジトリにブランチを一括で作成します。プレビューで対象と名前を確かめてから実行します。実行の結果は一覧の行ごとに出て、実行中も他の画面へ移動できます。"
+        />
+      }
+    >
       <BranchCreateBody state={state} />
-    </div>
+    </TargetPanelLayout>
   )
 }

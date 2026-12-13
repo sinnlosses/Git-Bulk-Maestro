@@ -46,6 +46,7 @@ import {
   type RowStatusProps,
   rowStatusOfRun,
 } from "../../layouts/RowStatus"
+import { TargetPanelLayout } from "../../layouts/TargetPanelLayout"
 import {
   TAG_CREATE_OPERATION_LABEL,
   type TagCreatePageState,
@@ -516,13 +517,15 @@ export function PresentationalTagCreatePage({
   state,
 }: PresentationalTagCreatePageProps) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title={TAG_CREATE_OPERATION_LABEL}
-        lead="対象ブランチの最新コミットに軽量タグを一括で作成します。プレビューで対象と名前を確かめてから実行します。実行の結果は一覧の行ごとに出て、実行中も他の画面へ移動できます。"
-      />
-
+    <TargetPanelLayout
+      header={
+        <PageHeader
+          title={TAG_CREATE_OPERATION_LABEL}
+          lead="対象ブランチの最新コミットに軽量タグを一括で作成します。プレビューで対象と名前を確かめてから実行します。実行の結果は一覧の行ごとに出て、実行中も他の画面へ移動できます。"
+        />
+      }
+    >
       <TagCreateBody state={state} />
-    </div>
+    </TargetPanelLayout>
   )
 }

@@ -44,6 +44,7 @@ import {
 } from "../../layouts/PreviewSelection"
 import { RepositoryName } from "../../layouts/RepositoryName"
 import { RowStatus } from "../../layouts/RowStatus"
+import { TargetPanelLayout } from "../../layouts/TargetPanelLayout"
 import {
   type DiffPageState,
   REF_KINDS,
@@ -511,13 +512,15 @@ function DiffBody({ state }: { state: DiffPageState }) {
 
 export function PresentationalDiffPage({ state }: PresentationalDiffPageProps) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title="差分レポート"
-        lead="選択中の Namespace のリポジトリで、2つの ref の間のコミットを一覧します。未リリースの変更の確認と、リリースノートの下書きに使えます。"
-      />
-
+    <TargetPanelLayout
+      header={
+        <PageHeader
+          title="差分レポート"
+          lead="選択中の Namespace のリポジトリで、2つの ref の間のコミットを一覧します。未リリースの変更の確認と、リリースノートの下書きに使えます。"
+        />
+      }
+    >
       <DiffBody state={state} />
-    </div>
+    </TargetPanelLayout>
   )
 }

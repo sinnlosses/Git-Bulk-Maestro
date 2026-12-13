@@ -4,7 +4,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { ThemeToggleButton } from "../../../features/theme"
-import { RepositorySelectionPanel } from "./components/RepositorySelectionPanel/RepositorySelectionPanel"
+import { RepositorySelectionPanel } from "../RepositorySelectionPanel"
 import type { HeaderLocation } from "./hooks/useAppHeader"
 
 export interface PresentationalAppHeaderProps {

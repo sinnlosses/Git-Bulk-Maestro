@@ -42,6 +42,7 @@ import {
   type RowStatusProps,
   rowStatusOfRun,
 } from "../../layouts/RowStatus"
+import { TargetPanelLayout } from "../../layouts/TargetPanelLayout"
 import {
   CHANGE_REQUEST_OPERATION_LABEL,
   type ChangeRequestPageState,
@@ -425,17 +426,19 @@ export function PresentationalChangeRequestPage({
   state,
 }: PresentationalChangeRequestPageProps) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title={
-          state.status === "ready"
-            ? state.heading
-            : CHANGE_REQUEST_OPERATION_LABEL
-        }
-        lead="ソースブランチからターゲットブランチへの変更リクエストを、選択中の Namespace のリポジトリに一括で作成します。プレビューで対象と事前チェックを確かめてから実行します。"
-      />
-
+    <TargetPanelLayout
+      header={
+        <PageHeader
+          title={
+            state.status === "ready"
+              ? state.heading
+              : CHANGE_REQUEST_OPERATION_LABEL
+          }
+          lead="ソースブランチからターゲットブランチへの変更リクエストを、選択中の Namespace のリポジトリに一括で作成します。プレビューで対象と事前チェックを確かめてから実行します。"
+        />
+      }
+    >
       <ChangeRequestBody state={state} />
-    </div>
+    </TargetPanelLayout>
   )
 }

@@ -40,6 +40,7 @@ import {
   type RowStatusProps,
   rowStatusOfRun,
 } from "../../layouts/RowStatus"
+import { TargetPanelLayout } from "../../layouts/TargetPanelLayout"
 import {
   DEFAULT_BRANCH_OPERATION_LABEL,
   type DefaultBranchPageState,
@@ -318,13 +319,15 @@ export function PresentationalDefaultBranchPage({
   state,
 }: PresentationalDefaultBranchPageProps) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title={DEFAULT_BRANCH_OPERATION_LABEL}
-        lead="選択中の Namespace のリポジトリのデフォルトブランチを、一括で別のブランチに切り替えます。オープン中の変更リクエストのターゲット、CI の設定、クローン済みのローカル環境に影響する危険操作で、実行の直前に確認を求めます。"
-      />
-
+    <TargetPanelLayout
+      header={
+        <PageHeader
+          title={DEFAULT_BRANCH_OPERATION_LABEL}
+          lead="選択中の Namespace のリポジトリのデフォルトブランチを、一括で別のブランチに切り替えます。オープン中の変更リクエストのターゲット、CI の設定、クローン済みのローカル環境に影響する危険操作で、実行の直前に確認を求めます。"
+        />
+      }
+    >
       <DefaultBranchBody state={state} />
-    </div>
+    </TargetPanelLayout>
   )
 }

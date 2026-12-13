@@ -6,7 +6,9 @@ import {
   deselectRepository,
   isRepositoryListRequest,
   openSelectionPanel,
+  previewTags,
   selectionPill,
+  targetPanel,
 } from "../src/steps"
 import { TARGETS } from "../src/targets"
 
@@ -226,4 +228,66 @@ test("Namespace の一覧の取得に失敗すると再試行でき、再試行�
 
   release()
   await expect(selectionPill(page)).toHaveAccessibleName(/acme-platform/)
+})
+
+test("固定パネルでチェックを外すと、ヘッダーのピルの件数とプレビューの選択外が変わる", async ({
+  page,
+}) => {
+  await page.goto("/tag")
+  const panel = targetPanel(page)
+  await expect(panel).toContainText("12 / 12 件")
+
+  await panel.getByRole("checkbox", { name: /^billing-api / }).uncheck()
+
+  await expect(panel).toContainText("11 / 12 件")
+  await expect(selectionPill(page)).toHaveAccessibleName(/11 \/ 12 リポジトリ/)
+
+  await previewTags(page, 7)
+  await expect(page.getByRole("region", { name: "プレビュー" })).toContainText(
+    "選択外 1 件",
+  )
+})
+
+test("固定パネルから Namespace を切り替えられる", async ({ page, target }) => {
+  await page.goto("/tag")
+  const panel = targetPanel(page)
+
+  await panel
+    .getByRole("button", {
+      name: `${TARGETS[target].namespaceLabel}を切り替える`,
+    })
+    .click()
+  await panel.getByRole("button", { name: /^acme-labs / }).click()
+
+  await expect(selectionPill(page)).toHaveAccessibleName(/acme-labs/)
+  await expect(
+    panel.getByRole("checkbox", { name: /^billing-api / }),
+  ).toHaveCount(0)
+})
+
+test("固定パネルに出た「新規」の印は、画面を移ると既知になって消える", async ({
+  page,
+  controlClient,
+}) => {
+  await page.goto("/tag")
+  await expect(selectionPill(page)).toHaveAccessibleName(/12 \/ 12 リポジトリ/)
+  const created = await controlClient.addRepository("acme-platform", {
+    name: "release-tools",
+    defaultBranch: "main",
+    history: ["init"],
+  })
+  expect(created.status).toBe(201)
+
+  await page.reload()
+  const panel = targetPanel(page)
+  await expect(panel.getByText("新規", { exact: true })).toBeVisible()
+  await expect(selectionPill(page)).toHaveAccessibleName(/新規 1 件/)
+
+  await page.getByRole("link", { name: "ブランチ作成", exact: true }).click()
+  await expect(page).toHaveURL(/\/branch$/)
+
+  await expect(selectionPill(page)).not.toHaveAccessibleName(/新規/)
+  await expect(
+    targetPanel(page).getByText("新規", { exact: true }),
+  ).toHaveCount(0)
 })

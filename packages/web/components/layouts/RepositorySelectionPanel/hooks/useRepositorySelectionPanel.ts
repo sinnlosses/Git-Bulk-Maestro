@@ -6,13 +6,13 @@ import {
   repositoryPath,
 } from "@git-bulk-maestro/core"
 import { useState } from "react"
-import { useConnection } from "../../../../../../features/connection"
-import { useNamespace } from "../../../../../../features/namespace"
+import { useConnection } from "../../../../features/connection"
+import { useNamespace } from "../../../../features/namespace"
 import {
   filterByName,
   readSelectionSummary,
   useRepositorySelection,
-} from "../../../../../../features/repositorySelection"
+} from "../../../../features/repositorySelection"
 
 export interface PanelNamespace {
   path: string

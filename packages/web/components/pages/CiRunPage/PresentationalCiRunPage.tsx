@@ -38,6 +38,7 @@ import {
   type RowStatusProps,
   rowStatusOfRun,
 } from "../../layouts/RowStatus"
+import { TargetPanelLayout } from "../../layouts/TargetPanelLayout"
 import {
   CI_RUN_OPERATION_LABEL,
   type CiRunPageState,
@@ -398,13 +399,15 @@ export function PresentationalCiRunPage({
   state,
 }: PresentationalCiRunPageProps) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title={CI_RUN_OPERATION_LABEL}
-        lead="選択中の Namespace のリポジトリで、指定したブランチの CI を一括で開始します。一覧では、そのブランチの直近の実行の状態もあわせて確かめられます。"
-      />
-
+    <TargetPanelLayout
+      header={
+        <PageHeader
+          title={CI_RUN_OPERATION_LABEL}
+          lead="選択中の Namespace のリポジトリで、指定したブランチの CI を一括で開始します。一覧では、そのブランチの直近の実行の状態もあわせて確かめられます。"
+        />
+      }
+    >
       <CiRunBody state={state} />
-    </div>
+    </TargetPanelLayout>
   )
 }

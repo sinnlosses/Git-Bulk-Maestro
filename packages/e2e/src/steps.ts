@@ -140,6 +140,11 @@ export function selectionPill(page: Page): Locator {
   return page.getByRole("button", { name: /^対象の選択:/ })
 }
 
+/** 一括操作と確認の7画面で、`lg` 以上の幅のとき本文の右に出る固定パネル。 */
+export function targetPanel(page: Page): Locator {
+  return page.getByRole("complementary", { name: "対象リポジトリ" })
+}
+
 export function selectionPanel(page: Page): Locator {
   return page.getByRole("dialog", { name: "リポジトリの選択" })
 }

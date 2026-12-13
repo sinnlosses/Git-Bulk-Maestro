@@ -8,7 +8,7 @@ import {
   SearchIcon,
 } from "lucide-react"
 import Link from "next/link"
-import type { ComponentProps } from "react"
+import { type ComponentProps, useId } from "react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -31,7 +31,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
-import { NewBadge } from "../../../NewBadge"
+import { NewBadge } from "../NewBadge"
 import type {
   PanelNamespace,
   PanelRepositories,
@@ -166,6 +166,7 @@ function RepositoryList({
 }: {
   repositories: Extract<PanelRepositories, { status: "ready" }>
 }) {
+  const idPrefix = useId()
   if (repositories.rows.length === 0) {
     return (
       <p className="px-4 py-6 text-center text-sm text-muted-foreground">
@@ -176,7 +177,7 @@ function RepositoryList({
   return (
     <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       {repositories.rows.map((row) => {
-        const id = `repository-selection-${row.path}`
+        const id = `${idPrefix}-${row.path}`
         return (
           <li key={row.path}>
             <label
@@ -208,7 +209,13 @@ function RepositoryList({
   )
 }
 
-function RepositoryView({ state }: { state: ReadyState }) {
+function RepositoryView({
+  state,
+  hideSummary,
+}: {
+  state: ReadyState
+  hideSummary: boolean
+}) {
   const { repositories } = state
 
   if (repositories.status === "loading") {
@@ -270,7 +277,10 @@ function RepositoryView({ state }: { state: ReadyState }) {
           }
           aria-label="表示中のリポジトリをすべて選択または解除"
         />
-        <span className="flex-1 tabular-nums" aria-live="polite">
+        <span
+          className={cn("flex-1 tabular-nums", hideSummary && "sr-only")}
+          aria-live="polite"
+        >
           <span className="font-semibold">{selectedCount}</span>
           <span className="text-muted-foreground"> / {total}</span> を選択
         </span>
@@ -294,12 +304,18 @@ function RepositoryView({ state }: { state: ReadyState }) {
   )
 }
 
-function PanelBody({
+/**
+ * Namespace の切替・絞り込み・チェックの一覧。`onDone` を渡すと「完了」を出す。
+ * `hideSummary` は「n / m を選択」を画面から隠す(読み上げには残す)。
+ */
+export function PanelBody({
   state,
   onDone,
+  hideSummary = false,
 }: {
   state: ReadyState
-  onDone: () => void
+  onDone?: () => void
+  hideSummary?: boolean
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -342,16 +358,18 @@ function PanelBody({
           {state.label}を選ぶと、リポジトリを選択できます。
         </p>
       ) : (
-        <RepositoryView state={state} />
+        <RepositoryView state={state} hideSummary={hideSummary} />
       )}
       <div className="flex items-center gap-3 border-t px-4 py-3">
         <p className="flex-1 text-xs text-muted-foreground">
           選択はすべての画面に効き、このブラウザに{state.label}
           ごとに記憶されます。
         </p>
-        <Button size="sm" onClick={onDone}>
-          完了
-        </Button>
+        {onDone !== undefined && (
+          <Button size="sm" onClick={onDone}>
+            完了
+          </Button>
+        )}
       </div>
     </div>
   )

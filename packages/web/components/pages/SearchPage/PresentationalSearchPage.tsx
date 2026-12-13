@@ -39,6 +39,7 @@ import {
 } from "../../layouts/PreviewSelection"
 import { RefSearchStatus } from "../../layouts/RefSearchStatus"
 import { RepositoryName } from "../../layouts/RepositoryName"
+import { TargetPanelLayout } from "../../layouts/TargetPanelLayout"
 import {
   SEARCH_MODES,
   SEARCH_TYPES,
@@ -417,13 +418,15 @@ export function PresentationalSearchPage({
   state,
 }: PresentationalSearchPageProps) {
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <PageHeader
-        title="ブランチ・タグ検索"
-        lead="選択中の Namespace のリポジトリで、名前からブランチとタグを探します。ある・無いの確認に使えます。"
-      />
-
+    <TargetPanelLayout
+      header={
+        <PageHeader
+          title="ブランチ・タグ検索"
+          lead="選択中の Namespace のリポジトリで、名前からブランチとタグを探します。ある・無いの確認に使えます。"
+        />
+      }
+    >
       <SearchBody state={state} />
-    </div>
+    </TargetPanelLayout>
   )
 }
