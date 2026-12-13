@@ -27,6 +27,7 @@ import {
 } from "../../../lib/patternFormats"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
 import { ExternalLink } from "../../layouts/ExternalLink"
+import { InfoHint } from "../../layouts/InfoHint"
 import { NamePatternFields } from "../../layouts/NamePatternFields"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
@@ -409,7 +410,12 @@ function TagCreateForm({ state }: { state: ReadyState }) {
     >
       <div className="grid gap-x-8 gap-y-5 p-4 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:p-5">
         <div className="flex flex-col gap-2.5">
-          <Label htmlFor="tag-create-ref">対象ブランチ</Label>
+          <div className="flex items-center gap-1">
+            <Label htmlFor="tag-create-ref">対象ブランチ</Label>
+            <InfoHint label="作成されない条件について">
+              ブランチがないリポジトリには作成されません。
+            </InfoHint>
+          </div>
           <Input
             id="tag-create-ref"
             type="text"
@@ -419,14 +425,7 @@ function TagCreateForm({ state }: { state: ReadyState }) {
             placeholder="例: release/2026-07-02"
             autoComplete="off"
             spellCheck={false}
-            aria-describedby="tag-create-ref-hint"
           />
-          <p
-            id="tag-create-ref-hint"
-            className="text-xs leading-relaxed text-muted-foreground"
-          >
-            このブランチの最新コミットに軽量タグを付けます。ブランチがないリポジトリには作成されません。
-          </p>
         </div>
 
         <NamePatternFields
@@ -462,14 +461,9 @@ function TagCreateForm({ state }: { state: ReadyState }) {
               state.setIncludeUnchanged(checked === true)
             }
           />
-          <div className="flex flex-col gap-0.5">
-            <Label htmlFor="tag-create-include-unchanged">
-              差分がないリポジトリも対象に含める
-            </Label>
-            <span className="text-xs text-muted-foreground">
-              最新タグ以降にコミットがないリポジトリにもタグを作成します
-            </span>
-          </div>
+          <Label htmlFor="tag-create-include-unchanged">
+            差分がないリポジトリも対象に含める
+          </Label>
         </div>
         {state.selection.blockedReason !== undefined && (
           <SelectionBlockedNote reason={state.selection.blockedReason} />
@@ -518,12 +512,7 @@ export function PresentationalTagCreatePage({
 }: PresentationalTagCreatePageProps) {
   return (
     <TargetPanelLayout
-      header={
-        <PageHeader
-          title={TAG_CREATE_OPERATION_LABEL}
-          lead="対象ブランチの最新コミットに軽量タグを一括で作成します。プレビューで対象と名前を確かめてから実行します。実行の結果は一覧の行ごとに出て、実行中も他の画面へ移動できます。"
-        />
-      }
+      header={<PageHeader title={TAG_CREATE_OPERATION_LABEL} />}
     >
       <TagCreateBody state={state} />
     </TargetPanelLayout>

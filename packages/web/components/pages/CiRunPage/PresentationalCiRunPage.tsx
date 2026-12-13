@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils"
 import type { RowRunStatus } from "../../../features/execution"
 import { CiRunStatus } from "../../layouts/CiRunStatus"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
+import { InfoHint } from "../../layouts/InfoHint"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
 import { countPreview, PreviewPanel } from "../../layouts/PreviewPanel"
@@ -330,7 +331,12 @@ function CiRunForm({ state }: { state: ReadyState }) {
 
         {state.workflowRequirement === "required" && (
           <div className="flex flex-col gap-2.5">
-            <Label htmlFor="ci-workflow">ワークフロー(必須)</Label>
+            <div className="flex items-center gap-1">
+              <Label htmlFor="ci-workflow">ワークフロー(必須)</Label>
+              <InfoHint label="手動での開始の条件について">
+                手動での開始(workflow_dispatch)を持つワークフローのファイル名です。
+              </InfoHint>
+            </div>
             <Input
               id="ci-workflow"
               type="text"
@@ -342,9 +348,6 @@ function CiRunForm({ state }: { state: ReadyState }) {
               autoComplete="off"
               spellCheck={false}
             />
-            <p className="text-xs text-muted-foreground">
-              手動での開始(workflow_dispatch)を持つワークフローのファイル名です。
-            </p>
           </div>
         )}
 
@@ -352,11 +355,14 @@ function CiRunForm({ state }: { state: ReadyState }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t px-4 py-3 md:px-5">
-        <p className="text-xs text-muted-foreground">
-          事前チェックはブランチの有無
-          {state.workflowRequirement === "required" && "とワークフローの有無"}
-          だけです。CI の設定・手動での開始の可否・権限は実行時に判明します。
-        </p>
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          事前チェック
+          <InfoHint label="事前チェックについて">
+            事前チェックはブランチの有無
+            {state.workflowRequirement === "required" && "とワークフローの有無"}
+            だけです。CI の設定・手動での開始の可否・権限は実行時に判明します。
+          </InfoHint>
+        </span>
         {state.selection.blockedReason !== undefined && (
           <SelectionBlockedNote reason={state.selection.blockedReason} />
         )}
@@ -399,14 +405,7 @@ export function PresentationalCiRunPage({
   state,
 }: PresentationalCiRunPageProps) {
   return (
-    <TargetPanelLayout
-      header={
-        <PageHeader
-          title={CI_RUN_OPERATION_LABEL}
-          lead="選択中の Namespace のリポジトリで、指定したブランチの CI を一括で開始します。一覧では、そのブランチの直近の実行の状態もあわせて確かめられます。"
-        />
-      }
-    >
+    <TargetPanelLayout header={<PageHeader title={CI_RUN_OPERATION_LABEL} />}>
       <CiRunBody state={state} />
     </TargetPanelLayout>
   )

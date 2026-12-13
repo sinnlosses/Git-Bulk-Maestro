@@ -200,6 +200,28 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
+    name: "info-hint-tag-ref",
+    path: "/tag",
+    prepare: async (page) => {
+      await page
+        .getByRole("button", { name: "作成されない条件について" })
+        .hover()
+      await expect(
+        page.getByText("ブランチがないリポジトリには作成されません。"),
+      ).toBeVisible()
+    },
+  },
+  {
+    name: "info-hint-default-branch",
+    path: "/default-branch",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "事前チェックについて" }).hover()
+      await expect(
+        page.getByText("書き込み権限は実行時に判明します。"),
+      ).toBeVisible()
+    },
+  },
+  {
     name: "selection-namespaces",
     path: "/tag",
     prepare: async (page) => {

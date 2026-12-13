@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import type { RowRunStatus } from "../../../features/execution"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
+import { InfoHint } from "../../layouts/InfoHint"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
 import { countPreview, PreviewPanel } from "../../layouts/PreviewPanel"
@@ -381,9 +382,12 @@ function ChangeRequestForm({ state }: { state: ReadyState }) {
             下書きとして作成
           </Label>
         </div>
-        <p className="text-xs text-muted-foreground">
-          事前チェックはブランチの有無・差分・同じ組のオープンな変更リクエストだけです。ブランチ保護と書き込み権限は実行時に判明します。
-        </p>
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          事前チェック
+          <InfoHint label="事前チェックについて">
+            事前チェックはブランチの有無・差分・同じ組のオープンな変更リクエストだけです。ブランチ保護と書き込み権限は実行時に判明します。
+          </InfoHint>
+        </span>
         {state.selection.blockedReason !== undefined && (
           <SelectionBlockedNote reason={state.selection.blockedReason} />
         )}
@@ -434,7 +438,6 @@ export function PresentationalChangeRequestPage({
               ? state.heading
               : CHANGE_REQUEST_OPERATION_LABEL
           }
-          lead="ソースブランチからターゲットブランチへの変更リクエストを、選択中の Namespace のリポジトリに一括で作成します。プレビューで対象と事前チェックを確かめてから実行します。"
         />
       }
     >

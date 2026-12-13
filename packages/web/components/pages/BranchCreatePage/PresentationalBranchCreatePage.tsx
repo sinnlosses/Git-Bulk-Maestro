@@ -25,6 +25,7 @@ import {
   isDateTimeFormat,
 } from "../../../lib/patternFormats"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
+import { InfoHint } from "../../layouts/InfoHint"
 import { NamePatternFields } from "../../layouts/NamePatternFields"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
@@ -311,7 +312,12 @@ function BranchCreateForm({ state }: { state: ReadyState }) {
     >
       <div className="grid gap-x-8 gap-y-5 p-4 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:p-5">
         <div className="flex flex-col gap-2.5">
-          <Label htmlFor="branch-create-source">元ブランチ</Label>
+          <div className="flex items-center gap-1">
+            <Label htmlFor="branch-create-source">元ブランチ</Label>
+            <InfoHint label="作成されない条件について">
+              元ブランチがないリポジトリには作成されません。
+            </InfoHint>
+          </div>
           <Input
             id="branch-create-source"
             type="text"
@@ -321,14 +327,7 @@ function BranchCreateForm({ state }: { state: ReadyState }) {
             placeholder="例: main"
             autoComplete="off"
             spellCheck={false}
-            aria-describedby="branch-create-source-hint"
           />
-          <p
-            id="branch-create-source-hint"
-            className="text-xs leading-relaxed text-muted-foreground"
-          >
-            このブランチの最新コミットから新しいブランチを作ります。元ブランチがないリポジトリには作成されません。
-          </p>
         </div>
 
         <NamePatternFields
@@ -355,9 +354,12 @@ function BranchCreateForm({ state }: { state: ReadyState }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t px-4 py-3 md:px-5">
-        <p className="text-xs text-muted-foreground">
-          事前チェックは元ブランチと作るブランチ名を名前で引くだけです。ブランチ保護と書き込み権限は実行時に判明します。
-        </p>
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          事前チェック
+          <InfoHint label="事前チェックについて">
+            事前チェックは元ブランチと作るブランチ名を名前で引くだけです。ブランチ保護と書き込み権限は実行時に判明します。
+          </InfoHint>
+        </span>
         {state.selection.blockedReason !== undefined && (
           <SelectionBlockedNote reason={state.selection.blockedReason} />
         )}
@@ -405,12 +407,7 @@ export function PresentationalBranchCreatePage({
 }: PresentationalBranchCreatePageProps) {
   return (
     <TargetPanelLayout
-      header={
-        <PageHeader
-          title={BRANCH_CREATE_OPERATION_LABEL}
-          lead="元ブランチの最新コミットから、選択中の Namespace のリポジトリにブランチを一括で作成します。プレビューで対象と名前を確かめてから実行します。実行の結果は一覧の行ごとに出て、実行中も他の画面へ移動できます。"
-        />
-      }
+      header={<PageHeader title={BRANCH_CREATE_OPERATION_LABEL} />}
     >
       <BranchCreateBody state={state} />
     </TargetPanelLayout>

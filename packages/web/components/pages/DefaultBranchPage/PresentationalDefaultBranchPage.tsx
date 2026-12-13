@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils"
 import type { RowRunStatus } from "../../../features/execution"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
+import { InfoHint } from "../../layouts/InfoHint"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
 import { countPreview, PreviewPanel } from "../../layouts/PreviewPanel"
@@ -270,13 +271,21 @@ function DefaultBranchForm({ state }: { state: ReadyState }) {
           placeholder="例: main"
           autoComplete="off"
           spellCheck={false}
+          aria-describedby="default-branch-warning"
         />
+        <p id="default-branch-warning" className="text-xs text-warning">
+          危険操作です。オープン中の変更リクエストのターゲット、CI
+          の設定、クローン済みのローカル環境に影響します。実行の直前に確認を求めます。
+        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t px-4 py-3 md:px-5">
-        <p className="text-xs text-muted-foreground">
-          事前チェックは「既にデフォルトブランチである」と「ブランチが無い」だけです。書き込み権限は実行時に判明します。
-        </p>
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+          事前チェック
+          <InfoHint label="事前チェックについて">
+            事前チェックは「既にデフォルトブランチである」と「ブランチが無い」だけです。書き込み権限は実行時に判明します。
+          </InfoHint>
+        </span>
         {state.selection.blockedReason !== undefined && (
           <SelectionBlockedNote reason={state.selection.blockedReason} />
         )}
@@ -320,12 +329,7 @@ export function PresentationalDefaultBranchPage({
 }: PresentationalDefaultBranchPageProps) {
   return (
     <TargetPanelLayout
-      header={
-        <PageHeader
-          title={DEFAULT_BRANCH_OPERATION_LABEL}
-          lead="選択中の Namespace のリポジトリのデフォルトブランチを、一括で別のブランチに切り替えます。オープン中の変更リクエストのターゲット、CI の設定、クローン済みのローカル環境に影響する危険操作で、実行の直前に確認を求めます。"
-        />
-      }
+      header={<PageHeader title={DEFAULT_BRANCH_OPERATION_LABEL} />}
     >
       <DefaultBranchBody state={state} />
     </TargetPanelLayout>
