@@ -8,6 +8,9 @@
 design canvas の仮モデル(`docs/Git-Bulk-Maestro.html`)にはこれらが描かれているが、
 数百リポジトリを前提にした造りであり、意図的に採用していない。
 
+画面の移動のあいだの、メモリでの取得結果の保持は
+[ADR-0006](0006-keep-query-results-during-navigation.md)で改めた。
+
 ## 結果
 
 - 一覧は常に全件を取得して全件描く。ページングの状態を持つ場所がそもそも無い

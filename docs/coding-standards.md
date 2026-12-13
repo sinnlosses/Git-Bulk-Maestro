@@ -260,8 +260,9 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
   任せ、状態機械を手書きしない
 - `QueryClient` は `retry: false`・`refetchOnWindowFocus: false`・`refetchOnReconnect: false`・
   `networkMode: "always"`(オフライン中でも押した操作をすぐ走らせ、失敗は失敗として出す)・短い
-  `gcTime` で作る。取得結果を表示の近道に使わない([ADR-0002](adr/0002-small-scale-first.md))。
-  鮮度は問い合わせごとに指定する
+  `gcTime`(0)で作る。鮮度は問い合わせごとに指定する。画面の移動のあいだ保持する問い合わせだけ、
+  問い合わせごとに `gcTime`・`staleTime` を指定する([ADR-0006](adr/0006-keep-query-results-during-navigation.md))。
+  保存領域には置かない
 
 ## 依存の置き場
 

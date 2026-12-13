@@ -516,7 +516,7 @@ export function PresentationalDashboardPage({
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <PageHeader
         title="ダッシュボード"
-        lead="選択中の Namespace のリポジトリを一覧します。ページングとキャッシュは持たず、再同期のたびに全件を取得し直します。"
+        lead="選択中の Namespace のリポジトリを一覧します。ページングは持たず全件を出します。取得結果は画面を移っても保持し、再同期か再読み込みで取得し直します。"
         actions={
           <>
             <NamespaceSwitch />

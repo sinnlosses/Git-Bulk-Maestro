@@ -33,6 +33,7 @@
   - `retry: false`(リトライを作らない)
   - `refetchOnWindowFocus: false`・`refetchOnReconnect: false`(勝手に取り直さない)
   - 短い `gcTime`(使い終えた結果を残さない)
+  - 保持する問い合わせは [ADR-0006](0006-keep-query-results-during-navigation.md)で改めた
 - 鮮度は問い合わせごとに指定し、`QueryClient` の既定で変えない(tsukumo と同じ)
 - zod は `safeParse` で受けて失敗を戻り値に畳み、型は `z.infer` で導く。`core` の依存になっても
   ブラウザで動く(Node 専用 API を使わない)
