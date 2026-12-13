@@ -1,2 +1,5 @@
-export type { RowExtras } from "./extrasState"
-export { useRepositoryExtras } from "./useRepositoryExtras"
+export type { RowExtras } from "./rowExtras"
+export {
+  REPOSITORY_EXTRAS_KEY,
+  useRepositoryExtras,
+} from "./useRepositoryExtras"

@@ -18,6 +18,7 @@ export function namespaceListQuery(connection: StoredConnection | undefined) {
               token: connection.token,
             }).listNamespaces(),
     staleTime: Infinity,
+    gcTime: 30 * 60 * 1000,
     retryOnMount: false,
   })
 }

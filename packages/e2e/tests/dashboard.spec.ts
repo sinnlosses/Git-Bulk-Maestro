@@ -1,5 +1,6 @@
 import { expect, test } from "../src/fixtures"
 import {
+  countExtrasRequests,
   failTagRequests,
   holdTagRequests,
   isRepositoryListRequest,
@@ -165,4 +166,67 @@ test("最新タグの取得に失敗した行は、その列だけが理由を�
   await expect(
     repositoryRow(page, "auth-service").getByRole("cell").nth(TAG_CELL),
   ).toHaveText("v2.3.0")
+})
+
+test("別の画面へ移って戻ると、最新タグと直近の CI を取り直さず前の値を出す", async ({
+  page,
+}) => {
+  const extras = countExtrasRequests(page)
+  await page.goto("/")
+  const billing = repositoryRow(page, "billing-api")
+  await expect(billing.getByRole("cell").nth(TAG_CELL)).toHaveText("v1.1.0")
+  await expect(billing.getByRole("cell").nth(CI_CELL)).toContainText("成功")
+  await expect(page.getByLabel("最新タグを取得中")).toHaveCount(0)
+  const before = extras.count()
+
+  await page.getByRole("link", { name: "タグ作成", exact: true }).click()
+  await expect(page).toHaveURL(/\/tag/)
+  await page.getByRole("link", { name: "ダッシュボード", exact: true }).click()
+
+  await expect(billing.getByRole("cell").nth(TAG_CELL)).toHaveText("v1.1.0")
+  await expect(billing.getByRole("cell").nth(CI_CELL)).toContainText("成功")
+  await expect(page.getByLabel("最新タグを取得中")).toHaveCount(0)
+  expect(extras.count()).toBe(before)
+})
+
+test("取得から5分を過ぎて戻ると、前の値を出したまま最新タグを取り直す", async ({
+  page,
+}) => {
+  await page.clock.install()
+  const extras = countExtrasRequests(page)
+  await page.goto("/")
+  const billing = repositoryRow(page, "billing-api")
+  await expect(billing.getByRole("cell").nth(TAG_CELL)).toHaveText("v1.1.0")
+  await expect(page.getByLabel("最新タグを取得中")).toHaveCount(0)
+  await page.getByRole("link", { name: "タグ作成", exact: true }).click()
+  await expect(page).toHaveURL(/\/tag/)
+  await page.clock.fastForward("05:01")
+  const before = extras.count()
+  const release = await holdTagRequests(page, ["billing-api"])
+
+  await page.getByRole("link", { name: "ダッシュボード", exact: true }).click()
+
+  await expect.poll(() => extras.count()).toBeGreaterThan(before)
+  await expect(billing.getByRole("cell").nth(TAG_CELL)).toHaveText("v1.1.0")
+  await expect(page.getByLabel("最新タグを取得中")).toHaveCount(0)
+  release()
+})
+
+test("最新タグと CI を同時に取得するリポジトリは8件まで", async ({ page }) => {
+  const requested = new Set<string>()
+  page.on("request", (request) => {
+    const url = new URL(request.url())
+    if (isTagListRequest(url)) requested.add(url.pathname)
+  })
+  const release = await holdTagRequests(page)
+
+  await page.goto("/")
+
+  await expect.poll(() => requested.size).toBe(8)
+  await page.waitForTimeout(500)
+  expect(requested.size).toBe(8)
+  release()
+  await expect(
+    repositoryRow(page, "billing-api").getByRole("cell").nth(TAG_CELL),
+  ).toHaveText("v1.1.0")
 })

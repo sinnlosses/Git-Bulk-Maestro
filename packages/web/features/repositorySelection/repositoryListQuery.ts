@@ -42,6 +42,7 @@ export function repositoryListQuery(
             return report
           },
     staleTime: Infinity,
+    gcTime: 30 * 60 * 1000,
     retryOnMount: false,
   })
 }

@@ -65,17 +65,39 @@ export function isTagListRequest(url: URL, repository?: string): boolean {
   return new RegExp(`/${name}/(repository/)?tags$`).test(path)
 }
 
-/** `names` のリポジトリのタグ一覧の応答を保留する。返した関数を呼ぶと保留を解く。 */
+/** GitHub は `/actions/runs`、GitLab は `/pipelines`(ダッシュボードの直近の CI の取得)。 */
+export function isCiRunListRequest(url: URL): boolean {
+  return (
+    url.origin === FAKE_PLATFORM_ORIGIN &&
+    /\/actions\/runs$|\/pipelines$/.test(decodeURIComponent(url.pathname))
+  )
+}
+
+/** 最新タグと直近の CI の取得の要求(OPTIONS を除く)の本数を数える。 */
+export function countExtrasRequests(page: Page): { count: () => number } {
+  let count = 0
+  page.on("request", (request) => {
+    if (request.method() === "OPTIONS") return
+    const url = new URL(request.url())
+    if (isTagListRequest(url) || isCiRunListRequest(url)) count += 1
+  })
+  return { count: () => count }
+}
+
+/** `names` のリポジトリ(省略すると全リポジトリ)のタグ一覧の応答を保留する。返した関数を呼ぶと保留を解く。 */
 export async function holdTagRequests(
   page: Page,
-  names: readonly string[],
+  names?: readonly string[],
 ): Promise<() => void> {
   let release: () => void = () => {}
   const gate = new Promise<void>((resolve) => {
     release = resolve
   })
   await page.route(
-    (url) => names.some((name) => isTagListRequest(url, name)),
+    (url) =>
+      names === undefined
+        ? isTagListRequest(url)
+        : names.some((name) => isTagListRequest(url, name)),
     async (route) => {
       await gate
       await route.continue().catch(() => undefined)

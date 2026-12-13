@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { forEachConcurrently } from "./concurrency"
+import { createConcurrencyLimit, forEachConcurrently } from "./concurrency"
 
 function numbers(count: number): number[] {
   return Array.from({ length: count }, (_, index) => index)
@@ -62,5 +62,38 @@ describe("forEachConcurrently", () => {
         throw new Error("呼ばれない")
       }),
     ).resolves.toBeUndefined()
+  })
+})
+
+describe("createConcurrencyLimit", () => {
+  it("呼び出しをまたいでも同時に走る数を上限までにする", async () => {
+    const limit = createConcurrencyLimit(2)
+    let running = 0
+    let peak = 0
+
+    await Promise.all(
+      numbers(6).map(() =>
+        limit(async () => {
+          running += 1
+          peak = Math.max(peak, running)
+          for (let tick = 0; tick < 3; tick += 1) await Promise.resolve()
+          running -= 1
+        }),
+      ),
+    )
+
+    expect(peak).toBe(2)
+  })
+
+  it("タスクの結果を返し、失敗しても後続を止めない", async () => {
+    const limit = createConcurrencyLimit(1)
+
+    const failed = limit(async () => {
+      throw new Error("boom")
+    })
+    const next = limit(async () => "ok")
+
+    await expect(failed).rejects.toThrow("boom")
+    await expect(next).resolves.toBe("ok")
   })
 })

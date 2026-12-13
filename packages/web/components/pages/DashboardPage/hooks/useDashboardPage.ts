@@ -6,10 +6,12 @@ import type {
   PlatformKind,
   RepositorySummary,
 } from "@git-bulk-maestro/core"
+import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useConnection } from "../../../../features/connection"
 import { useNamespace } from "../../../../features/namespace"
 import {
+  REPOSITORY_EXTRAS_KEY,
   type RowExtras,
   useRepositoryExtras,
 } from "../../../../features/repositoryExtras"
@@ -69,6 +71,11 @@ export function useDashboardPage(): DashboardPageState {
   const { list, reload } = selection
   const [onlySelected, setOnlySelected] = useState(false)
   const extras = useRepositoryExtras(list)
+  const queryClient = useQueryClient()
+  const resync = () => {
+    reload()
+    void queryClient.invalidateQueries({ queryKey: [REPOSITORY_EXTRAS_KEY] })
+  }
 
   if (connection === undefined) return { status: "connection-required" }
   if (selected === undefined) return { status: "namespace-required" }
@@ -96,7 +103,7 @@ export function useDashboardPage(): DashboardPageState {
         ...base,
         report: list.report,
         extras,
-        onResync: reload,
+        onResync: resync,
         selection: {
           selectedPaths: new Set(selection.selectedPaths),
           newPaths: new Set(selection.newPaths),
