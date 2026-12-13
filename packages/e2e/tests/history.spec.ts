@@ -145,7 +145,7 @@ test("サイドバーとコマンドパレットから実行履歴へ移動で�
   await openHistoryFromSidebar(page)
 
   await page.goto("/")
-  await page.keyboard.press("Control+K")
+  await page.keyboard.press("Meta+K")
   await page
     .getByRole("dialog", { name: "コマンドパレット" })
     .getByRole("option", { name: /実行履歴/ })
