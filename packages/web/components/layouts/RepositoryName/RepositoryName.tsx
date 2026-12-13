@@ -9,7 +9,7 @@ export interface RepositoryNameProps {
 
 /**
  * 一覧のリポジトリ名。Namespace はどの行も同じなので淡くし、リポジトリ名だけが目に入るようにする。
- * 狭い画面では Namespace を省く(ヘッダーの Namespace の切り替えに出ているため)。
+ * 狭い画面では Namespace を省く(対象の要約とダッシュボードの切替に出ているため)。
  */
 export function RepositoryName({ path, href }: RepositoryNameProps) {
   const slash = path.lastIndexOf("/")

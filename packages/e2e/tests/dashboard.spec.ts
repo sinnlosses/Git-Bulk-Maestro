@@ -1,6 +1,7 @@
 import { expect, test } from "../src/fixtures"
 import {
   countExtrasRequests,
+  dashboardNamespaceSwitch,
   failTagRequests,
   holdTagRequests,
   isRepositoryListRequest,
@@ -38,6 +39,25 @@ test("選択中の Namespace のリポジトリと、未対応の変更リクエ
     await expect(row).toContainText(branch ?? "")
     await expect(row.getByRole("cell").nth(4)).toHaveText(count ?? "")
   }
+})
+
+test("見出しの右の切替で Namespace を切り替えると一覧が替わる", async ({
+  page,
+  target,
+}) => {
+  await page.goto("/")
+  await expect(repositoryRow(page, "billing-api")).toBeVisible()
+
+  const namespaceSwitch = dashboardNamespaceSwitch(page, target)
+  await namespaceSwitch
+    .getByRole("button", {
+      name: `${TARGETS[target].namespaceLabel}を切り替える`,
+    })
+    .click()
+  await page.getByRole("button", { name: /^acme-labs / }).click()
+
+  await expect(namespaceSwitch).toContainText("acme-labs")
+  await expect(repositoryRow(page, "billing-api")).toHaveCount(0)
 })
 
 test("最新タグと直近の CI が、リンクつきで列に出る", async ({

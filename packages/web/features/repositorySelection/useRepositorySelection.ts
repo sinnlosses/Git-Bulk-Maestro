@@ -53,6 +53,8 @@ interface RepositorySelectionValue {
   markKnown: () => void
   panelOpen: boolean
   setPanelOpen: (open: boolean) => void
+  panelView: "repositories" | "namespaces"
+  setPanelView: (view: "repositories" | "namespaces") => void
 }
 
 const NO_PATHS: readonly string[] = []
@@ -132,5 +134,7 @@ export function useRepositorySelection(): RepositorySelectionValue {
     },
     panelOpen: store.panelOpen,
     setPanelOpen: store.setPanelOpen,
+    panelView: store.panelView,
+    setPanelView: store.setPanelView,
   }
 }

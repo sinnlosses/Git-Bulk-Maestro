@@ -1,5 +1,5 @@
 import { expect, test } from "../src/fixtures"
-import { connectThroughScreen, selectionPill } from "../src/steps"
+import { connectThroughScreen } from "../src/steps"
 import { TARGETS } from "../src/targets"
 
 test("接続設定の画面から接続テストに成功し、保存できる", async ({
@@ -14,7 +14,9 @@ test("接続設定の画面から接続テストに成功し、保存できる",
   await expect(alert).toContainText("demo-user")
   await expect(alert).toContainText(TARGETS[target].scopes)
   await expect(alert).toContainText("2027-12-31T00:00:00.000Z")
-  await expect(selectionPill(page)).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: new RegExp(TARGETS[target].host) }),
+  ).toBeVisible()
 })
 
 test("プラットフォームを選ぶと、必要なスコープの目安にその種別の案内が出る", async ({

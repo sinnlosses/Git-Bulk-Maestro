@@ -14,9 +14,11 @@ test("接続設定からブランチ作成まで、画面の操作だけで到�
 }) => {
   await connectThroughScreen(page, target)
 
-  await chooseNamespace(page, target, "acme-platform")
-
   await page.getByRole("link", { name: "ダッシュボード", exact: true }).click()
+  await expect(
+    page.getByRole("heading", { level: 1, name: "ダッシュボード" }),
+  ).toBeVisible()
+  await chooseNamespace(page, target, "acme-platform")
   await expect(page.getByText("12 リポジトリ", { exact: true })).toBeVisible()
   await expect(
     page.getByRole("columnheader", {

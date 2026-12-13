@@ -1,8 +1,11 @@
-import { Loader2Icon } from "lucide-react"
 import {
+  NamespaceListNotice,
   PanelBody,
   type RepositorySelectionPanelState,
 } from "../RepositorySelectionPanel"
+
+/** 固定パネルの「リポジトリ名で絞り込む」の欄の `id`。 */
+export const TARGET_PANEL_FILTER_ID = "target-panel-filter"
 
 export interface PresentationalTargetRepositoriesPanelProps {
   state: RepositorySelectionPanelState
@@ -17,20 +20,21 @@ function PanelContent({ state }: PresentationalTargetRepositoriesPanelProps) {
     case "connection-required":
       return <Notice>接続設定が必要です</Notice>
     case "loading":
-      return (
-        <p className="flex items-center gap-2 px-4 pb-4 text-sm text-muted-foreground">
-          <Loader2Icon className="size-4 animate-spin" aria-hidden="true" />
-          {state.label}を取得中…
-        </p>
-      )
     case "empty":
-      return <Notice>{`${state.label}がありません`}</Notice>
     case "error":
       return (
-        <Notice>{`${state.label}の取得に失敗しました: ${state.message}`}</Notice>
+        <div className="px-2 pb-4">
+          <NamespaceListNotice state={state} />
+        </div>
       )
     case "ready":
-      return <PanelBody state={state} hideSummary />
+      return (
+        <PanelBody
+          state={state}
+          hideSummary
+          filterId={TARGET_PANEL_FILTER_ID}
+        />
+      )
   }
 }
 

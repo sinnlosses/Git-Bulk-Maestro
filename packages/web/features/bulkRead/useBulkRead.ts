@@ -100,7 +100,7 @@ function errorMessage(error: unknown): string {
 }
 
 const EMPTY_SELECTION_REASON =
-  "リポジトリが1件も選択されていません。ヘッダーの対象から選択してください。"
+  "リポジトリが1件も選択されていません。対象リポジトリのパネル(狭い幅では「選択を変更」)から選択してください。"
 const LIST_NOT_READY_REASON = "リポジトリの一覧を取得しています。"
 
 /**

@@ -2,5 +2,8 @@ export {
   type RepositorySelectionPanelState,
   useRepositorySelectionPanel,
 } from "./hooks/useRepositorySelectionPanel"
-export { PanelBody } from "./PresentationalRepositorySelectionPanel"
-export { RepositorySelectionPanel } from "./RepositorySelectionPanel"
+export {
+  NamespaceListNotice,
+  NamespaceView,
+  PanelBody,
+} from "./PresentationalRepositorySelectionPanel"

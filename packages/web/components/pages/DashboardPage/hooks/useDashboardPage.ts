@@ -15,7 +15,10 @@ import {
   type RowExtras,
   useRepositoryExtras,
 } from "../../../../features/repositoryExtras"
-import { useRepositorySelection } from "../../../../features/repositorySelection"
+import {
+  useMarkKnownOnLeave,
+  useRepositorySelection,
+} from "../../../../features/repositorySelection"
 
 /**
  * `DashboardPage` の表示状態。
@@ -52,7 +55,7 @@ export type DashboardPageState =
       selection: DashboardSelection
     }
 
-/** ダッシュボードの選択の列と切り替え。ヘッダーのパネルと同じ選択を読み書きする。 */
+/** ダッシュボードの選択の列と切り替え。 */
 export interface DashboardSelection {
   selectedPaths: ReadonlySet<string>
   /** 前回の選択以降に増えて、まだ確認していないリポジトリ。 */
@@ -72,6 +75,8 @@ export function useDashboardPage(): DashboardPageState {
   const [onlySelected, setOnlySelected] = useState(false)
   const extras = useRepositoryExtras(list)
   const queryClient = useQueryClient()
+  useMarkKnownOnLeave(list.status === "ready")
+
   const resync = () => {
     reload()
     void queryClient.invalidateQueries({ queryKey: [REPOSITORY_EXTRAS_KEY] })

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { useRepositorySelection } from "../../../features/repositorySelection"
 import { RepositoryName } from "../RepositoryName"
 import { RowStatus } from "../RowStatus"
+import { TARGET_PANEL_FILTER_ID, useIsLg } from "../TargetRepositoriesPanel"
 
 const SUMMARY_NAMES = 4
 const UNREAD_REASON = "作り直すと事前チェックします"
@@ -85,7 +86,8 @@ export function UnreadRow({
 
 /**
  * プレビューの末尾の「選択外 n 件」。畳んで件数と名前の頭だけを見せ、開くと1件ずつ出す。
- * 「対象の選択を変更」はヘッダーの選択のパネルを開く。
+ * 「対象の選択を変更」は、広い幅では固定パネルの絞り込みの欄へフォーカスを移し、
+ * 狭い幅では要約のシートを開く。
  */
 export function OutsideRows({
   repositories,
@@ -95,7 +97,8 @@ export function OutsideRows({
   columnCount: number
 }) {
   const [expanded, setExpanded] = useState(false)
-  const { setPanelOpen } = useRepositorySelection()
+  const { setPanelOpen, setPanelView } = useRepositorySelection()
+  const isLg = useIsLg()
 
   if (repositories.length === 0) return null
 
@@ -133,7 +136,16 @@ export function OutsideRows({
               variant="ghost"
               size="xs"
               className="flex-none"
-              onClick={() => setPanelOpen(true)}
+              onClick={() => {
+                if (!isLg) {
+                  setPanelOpen(true)
+                  return
+                }
+                setPanelView("repositories")
+                requestAnimationFrame(() =>
+                  document.getElementById(TARGET_PANEL_FILTER_ID)?.focus(),
+                )
+              }}
             >
               対象の選択を変更
             </Button>

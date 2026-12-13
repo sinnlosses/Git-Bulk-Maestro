@@ -44,6 +44,7 @@ import { NewBadge } from "../../layouts/NewBadge"
 import { PageHeader } from "../../layouts/PageHeader"
 import { PreconditionNotice } from "../../layouts/PreconditionNotice"
 import { RepositoryName } from "../../layouts/RepositoryName"
+import { NamespaceSwitch } from "./components/NamespaceSwitch"
 import type {
   DashboardPageState,
   DashboardSelection,
@@ -517,11 +518,14 @@ export function PresentationalDashboardPage({
         title="ダッシュボード"
         lead="選択中の Namespace のリポジトリを一覧します。ページングとキャッシュは持たず、再同期のたびに全件を取得し直します。"
         actions={
-          state.status === "connection-required" ||
-          state.status === "namespace-required" ||
-          state.status === "error"
-            ? undefined
-            : resync
+          <>
+            <NamespaceSwitch />
+            {state.status === "connection-required" ||
+            state.status === "namespace-required" ||
+            state.status === "error"
+              ? undefined
+              : resync}
+          </>
         }
       />
 

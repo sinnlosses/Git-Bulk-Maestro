@@ -1,30 +1,15 @@
 import {
   CheckIcon,
-  ChevronDownIcon,
   ChevronsUpDownIcon,
   FolderIcon,
   Loader2Icon,
   RotateCwIcon,
   SearchIcon,
 } from "lucide-react"
-import Link from "next/link"
-import { type ComponentProps, useId } from "react"
+import { useId } from "react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
 import {
   Tooltip,
   TooltipContent,
@@ -38,74 +23,51 @@ import type {
   RepositorySelectionPanelState,
 } from "./hooks/useRepositorySelectionPanel"
 
-export interface PresentationalRepositorySelectionPanelProps {
-  state: RepositorySelectionPanelState
-  /** 狭い画面では、パネルの代わりに下から出るドロワーにする。 */
-  compact: boolean
-}
-
 type ReadyState = Extract<RepositorySelectionPanelState, { status: "ready" }>
 
-function PillContent({ state }: { state: ReadyState }) {
-  return (
-    <>
-      <FolderIcon
-        className="size-4 flex-none text-muted-foreground"
-        aria-hidden="true"
-      />
-      <span className="min-w-0 truncate font-mono text-[13px]">
-        {state.namespace?.label ?? "未選択"}
-      </span>
-      {state.counts !== undefined && (
-        <>
-          <span className="flex flex-none items-baseline gap-1 tabular-nums">
-            <span className="font-semibold">{state.counts.selected}</span>
-            <span className="text-muted-foreground">
-              / {state.counts.total}
-              <span className="max-sm:hidden"> リポジトリ</span>
-            </span>
-          </span>
-          {state.counts.added > 0 && (
-            <span className="max-sm:hidden">
-              <NewBadge>{`新規 ${state.counts.added}`}</NewBadge>
-            </span>
-          )}
-        </>
-      )}
-      <ChevronDownIcon
-        className="size-4 flex-none text-muted-foreground"
-        aria-hidden="true"
-      />
-    </>
-  )
-}
-
-function pillLabel(state: ReadyState): string {
-  const namespace = state.namespace?.label ?? "未選択"
-  if (state.counts === undefined) return `対象の選択: ${namespace}`
-  const added = state.counts.added > 0 ? `、新規 ${state.counts.added} 件` : ""
-  return `対象の選択: ${namespace} ${state.counts.selected} / ${state.counts.total} リポジトリ${added}`
-}
-
-// `PopoverTrigger` / `SheetTrigger` の `asChild` が開閉の属性と ref を渡してくるので、そのまま Button へ流す。
-function PillButton({
+export function NamespaceListNotice({
   state,
-  ...props
-}: { state: ReadyState } & Omit<ComponentProps<typeof Button>, "children">) {
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      className="h-8 max-w-full min-w-0 gap-2 px-2.5 font-normal data-[state=open]:bg-accent"
-      aria-label={pillLabel(state)}
-      {...props}
-    >
-      <PillContent state={state} />
-    </Button>
-  )
+}: {
+  state: Extract<
+    RepositorySelectionPanelState,
+    { status: "loading" | "error" | "empty" }
+  >
+}) {
+  switch (state.status) {
+    case "loading":
+      return (
+        <span className="flex items-center gap-1.5 px-2 text-sm text-muted-foreground">
+          <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
+          {state.label}を取得中…
+        </span>
+      )
+    case "empty":
+      return (
+        <span className="px-2 text-sm text-muted-foreground">
+          {state.label}がありません
+        </span>
+      )
+    case "error":
+      return (
+        <div className="flex min-w-0 items-center gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="truncate px-2 text-sm text-destructive">
+                {state.label}の取得に失敗しました
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{state.message}</TooltipContent>
+          </Tooltip>
+          <Button variant="outline" size="xs" onClick={state.onRetry}>
+            <RotateCwIcon aria-hidden="true" />
+            再試行
+          </Button>
+        </div>
+      )
+  }
 }
 
-function NamespaceView({ state }: { state: ReadyState }) {
+export function NamespaceView({ state }: { state: ReadyState }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="relative">
@@ -212,9 +174,11 @@ function RepositoryList({
 function RepositoryView({
   state,
   hideSummary,
+  filterId,
 }: {
   state: ReadyState
   hideSummary: boolean
+  filterId: string | undefined
 }) {
   const { repositories } = state
 
@@ -257,6 +221,7 @@ function RepositoryView({
             aria-hidden="true"
           />
           <Input
+            id={filterId}
             value={state.repositoryQuery}
             onChange={(event) =>
               state.onChangeRepositoryQuery(event.target.value)
@@ -307,15 +272,18 @@ function RepositoryView({
 /**
  * Namespace の切替・絞り込み・チェックの一覧。`onDone` を渡すと「完了」を出す。
  * `hideSummary` は「n / m を選択」を画面から隠す(読み上げには残す)。
+ * `filterId` は「リポジトリ名で絞り込む」の欄の `id`(外から `focus()` するときに渡す)。
  */
 export function PanelBody({
   state,
   onDone,
   hideSummary = false,
+  filterId,
 }: {
   state: ReadyState
   onDone?: () => void
   hideSummary?: boolean
+  filterId?: string
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -358,7 +326,11 @@ export function PanelBody({
           {state.label}を選ぶと、リポジトリを選択できます。
         </p>
       ) : (
-        <RepositoryView state={state} hideSummary={hideSummary} />
+        <RepositoryView
+          state={state}
+          hideSummary={hideSummary}
+          filterId={filterId}
+        />
       )}
       <div className="flex items-center gap-3 border-t px-4 py-3">
         <p className="flex-1 text-xs text-muted-foreground">
@@ -373,107 +345,4 @@ export function PanelBody({
       </div>
     </div>
   )
-}
-
-function ReadyPanel({
-  state,
-  compact,
-}: {
-  state: ReadyState
-  compact: boolean
-}) {
-  const close = () => state.onOpenChange(false)
-
-  if (compact) {
-    return (
-      <Sheet open={state.open} onOpenChange={state.onOpenChange}>
-        <SheetTrigger asChild>
-          <PillButton state={state} />
-        </SheetTrigger>
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
-          className="max-h-[85dvh] gap-0 rounded-t-xl pt-2"
-        >
-          <SheetHeader className="gap-0 px-4 pt-3 pb-2">
-            <SheetTitle>リポジトリの選択</SheetTitle>
-            <SheetDescription className="sr-only">
-              一括操作の対象にするリポジトリを選びます
-            </SheetDescription>
-          </SheetHeader>
-          <PanelBody state={state} onDone={close} />
-        </SheetContent>
-      </Sheet>
-    )
-  }
-
-  return (
-    <Popover open={state.open} onOpenChange={state.onOpenChange}>
-      <PopoverTrigger asChild>
-        <PillButton state={state} />
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="flex max-h-[min(40rem,calc(100dvh-4rem))] w-[26rem] flex-col gap-0 p-0 py-3"
-        aria-label="リポジトリの選択"
-      >
-        <PanelBody state={state} onDone={close} />
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-/**
- * ヘッダーの「現在の対象」のピルと、そこから開く選択のパネル。
- * Namespace の切り替えとリポジトリの選択を、このパネルの中で行う。
- */
-export function PresentationalRepositorySelectionPanel({
-  state,
-  compact,
-}: PresentationalRepositorySelectionPanelProps) {
-  switch (state.status) {
-    case "connection-required":
-      return (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-muted-foreground"
-          asChild
-        >
-          <Link href="/connection">接続設定が必要です</Link>
-        </Button>
-      )
-    case "loading":
-      return (
-        <span className="flex items-center gap-1.5 px-2 text-sm text-muted-foreground">
-          <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
-          {state.label}を取得中…
-        </span>
-      )
-    case "empty":
-      return (
-        <span className="px-2 text-sm text-muted-foreground">
-          {state.label}がありません
-        </span>
-      )
-    case "error":
-      return (
-        <div className="flex min-w-0 items-center gap-2">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="truncate px-2 text-sm text-destructive">
-                {state.label}の取得に失敗しました
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{state.message}</TooltipContent>
-          </Tooltip>
-          <Button variant="outline" size="xs" onClick={state.onRetry}>
-            <RotateCwIcon aria-hidden="true" />
-            再試行
-          </Button>
-        </div>
-      )
-    case "ready":
-      return <ReadyPanel state={state} compact={compact} />
-  }
 }

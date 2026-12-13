@@ -46,8 +46,7 @@ export type PanelRepositories =
     }
 
 /**
- * ヘッダーの対象のピルとパネルの表示状態。Namespace の一覧が無い間の4状態と、
- * 選べる状態(`ready`)を1つの判別共用体にまとめる。
+ * Namespace の一覧が無い間の4状態と、選べる状態(`ready`)を1つの判別共用体にまとめた表示状態。
  */
 export type RepositorySelectionPanelState =
   | { status: "connection-required" }
@@ -60,7 +59,7 @@ export type RepositorySelectionPanelState =
       namespace: Namespace | undefined
       namespaces: PanelNamespace[]
       repositories: PanelRepositories
-      /** ピルに出す件数。Namespace が未選択のときは `undefined`。 */
+      /** 固定パネルと要約に出す件数。Namespace が未選択のときは `undefined`。 */
       counts: { selected: number; total: number; added: number } | undefined
       open: boolean
       onOpenChange: (open: boolean) => void
@@ -89,10 +88,12 @@ export function useRepositorySelectionPanel(): RepositorySelectionPanelState {
   } = useNamespace()
   const selection = useRepositorySelection()
 
-  const { panelOpen: open, setPanelOpen: setOpen } = selection
-  const [view, setView] = useState<"repositories" | "namespaces">(
-    "repositories",
-  )
+  const {
+    panelOpen: open,
+    setPanelOpen: setOpen,
+    panelView: view,
+    setPanelView: setView,
+  } = selection
   const [repositoryQuery, setRepositoryQuery] = useState("")
   const [namespaceQuery, setNamespaceQuery] = useState("")
 

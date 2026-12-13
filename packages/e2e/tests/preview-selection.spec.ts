@@ -7,15 +7,14 @@ import {
   previewCounts,
   repositoryRow,
   selectionPanel,
+  targetPanel,
 } from "../src/steps"
 
 test.use({ connected: true })
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/tag")
-  await expect(
-    page.getByRole("button", { name: /^対象の選択:/ }),
-  ).toHaveAccessibleName(/12 \/ 12 リポジトリ/)
+  await expect(targetPanel(page)).toContainText("12 / 12 件")
 })
 
 async function setSelection(
@@ -61,7 +60,32 @@ test("プレビューは選択したリポジトリだけを事前チェック�
   await expect(repositoryRow(page, "billing-api")).toContainText("選択外")
 
   await preview.getByRole("button", { name: "対象の選択を変更" }).click()
-  await expect(selectionPanel(page)).toBeVisible()
+  await expect(
+    targetPanel(page).getByLabel("リポジトリ名で絞り込む"),
+  ).toBeFocused()
+})
+
+test("広い幅では、固定パネルが Namespace の一覧を開いていても、「対象の選択を変更」はシートを開かず固定パネルの絞り込みへ移る", async ({
+  page,
+}) => {
+  await deselectRepository(page, "billing-api")
+  await fillTagConditions(page)
+  await page.getByRole("button", { name: "プレビューを作成" }).click()
+  const preview = page.getByRole("region", { name: "プレビュー" })
+  await expect(preview).toContainText("選択外 1 件")
+
+  await targetPanel(page)
+    .getByRole("button", { name: /を切り替える$/ })
+    .click()
+  await expect(
+    targetPanel(page).getByLabel("リポジトリ名で絞り込む"),
+  ).toHaveCount(0)
+
+  await preview.getByRole("button", { name: "対象の選択を変更" }).click()
+  await expect(
+    targetPanel(page).getByLabel("リポジトリ名で絞り込む"),
+  ).toBeFocused()
+  await expect(selectionPanel(page)).toHaveCount(0)
 })
 
 test("プレビューの作成後に選択を変えると、内容を示す帯が出て、作り直すまで実行できない", async ({

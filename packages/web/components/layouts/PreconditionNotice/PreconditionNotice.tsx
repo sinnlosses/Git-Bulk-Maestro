@@ -47,8 +47,8 @@ export function PreconditionNotice({ status }: PreconditionNoticeProps) {
           </EmptyMedia>
           <EmptyTitle>対象の Namespace が未選択です</EmptyTitle>
           <EmptyDescription>
-            画面上部のヘッダーから Namespace
-            を1つ選択してください。選択はすべての画面に適用されます。
+            ダッシュボードは見出しの右の切替、そのほかの画面は対象リポジトリのパネル(狭い幅では「選択を変更」)から
+            Namespace を1つ選択してください。選択はすべての画面に適用されます。
           </EmptyDescription>
         </EmptyHeader>
       )}

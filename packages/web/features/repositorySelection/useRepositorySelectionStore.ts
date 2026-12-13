@@ -14,9 +14,12 @@ import { readStoredSelection, writeStoredSelection } from "./selectionStorage"
 interface RepositorySelectionState {
   /** `selectionStorageKey` ごとの選択。一覧が届くまで(`resolve` が呼ばれるまで)は無い。 */
   selections: Readonly<Record<string, RepositorySelection>>
-  /** ヘッダーの選択のパネルが開いているか。プレビューの「対象の選択を変更」から開けるよう、ここで持つ。 */
+  /** 狭い幅の要約の選択のシートが開いているか。プレビューの「対象の選択を変更」から開けるよう、ここで持つ。 */
   panelOpen: boolean
   setPanelOpen: (open: boolean) => void
+  /** 選択のパネルが Namespace の一覧とリポジトリの一覧のどちらを出すか。 */
+  panelView: "repositories" | "namespaces"
+  setPanelView: (view: "repositories" | "namespaces") => void
   /** 一覧が届いたとき。保存値をいまの一覧に合わせ、書き戻す。 */
   resolve: (storageKey: string, current: readonly string[]) => void
   toggle: (storageKey: string, path: string) => void
@@ -44,6 +47,8 @@ export const useRepositorySelectionStore = create<RepositorySelectionState>()(
       selections: {},
       panelOpen: false,
       setPanelOpen: (open) => set({ panelOpen: open }),
+      panelView: "repositories",
+      setPanelView: (view) => set({ panelView: view }),
       resolve: (storageKey, current) =>
         put(
           storageKey,

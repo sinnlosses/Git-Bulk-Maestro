@@ -4,7 +4,6 @@ import { Kbd } from "@/components/ui/kbd"
 import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { ThemeToggleButton } from "../../../features/theme"
-import { RepositorySelectionPanel } from "../RepositorySelectionPanel"
 import type { HeaderLocation } from "./hooks/useAppHeader"
 
 export interface PresentationalAppHeaderProps {
@@ -42,16 +41,7 @@ export function PresentationalAppHeader({
       />
 
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        {location !== undefined && (
-          <>
-            <Breadcrumb location={location} />
-            <Separator
-              orientation="vertical"
-              className="mx-1 data-[orientation=vertical]:h-4 max-md:hidden"
-            />
-          </>
-        )}
-        <RepositorySelectionPanel />
+        {location !== undefined && <Breadcrumb location={location} />}
       </div>
 
       <div className="flex flex-none items-center gap-1.5">

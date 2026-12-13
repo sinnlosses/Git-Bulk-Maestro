@@ -1,0 +1,1 @@
+export { NamespaceSwitch } from "./NamespaceSwitch"

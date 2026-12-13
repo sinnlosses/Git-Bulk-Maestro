@@ -135,9 +135,14 @@ export async function previewTags(page: Page, targets = 8): Promise<void> {
   ).toBeVisible()
 }
 
-/** ヘッダーの対象のピル。名前は「対象の選択: <Namespace> 8 / 12 リポジトリ」の形。 */
-export function selectionPill(page: Page): Locator {
-  return page.getByRole("button", { name: /^対象の選択:/ })
+export function dashboardNamespaceSwitch(
+  page: Page,
+  target: PlatformKind,
+): Locator {
+  return page.getByRole("group", {
+    name: TARGETS[target].namespaceLabel,
+    exact: true,
+  })
 }
 
 /** 一括操作と確認の7画面で、`lg` 以上の幅のとき本文の右に出る固定パネル。 */
@@ -145,18 +150,44 @@ export function targetPanel(page: Page): Locator {
   return page.getByRole("complementary", { name: "対象リポジトリ" })
 }
 
+export function targetSummary(page: Page): Locator {
+  return page.getByRole("region", { name: "対象リポジトリの要約" })
+}
+
 export function selectionPanel(page: Page): Locator {
   return page.getByRole("dialog", { name: "リポジトリの選択" })
 }
 
+const LG_WIDTH = 1024
+
+/** 選択を操作する面。ダッシュボードは行と見出しの右の切替、7画面は幅で固定パネルかシート。 */
+function selectionSurface(page: Page): "dashboard" | "panel" | "sheet" {
+  if (new URL(page.url()).pathname === "/") return "dashboard"
+  return (page.viewportSize()?.width ?? LG_WIDTH) >= LG_WIDTH
+    ? "panel"
+    : "sheet"
+}
+
+/** 固定パネル(広い幅)か、開いたシート(狭い幅)を返す。ダッシュボードには無い。 */
 export async function openSelectionPanel(page: Page): Promise<Locator> {
-  await selectionPill(page).click()
-  const panel = selectionPanel(page)
-  await expect(panel).toBeVisible()
-  return panel
+  switch (selectionSurface(page)) {
+    case "dashboard":
+      throw new Error("ダッシュボードには選択のパネルが無い")
+    case "panel":
+      return targetPanel(page)
+    case "sheet": {
+      await targetSummary(page)
+        .getByRole("button", { name: "選択を変更", exact: true })
+        .click()
+      const panel = selectionPanel(page)
+      await expect(panel).toBeVisible()
+      return panel
+    }
+  }
 }
 
 export async function closeSelectionPanel(page: Page): Promise<void> {
+  if (selectionSurface(page) !== "sheet") return
   await selectionPanel(page).getByRole("button", { name: "完了" }).click()
   await expect(selectionPanel(page)).toBeHidden()
 }
@@ -165,6 +196,12 @@ export async function deselectRepository(
   page: Page,
   name: string,
 ): Promise<void> {
+  if (selectionSurface(page) === "dashboard") {
+    await page
+      .getByRole("checkbox", { name: new RegExp(`/${name} を選択$`) })
+      .uncheck()
+    return
+  }
   const panel = await openSelectionPanel(page)
   await panel.getByRole("checkbox", { name: new RegExp(`^${name} `) }).uncheck()
   await closeSelectionPanel(page)
@@ -175,13 +212,20 @@ export async function chooseNamespace(
   target: PlatformKind,
   name: string,
 ): Promise<void> {
+  const switchLabel = `${TARGETS[target].namespaceLabel}を切り替える`
+  const option = (scope: Page | Locator) =>
+    scope.getByRole("button", { name: new RegExp(`^${name} `) })
+
+  if (selectionSurface(page) === "dashboard") {
+    await dashboardNamespaceSwitch(page, target)
+      .getByRole("button", { name: switchLabel })
+      .click()
+    await option(page).click()
+    return
+  }
   const panel = await openSelectionPanel(page)
-  await panel
-    .getByRole("button", {
-      name: `${TARGETS[target].namespaceLabel}を切り替える`,
-    })
-    .click()
-  await panel.getByRole("button", { name: new RegExp(`^${name} `) }).click()
+  await panel.getByRole("button", { name: switchLabel }).click()
+  await option(panel).click()
   await closeSelectionPanel(page)
 }
 
