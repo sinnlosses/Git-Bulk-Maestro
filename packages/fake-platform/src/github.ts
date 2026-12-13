@@ -175,13 +175,60 @@ function repositoryJson(
   }
 }
 
-// commit
-function commitJson(urls: Urls, commit: Commit) {
-  const signature = {
+function signatureJson(commit: Commit) {
+  return {
     name: "Demo User",
     email: "demo-user@example.com",
     date: commit.authoredAt,
   }
+}
+
+// git-commit
+function getGitCommit(
+  request: FakeRequest,
+  repository: Repository,
+  sha: string,
+): FakeResponse {
+  const commit = repository.commits.get(sha)
+  if (commit === undefined) return NOT_FOUND
+
+  const urls = repositoryUrls(request, repository)
+  const signature = signatureJson(commit)
+  return {
+    status: 200,
+    body: {
+      sha: commit.sha,
+      node_id: nodeId("Commit", commit.sha),
+      url: `${urls.api}/git/commits/${commit.sha}`,
+      html_url: `${urls.html}/commit/${commit.sha}`,
+      author: signature,
+      committer: signature,
+      message: commit.message,
+      tree: { sha: commit.sha, url: `${urls.api}/git/trees/${commit.sha}` },
+      parents:
+        commit.parentSha === undefined
+          ? []
+          : [
+              {
+                sha: commit.parentSha,
+                url: `${urls.api}/git/commits/${commit.parentSha}`,
+                html_url: `${urls.html}/commit/${commit.parentSha}`,
+              },
+            ],
+      verification: {
+        verified: false,
+        reason: "unsigned",
+        signature: null,
+        payload: null,
+        verified_at: null,
+      },
+    },
+  }
+}
+
+// commit
+function commitJson(urls: Urls, commit: Commit) {
+  const signature = signatureJson(commit)
   return {
     sha: commit.sha,
     node_id: nodeId("Commit", commit.sha),
@@ -740,6 +787,9 @@ const ROUTES: readonly Route<PlatformState>[] = [
       dispatchWorkflow(request, repository, param("file")),
   ),
   repositoryRoute("GET", "/tags", listTags),
+  repositoryRoute("GET", "/git/commits/:sha", (request, repository, param) =>
+    getGitCommit(request, repository, param("sha")),
+  ),
   repositoryRoute("GET", "/compare/:spec+", (request, repository, param) =>
     compare(request, repository, param("spec")),
   ),

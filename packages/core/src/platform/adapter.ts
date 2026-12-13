@@ -6,6 +6,7 @@ import type {
   CiRun,
   CiRunStart,
   Comparison,
+  DatedTag,
   Namespace,
   RefList,
   RepositoryRef,
@@ -85,6 +86,14 @@ export interface PlatformAdapter {
     namespace: Namespace,
   ) => Promise<BulkReport<RepositorySummary>>
   listTags: (repository: RepositoryRef) => Promise<Tag[]>
+  /**
+   * 名前に `text` を含む(大文字と小文字を区別する)タグを、指すコミットの日時を付けて返す。
+   * 対象は `listTags` と同じ先頭100件。
+   */
+  listTagsContaining: (
+    repository: RepositoryRef,
+    text: string,
+  ) => Promise<DatedTag[]>
   /**
    * `tag` が指すコミットより後に、`ref`(タグを打つ対象ブランチ)にコミットがあるか。
    * 「差分がない」の判定に使う。比較対象は常に対象ブランチで、デフォルトブランチではない

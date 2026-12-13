@@ -132,6 +132,7 @@ export type {
   CiRunStatus,
   CommitSummary,
   Comparison,
+  DatedTag,
   DefaultBranchChange,
   Namespace,
   RefList,

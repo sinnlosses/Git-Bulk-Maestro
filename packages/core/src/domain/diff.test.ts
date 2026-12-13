@@ -11,7 +11,7 @@ import {
   type RefSpec,
   resolveRef,
 } from "./diff"
-import type { Branch, Comparison, Tag } from "./types"
+import type { Branch, Comparison, DatedTag, Tag } from "./types"
 
 const repository = { namespace: "acme", name: "widgets" }
 
@@ -48,11 +48,61 @@ describe("parseRefSpec", () => {
       expect(describeRefSpec(parsed.spec)).toBe(text)
     }
   })
+
+  it("@latest-tag:<文字列> は名前に含む文字列つきの最新タグで、表記は往復する", () => {
+    const parsed = parseRefSpec(" @latest-tag:v1 ")
+    expect(parsed).toEqual({
+      status: "valid",
+      spec: { kind: "latest-tag", contains: "v1" },
+    })
+    if (parsed.status !== "valid") throw new Error("解釈できる")
+    expect(describeRefSpec(parsed.spec)).toBe("@latest-tag:v1")
+  })
+
+  it("@latest-tag: の後ろが空なら文字列なしの @latest-tag", () => {
+    expect(parseRefSpec("@latest-tag:  ")).toEqual({
+      status: "valid",
+      spec: LATEST,
+    })
+  })
 })
+
+function datedTag(name: string, committedAt: string): DatedTag {
+  return { ...tag(name), committedAt }
+}
 
 describe("resolveRef", () => {
   const tags = [tag("v1.0.0"), tag("v1.2.0"), tag("v1.1.0")]
-  const context = { defaultBranch: "trunk", tags, branchExists: false }
+  const context = {
+    defaultBranch: "trunk",
+    tags,
+    matchingTags: [],
+    branchExists: false,
+  }
+
+  it("文字列つきの @latest-tag は、入力の並びや名前の大小によらず、コミット日時が最新のタグ", () => {
+    const spec: RefSpec = { kind: "latest-tag", contains: "build" }
+    const matchingTags = [
+      datedTag("build-20260601", "2026-05-01T00:00:00Z"),
+      datedTag("build-20260515", "2026-05-20T00:00:00Z"),
+      datedTag("build-20260520", "2026-05-10T00:00:00Z"),
+    ]
+    for (const order of [matchingTags, [...matchingTags].reverse()]) {
+      expect(resolveRef(spec, { ...context, matchingTags: order })).toEqual({
+        status: "resolved",
+        name: "build-20260515",
+      })
+    }
+  })
+
+  it("文字列つきの @latest-tag は、一致するタグが無ければその旨の理由で解決できない", () => {
+    expect(
+      resolveRef({ kind: "latest-tag", contains: "build" }, context),
+    ).toEqual({
+      status: "unresolvable",
+      reason: "名前に「build」を含むタグがありません",
+    })
+  })
 
   it("@default は既定のブランチ", () => {
     expect(resolveRef(DEFAULT, context)).toEqual({
@@ -114,6 +164,7 @@ function comparison(total: number): Comparison {
 function fakeAdapter(
   options: {
     tags?: Tag[]
+    datedTags?: DatedTag[]
     branches?: string[]
     total?: number
     failCompare?: boolean
@@ -122,11 +173,17 @@ function fakeAdapter(
   const calls: string[] = []
   const value: Pick<
     PlatformAdapter,
-    "listTags" | "findBranch" | "compareRefs"
+    "listTags" | "listTagsContaining" | "findBranch" | "compareRefs"
   > = {
     listTags: async () => {
       calls.push("listTags")
       return options.tags ?? []
+    },
+    listTagsContaining: async (_repository, text) => {
+      calls.push(`listTagsContaining:${text}`)
+      return (options.datedTags ?? []).filter((dated) =>
+        dated.name.includes(text),
+      )
     },
     findBranch: async (_repository, name): Promise<Branch | undefined> => {
       calls.push(`findBranch:${name}`)
@@ -176,6 +233,23 @@ describe("computeDiffRow", () => {
       head: "main",
     })
     expect(calls).toEqual(["listTags", "compare:v1.2.0...main"])
+  })
+
+  it("文字列つきの @latest-tag は、listTags を引かず、文字列ごとに1回だけ絞ったタグを引く", async () => {
+    const spec: RefSpec = { kind: "latest-tag", contains: "build" }
+    const { value, calls } = fakeAdapter({
+      datedTags: [
+        datedTag("build-2", "2026-05-01T00:00:00Z"),
+        datedTag("build-1", "2026-06-01T00:00:00Z"),
+      ],
+    })
+    const row = await computeDiffRow(value, repository, "main", spec, spec)
+
+    expect(row).toMatchObject({ base: "build-1", head: "build-1" })
+    expect(calls).toEqual([
+      "listTagsContaining:build",
+      "compare:build-1...build-1",
+    ])
   })
 
   it("名前はブランチ名で解決し、タグを引かない", async () => {

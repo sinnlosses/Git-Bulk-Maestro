@@ -31,6 +31,7 @@ export type DiffAdapter = Pick<
   | "listNamespaces"
   | "listRepositories"
   | "listTags"
+  | "listTagsContaining"
   | "findBranch"
   | "compareRefs"
 >
@@ -192,11 +193,11 @@ export default function registerDiffCommands(program: Command): void {
     .description("2つの ref の間のコミットを、リポジトリごとに一覧する")
     .option(
       "--base <ref>",
-      `比較元(@default・@latest-tag・ブランチ名。既定: ${DEFAULT_BASE})`,
+      `比較元(@default・@latest-tag[:<文字列>]・ブランチ名。既定: ${DEFAULT_BASE})`,
     )
     .option(
       "--head <ref>",
-      `比較先(@default・@latest-tag・ブランチ名。既定: ${DEFAULT_HEAD})`,
+      `比較先(@default・@latest-tag[:<文字列>]・ブランチ名。既定: ${DEFAULT_HEAD})`,
     )
     .option(
       "--format <format>",
@@ -205,7 +206,7 @@ export default function registerDiffCommands(program: Command): void {
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
     .addHelpText(
       "after",
-      "\n例:\n  gbm diff --base @latest-tag --head @default --format markdown",
+      "\n例:\n  gbm diff --base @latest-tag --head @default --format markdown\n  gbm diff --base @latest-tag:build --head @default",
     )
     .action(
       commandAction(async (options: DiffOptions) => {

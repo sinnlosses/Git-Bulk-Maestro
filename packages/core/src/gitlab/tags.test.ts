@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { RepositoryRef } from "../domain/types"
-import { createGitlabTag, listGitlabTags } from "./tags"
+import {
+  createGitlabTag,
+  listGitlabTags,
+  listGitlabTagsContaining,
+} from "./tags"
 import { gitlabConnection, gitlabRequestError } from "./testFixtures"
 
 const { all, show, branchesShow, create } = vi.hoisted(() => ({
@@ -43,6 +47,48 @@ describe("listGitlabTags", () => {
         webUrl: "https://gitlab.example.com/acme/widgets/-/tree/v1.0.0",
       },
     ])
+  })
+})
+
+describe("listGitlabTagsContaining", () => {
+  it("大文字と小文字を区別して名前で絞り、committed_date を、無ければ created_at を日時にする", async () => {
+    all.mockResolvedValueOnce([
+      {
+        name: "build-1",
+        commit: {
+          id: "sha-1",
+          committed_date: "2026-06-01T00:00:00Z",
+          created_at: "2026-05-01T00:00:00Z",
+        },
+      },
+      { name: "Build-2", commit: { id: "sha-2", created_at: "x" } },
+      {
+        name: "build-3",
+        commit: { id: "sha-3", created_at: "2026-05-15T00:00:00Z" },
+      },
+    ])
+
+    const tags = await listGitlabTagsContaining(
+      gitlabConnection(),
+      repository(),
+      "build",
+    )
+
+    expect(tags).toEqual([
+      {
+        name: "build-1",
+        commitSha: "sha-1",
+        webUrl: "https://gitlab.example.com/acme/widgets/-/tree/build-1",
+        committedAt: "2026-06-01T00:00:00Z",
+      },
+      {
+        name: "build-3",
+        commitSha: "sha-3",
+        webUrl: "https://gitlab.example.com/acme/widgets/-/tree/build-3",
+        committedAt: "2026-05-15T00:00:00Z",
+      },
+    ])
+    expect(all).toHaveBeenCalledTimes(1)
   })
 })
 

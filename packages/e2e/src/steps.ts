@@ -357,7 +357,11 @@ export async function previewChangeRequests(
   ).toBeVisible()
 }
 
-export type DiffRefChoice = "@default" | "@latest-tag" | { name: string }
+export type DiffRefChoice =
+  | "@default"
+  | "@latest-tag"
+  | { name: string }
+  | { latestTagContaining: string }
 
 export function diffReportRegion(page: Page): Locator {
   return page.getByRole("region", { name: "差分レポート" })
@@ -371,6 +375,13 @@ export async function chooseDiffRef(
   const group = page.getByRole("radiogroup", { name: `${side}の種類` })
   if (typeof choice === "string") {
     await group.getByRole("radio", { name: new RegExp(choice) }).check()
+    return
+  }
+  if ("latestTagContaining" in choice) {
+    await group.getByRole("radio", { name: /@latest-tag/ }).check()
+    await page
+      .getByLabel(`${side}のタグ名に含む文字列(任意)`)
+      .fill(choice.latestTagContaining)
     return
   }
   await group.getByRole("radio", { name: "ブランチ", exact: true }).check()

@@ -322,6 +322,27 @@ describe("契約: 読み取り", () => {
     expect(names("report-batch")).toEqual(["nightly-20260601", "stable"])
   })
 
+  it("listTagsContaining が名前に文字列を含むタグだけを、指すコミットの日時つきで返す", async () => {
+    const matched = sameOnAll(
+      await runOnEach(async (adapter) => {
+        const dated = async (repository: string, text: string) =>
+          (await adapter.listTagsContaining(ref(repository), text))
+            .map((tag) => ({ name: tag.name, committedAt: tag.committedAt }))
+            .sort((a, b) => a.name.localeCompare(b.name))
+        return {
+          nightly: await dated("report-batch", "nightly"),
+          v1: await dated("billing-api", "v1"),
+        }
+      }),
+    )
+
+    expect(matched.nightly.map((tag) => tag.name)).toEqual(["nightly-20260601"])
+    expect(matched.v1.map((tag) => tag.name)).toEqual(["v1.0.0", "v1.1.0"])
+    for (const tag of [...matched.nightly, ...matched.v1]) {
+      expect(Number.isNaN(Date.parse(tag.committedAt))).toBe(false)
+    }
+  })
+
   it("hasCommitsSince が、最新のリリースのタグ以降に対象ブランチへコミットがあるかを返す", async () => {
     const commitsSince = sameOnAll(
       await runOnEach(async (adapter) => {

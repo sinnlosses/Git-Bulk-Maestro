@@ -113,6 +113,23 @@ function RefField({
           </Label>
         ))}
       </RadioGroup>
+      {input.kind === "latest-tag" && (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${idPrefix}-contains-input`} className="font-normal">
+            {title}のタグ名に含む文字列(任意)
+          </Label>
+          <Input
+            id={`${idPrefix}-contains-input`}
+            type="text"
+            className="max-w-80 font-mono"
+            value={input.contains}
+            onChange={(event) => input.setContains(event.target.value)}
+            placeholder="例: build"
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
+      )}
       {input.kind === "name" && (
         <div className="flex flex-col gap-2">
           <Label htmlFor={`${idPrefix}-name-input`} className="font-normal">
@@ -158,8 +175,10 @@ function DiffForm({ state }: { state: ReadyState }) {
         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
           比較の向き
           <InfoHint label="比較の向きについて">
-            比較先が比較元より先に持つコミットを一覧します。タグの指定は、リポジトリごとに
-            semver として解釈できるタグから決めます。
+            比較先が比較元より先に持つコミットを一覧します。最新タグは、リポジトリごとに、
+            文字列が空なら semver
+            として解釈できる最大のタグ、文字列があれば名前にその文字列を
+            含むタグのうちコミット日時が最新のタグに決めます。
           </InfoHint>
         </span>
         {state.selection.blockedReason !== undefined && (

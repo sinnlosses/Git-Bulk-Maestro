@@ -1,5 +1,5 @@
 import type { Octokit } from "@octokit/rest"
-import type { RepositoryRef, Tag } from "../domain/types"
+import type { DatedTag, RepositoryRef, Tag } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import { githubClient } from "./client"
 import {
@@ -36,6 +36,37 @@ export async function listGithubTags(
     commitSha: tag.commit.sha,
     webUrl: treeUrl(url, tag.name),
   }))
+}
+
+/**
+ * 名前に `text` を含む(大文字と小文字を区別する)タグを、指すコミットの日時を付けて返す。
+ * 対象は `listGithubTags` と同じ先頭100件。失敗は `ConnectionError` を投げる。
+ */
+export async function listGithubTagsContaining(
+  connection: Connection,
+  repository: RepositoryRef,
+  text: string,
+): Promise<DatedTag[]> {
+  const client = githubClient(connection)
+  const tags = await listGithubTags(connection, repository)
+
+  // タグ一覧の応答に日時が無いため、一致したタグのコミットを1件ずつ引く。
+  return Promise.all(
+    tags
+      .filter((tag) => tag.name.includes(text))
+      .map(async (tag) => {
+        const commit = await client.rest.git
+          .getCommit({
+            owner: repository.namespace,
+            repo: repository.name,
+            commit_sha: tag.commitSha,
+          })
+          .catch((error) => {
+            throw toGithubConnectionError(error)
+          })
+        return { ...tag, committedAt: commit.data.committer.date }
+      }),
+  )
 }
 
 /**

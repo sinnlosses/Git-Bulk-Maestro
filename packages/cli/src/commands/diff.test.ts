@@ -1,4 +1,9 @@
-import type { Comparison, RepositoryRef, Tag } from "@git-bulk-maestro/core"
+import type {
+  Comparison,
+  DatedTag,
+  RepositoryRef,
+  Tag,
+} from "@git-bulk-maestro/core"
 import { describe, expect, it, vi } from "vitest"
 import { exitCodeOf } from "../exitCode"
 import {
@@ -15,6 +20,7 @@ function tag(name: string): Tag {
 
 interface RepositoryFixture {
   tags: Tag[]
+  datedTags?: DatedTag[]
   /** 比較先にあって比較元に無いコミットの数。 */
   total: number
   failsToCompare?: boolean
@@ -50,6 +56,11 @@ function makeAdapter(
     listTags: vi.fn(async (repository: RepositoryRef) => [
       ...(fixtures[repository.name]?.tags ?? []),
     ]),
+    listTagsContaining: vi.fn(async (repository: RepositoryRef, text: string) =>
+      (fixtures[repository.name]?.datedTags ?? []).filter((dated) =>
+        dated.name.includes(text),
+      ),
+    ),
     findBranch: vi.fn(async (_repository: RepositoryRef, name: string) =>
       name === "main" || name === "develop"
         ? { name, commitSha: "sha", webUrl: undefined }
@@ -137,6 +148,28 @@ describe("runDiff", () => {
       "develop",
       "v1.1.0",
     )
+  })
+
+  it("--base @latest-tag:<文字列> は、名前に含むタグのうちコミット日時が最新のタグと比べる", async () => {
+    const adapter = makeAdapter({
+      widgets: {
+        tags: [],
+        datedTags: [
+          { ...tag("v1.0.0"), committedAt: "2026-06-01T00:00:00Z" },
+          { ...tag("v1.1.0"), committedAt: "2026-05-01T00:00:00Z" },
+        ],
+        total: 1,
+      },
+    })
+
+    await runDiff(adapter, params({ base: "@latest-tag:v1" }))
+
+    expect(adapter.compareRefs).toHaveBeenCalledWith(
+      repo("widgets"),
+      "v1.0.0",
+      "main",
+    )
+    expect(adapter.listTags).not.toHaveBeenCalled()
   })
 
   it("--format table は、表と成否の件数を出す", async () => {

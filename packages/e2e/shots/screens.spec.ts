@@ -369,6 +369,16 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
+    name: "diff-latest-tag-contains",
+    path: "/diff",
+    prepare: async (page) => {
+      await buildDiffReport(page, { base: { latestTagContaining: "v1" } })
+      await expect(repositoryRow(page, "billing-api")).toContainText(
+        "v1.1.0 → main",
+      )
+    },
+  },
+  {
     name: "search",
     path: "/search",
     prepare: (page) => searchRefs(page, "release"),

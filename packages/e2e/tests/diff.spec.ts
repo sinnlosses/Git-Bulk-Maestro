@@ -4,10 +4,12 @@ import { expect, test } from "../src/fixtures"
 import {
   buildDiffReport,
   chooseNamespace,
+  closeSelectionPanel,
   DIFF_DEFAULT_COUNTS,
   deselectRepository,
   diffReportRegion,
   expectNoHorizontalOverflow,
+  openSelectionPanel,
   repositoryRow,
   waitForAnimations,
 } from "../src/steps"
@@ -139,6 +141,35 @@ test("ブランチ名の指定は完全一致で解決し、無いブランチ�
   const tagOnly = repositoryRow(page, "billing-api")
   await expect(tagOnly).toContainText("比較できない")
   await expect(tagOnly).toContainText("ブランチがありません: v1.0.0")
+})
+
+test("最新タグに文字列を入れると、名前に含むタグのうちコミット日時が最新のタグと比べる", async ({
+  page,
+  controlClient,
+}) => {
+  // 名前の大きい build-20260601 を古いコミット、小さい build-20260515 を新しいコミットに置き、
+  // 名前ではなく日時で選ぶことを確かめる。
+  const created = await controlClient.addRepository("acme-platform", {
+    name: "build-tools",
+    defaultBranch: "main",
+    history: ["init", "first build", "second build", "after builds"],
+    tags: { "build-20260601": 2, "build-20260515": 3 },
+  })
+  expect(created.status).toBe(201)
+  await page.reload()
+
+  const panel = await openSelectionPanel(page)
+  await panel.getByRole("checkbox", { name: /^build-tools( |$)/ }).check()
+  await closeSelectionPanel(page)
+
+  await buildDiffReport(page, { base: { latestTagContaining: "build" } })
+
+  const matched = repositoryRow(page, "build-tools")
+  await expect(matched).toContainText("build-20260515 → main")
+  await expect(matched).toContainText("差分あり")
+  const unmatched = repositoryRow(page, "billing-api")
+  await expect(unmatched).toContainText("比較できない")
+  await expect(unmatched).toContainText("名前に「build」を含むタグがありません")
 })
 
 test("Markdown をクリップボードへコピーできる", async ({ page, context }) => {

@@ -43,6 +43,9 @@ export interface RefInput {
   setKind: (kind: RefKind) => void
   name: string
   setName: (name: string) => void
+  /** 最新タグの名前に含む文字列。空なら文字列なしの最新タグ。 */
+  contains: string
+  setContains: (contains: string) => void
   /** 名前の指定で名前が空のとき、その旨。 */
   error: string | undefined
 }
@@ -77,10 +80,23 @@ export type DiffPageState =
 
 const NAME_REQUIRED = "名前を入力してください"
 
-function specOf(kind: RefKind, name: string): RefSpec | undefined {
-  if (kind !== "name") return { kind }
-  const trimmed = name.trim()
-  return trimmed === "" ? undefined : { kind, name: trimmed }
+function specOf(
+  kind: RefKind,
+  name: string,
+  contains: string,
+): RefSpec | undefined {
+  switch (kind) {
+    case "default":
+      return { kind }
+    case "latest-tag": {
+      const trimmed = contains.trim()
+      return trimmed === "" ? { kind } : { kind, contains: trimmed }
+    }
+    case "name": {
+      const trimmed = name.trim()
+      return trimmed === "" ? undefined : { kind, name: trimmed }
+    }
+  }
 }
 
 function useRefInput(
@@ -89,6 +105,7 @@ function useRefInput(
 ): { input: RefInput; spec: RefSpec | undefined } {
   const [kind, setKindState] = useState<RefKind>(initial)
   const [name, setNameState] = useState("")
+  const [contains, setContainsState] = useState("")
 
   const setKind = useCallback(
     (value: RefKind) => {
@@ -104,14 +121,23 @@ function useRefInput(
     },
     [onChange],
   )
+  const setContains = useCallback(
+    (value: string) => {
+      setContainsState(value)
+      onChange()
+    },
+    [onChange],
+  )
 
-  const spec = specOf(kind, name)
+  const spec = specOf(kind, name, contains)
   return {
     input: {
       kind,
       setKind,
       name,
       setName,
+      contains,
+      setContains,
       error: kind === "name" && spec === undefined ? NAME_REQUIRED : undefined,
     },
     spec,

@@ -42,6 +42,11 @@ export interface Tag {
   webUrl: string | undefined
 }
 
+export interface DatedTag extends Tag {
+  /** タグが指すコミットの日時(ISO 8601)。軽量タグには作成日時が無いため、こちらで読む。 */
+  committedAt: string
+}
+
 export interface ChangeRequest {
   /** リポジトリの中での番号(GitHub の number、GitLab の iid)。 */
   number: number

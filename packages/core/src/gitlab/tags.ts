@@ -1,5 +1,5 @@
-import type { Gitlab } from "@gitbeaker/rest"
-import type { RepositoryRef, Tag } from "../domain/types"
+import type { Gitlab, TagSchema } from "@gitbeaker/rest"
+import type { DatedTag, RepositoryRef, Tag } from "../domain/types"
 import { repositoryPath } from "../domain/types"
 import type { Connection } from "../platform/adapter"
 import { gitlabClient } from "./client"
@@ -14,11 +14,10 @@ import { treeUrl, webUrlOf } from "./links"
 // 収まるとみなし、ページングは実装しない。
 const PER_PAGE = 100
 
-/** GitLab のリポジトリ(プロジェクト)のタグ一覧を取得する。失敗は `ConnectionError` を投げる。 */
-export async function listGitlabTags(
+async function fetchGitlabTags(
   connection: Connection,
   repository: RepositoryRef,
-): Promise<Tag[]> {
+): Promise<{ tags: TagSchema[]; projectUrl: string | undefined }> {
   const client = gitlabClient(connection)
 
   const projectId = repositoryPath(repository)
@@ -29,11 +28,45 @@ export async function listGitlabTags(
     throw toGitlabConnectionError(error)
   })
 
-  return tags.map((tag) => ({
+  return { tags, projectUrl: webUrlOf(project.web_url) }
+}
+
+function toTag(tag: TagSchema, projectUrl: string | undefined): Tag {
+  return {
     name: tag.name,
     commitSha: tag.commit.id,
-    webUrl: treeUrl(webUrlOf(project.web_url), tag.name),
-  }))
+    webUrl: treeUrl(projectUrl, tag.name),
+  }
+}
+
+/** GitLab のリポジトリ(プロジェクト)のタグ一覧を取得する。失敗は `ConnectionError` を投げる。 */
+export async function listGitlabTags(
+  connection: Connection,
+  repository: RepositoryRef,
+): Promise<Tag[]> {
+  const { tags, projectUrl } = await fetchGitlabTags(connection, repository)
+
+  return tags.map((tag) => toTag(tag, projectUrl))
+}
+
+/**
+ * 名前に `text` を含む(大文字と小文字を区別する)タグを、指すコミットの日時を付けて返す。
+ * 対象は `listGitlabTags` と同じ先頭100件。失敗は `ConnectionError` を投げる。
+ */
+export async function listGitlabTagsContaining(
+  connection: Connection,
+  repository: RepositoryRef,
+  text: string,
+): Promise<DatedTag[]> {
+  const { tags, projectUrl } = await fetchGitlabTags(connection, repository)
+
+  // API の `search` は `^`・`$` を特別に読み、大文字と小文字の扱いも揃わないため、取得してから絞る。
+  return tags
+    .filter((tag) => tag.name.includes(text))
+    .map((tag) => ({
+      ...toTag(tag, projectUrl),
+      committedAt: tag.commit.committed_date ?? tag.commit.created_at,
+    }))
 }
 
 /**

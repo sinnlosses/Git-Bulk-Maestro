@@ -19,6 +19,7 @@ import {
   createGithubTag,
   hasGithubCommitsSince,
   listGithubTags,
+  listGithubTagsContaining,
 } from "../github/tags"
 import { createGitlabBranch, findGitlabBranch } from "../gitlab/branches"
 import {
@@ -41,6 +42,7 @@ import {
   createGitlabTag,
   hasGitlabCommitsSince,
   listGitlabTags,
+  listGitlabTagsContaining,
 } from "../gitlab/tags"
 import type { Connection, PlatformAdapter } from "./adapter"
 
@@ -59,6 +61,8 @@ export function createPlatformAdapter(connection: Connection): PlatformAdapter {
         listRepositories: (namespace) =>
           listGithubRepositories(connection, namespace),
         listTags: (repository) => listGithubTags(connection, repository),
+        listTagsContaining: (repository, text) =>
+          listGithubTagsContaining(connection, repository, text),
         hasCommitsSince: (repository, tag, ref) =>
           hasGithubCommitsSince(connection, repository, tag, ref),
         createTag: (repository, name, ref) =>
@@ -94,6 +98,8 @@ export function createPlatformAdapter(connection: Connection): PlatformAdapter {
         listRepositories: (namespace) =>
           listGitlabRepositories(connection, namespace),
         listTags: (repository) => listGitlabTags(connection, repository),
+        listTagsContaining: (repository, text) =>
+          listGitlabTagsContaining(connection, repository, text),
         hasCommitsSince: (repository, tag, ref) =>
           hasGitlabCommitsSince(connection, repository, tag, ref),
         createTag: (repository, name, ref) =>
