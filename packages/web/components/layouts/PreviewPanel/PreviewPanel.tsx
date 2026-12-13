@@ -1,11 +1,7 @@
 import { ClockIcon, RotateCwIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { InfoHint } from "../InfoHint"
 
 export interface PreviewCounts {
   target: number
@@ -106,17 +102,13 @@ export function PreviewPanel({
         )}
         <div className="ml-auto flex items-center gap-2">
           {summary !== undefined && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
-                  <ClockIcon className="size-3.5" aria-hidden="true" />
-                  {formatFixedAt(summary.fixedAt)} 時点で固定
-                </span>
-              </TooltipTrigger>
-              <TooltipContent className="max-w-xs">
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums">
+              <ClockIcon className="size-3.5" aria-hidden="true" />
+              {formatFixedAt(summary.fixedAt)} 時点で固定
+              <InfoHint label="プレビューの固定について">
                 プレビューはこの時点の状態で固定されています。日付と日時のプレースホルダも解決済みで、作り直すまで変わらず、表示どおりに実行されます
-              </TooltipContent>
-            </Tooltip>
+              </InfoHint>
+            </span>
           )}
           {onRebuild !== undefined && staleNotice === undefined && (
             <Button variant="ghost" size="sm" onClick={onRebuild}>

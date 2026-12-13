@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/collapsible"
 import { Progress } from "@/components/ui/progress"
 import { ExternalLink } from "../ExternalLink"
+import { InfoHint } from "../InfoHint"
 import type {
   ExecutionProgressState,
   ExecutionResultRow,
@@ -77,9 +78,12 @@ function RunningPanel({
           className="size-4 flex-none animate-spin text-primary motion-reduce:animate-none"
           aria-hidden="true"
         />
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+        <span className="min-w-0 truncate text-sm font-semibold">
           {state.operationLabel}を実行中
         </span>
+        <InfoHint label="実行中の画面移動について" className="mr-auto">
+          他の画面へ移動しても実行は続きます。タブを閉じる・再読み込みすると実行は中断され、途中経過は復元できません。
+        </InfoHint>
         <span className="text-sm text-muted-foreground tabular-nums">
           <span className="font-semibold text-foreground">
             {state.completed}
@@ -93,11 +97,6 @@ function RunningPanel({
           失敗 {state.failed} 件(実行は続行中)
         </p>
       )}
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        {
-          "他の画面へ移動しても実行は続きます。タブを閉じる・再読み込みすると実行は中断され、途中経過は復元できません。"
-        }
-      </p>
     </>
   )
 }

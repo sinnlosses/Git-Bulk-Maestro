@@ -16,6 +16,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+import { InfoHint } from "../InfoHint"
 import { NewBadge } from "../NewBadge"
 import type {
   PanelNamespace,
@@ -115,10 +116,6 @@ export function NamespaceView({ state }: { state: ReadyState }) {
           </li>
         )}
       </ul>
-      <p className="px-1 text-xs text-muted-foreground">
-        {state.label}を切り替えると、表示中のプレビューは破棄されます。選択は
-        {state.label}ごとに記憶され、戻ると前回の選択が復元されます。
-      </p>
     </div>
   )
 }
@@ -286,8 +283,14 @@ export function PanelBody({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="flex flex-col gap-1 px-4">
-        <span className="text-xs font-medium text-muted-foreground">
+        <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
           {state.label}
+          <InfoHint label={`${state.label}の切替と選択の記憶について`}>
+            {state.label}
+            を切り替えると、表示中のプレビューは破棄されます。選択は
+            {state.label}
+            ごとにこのブラウザへ記憶され、戻ると前回の選択が復元されます。選択はすべての画面に効きます。
+          </InfoHint>
         </span>
         <Button
           variant="outline"
@@ -330,17 +333,13 @@ export function PanelBody({
           filterId={filterId}
         />
       )}
-      <div className="flex items-center gap-3 border-t px-4 py-3">
-        <p className="flex-1 text-xs text-muted-foreground">
-          選択はすべての画面に効き、このブラウザに{state.label}
-          ごとに記憶されます。
-        </p>
-        {onDone !== undefined && (
+      {onDone !== undefined && (
+        <div className="flex items-center justify-end border-t px-4 py-3">
           <Button size="sm" onClick={onDone}>
             完了
           </Button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }

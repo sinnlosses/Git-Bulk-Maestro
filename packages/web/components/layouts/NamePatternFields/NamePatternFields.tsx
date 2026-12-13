@@ -13,6 +13,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { InfoHint } from "../InfoHint"
 
 export type NamingMode = "pattern" | "individual"
 
@@ -122,8 +123,17 @@ export function NamePatternFields({
   return (
     <div className="flex min-w-0 flex-col gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span id={labelId} className="text-sm font-medium">
-          {noun}の決め方
+        <span className="flex items-center gap-1">
+          <span id={labelId} className="text-sm font-medium">
+            {noun}の決め方
+          </span>
+          {mode === "individual" && (
+            <InfoHint label={`${noun}の個別入力について`}>
+              {previewReady
+                ? `一覧の入力欄に${noun}を入れたら、「プレビューを作成」をもう一度押して事前チェックに反映します。入力は画面を離れるまで保持されます。`
+                : `プレビューを作成すると、一覧の行ごとに${noun}の入力欄が出ます。入力は画面を離れるまで保持されます。`}
+            </InfoHint>
+          )}
         </span>
         <ToggleGroup
           type="single"
@@ -198,13 +208,7 @@ export function NamePatternFields({
             </div>
           )}
         </>
-      ) : (
-        <p className="rounded-md border border-dashed px-3 py-2.5 text-sm text-muted-foreground">
-          {previewReady
-            ? `一覧の入力欄に${noun}を入れたら、「プレビューを作成」をもう一度押して事前チェックに反映します。入力は画面を離れるまで保持されます。`
-            : `プレビューを作成すると、一覧の行ごとに${noun}の入力欄が出ます。入力は画面を離れるまで保持されます。`}
-        </p>
-      )}
+      ) : null}
     </div>
   )
 }

@@ -187,6 +187,19 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
+    name: "info-hint",
+    path: "/tag",
+    prepare: async (page) => {
+      const panel = await openSelectionPanel(page)
+      await panel
+        .getByRole("button", { name: /の切替と選択の記憶について$/ })
+        .hover()
+      await expect(
+        page.getByText("表示中のプレビューは破棄されます"),
+      ).toBeVisible()
+    },
+  },
+  {
     name: "selection-namespaces",
     path: "/tag",
     prepare: async (page) => {

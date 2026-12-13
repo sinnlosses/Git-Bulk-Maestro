@@ -314,6 +314,30 @@ test("広い幅の /tag で Namespace の一覧の取得に失敗すると、固
   await expect(panel).toContainText("12 / 12 件")
 })
 
+test("切替の横の印は、ホバーとキーボードのフォーカスで説明を出す", async ({
+  page,
+  target,
+}) => {
+  await page.goto("/tag")
+  const panel = targetPanel(page)
+  const hint = panel.getByRole("button", {
+    name: `${TARGETS[target].namespaceLabel}の切替と選択の記憶について`,
+  })
+  const description = page.getByText("表示中のプレビューは破棄されます")
+
+  await expect(description).toHaveCount(0)
+  await hint.hover()
+  await expect(description).toBeVisible()
+
+  await page.mouse.move(0, 0)
+  await expect(description).toHaveCount(0)
+
+  await hint.focus()
+  await page.keyboard.press("Tab")
+  await page.keyboard.press("Shift+Tab")
+  await expect(description).toBeVisible()
+})
+
 test("ダッシュボードで「新規」を見たあと、「実行履歴」へ移って「ダッシュボード」へ戻ると「新規」が消える", async ({
   page,
   controlClient,
