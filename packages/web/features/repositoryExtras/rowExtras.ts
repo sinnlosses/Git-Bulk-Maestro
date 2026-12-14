@@ -1,4 +1,4 @@
-import type { RepositoryExtras } from "@git-bulk-maestro/core"
+import type { RepositoryExtras } from "@git-conductor/core"
 
 /** ダッシュボードの1行の、追加の取得の状態。 */
 export type RowExtras =

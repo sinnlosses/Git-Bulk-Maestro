@@ -2,7 +2,7 @@ import {
   describeWriteArtifact,
   repositoryPath,
   WRITE_OPERATION_DONE_LABELS,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import type { WriteRun } from "./types"
 
 /**

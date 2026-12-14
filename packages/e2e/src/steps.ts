@@ -1,5 +1,5 @@
-import type { PlatformKind } from "@git-bulk-maestro/core"
-import { FAKE_PLATFORM_TOKEN } from "@git-bulk-maestro/fake-platform"
+import type { PlatformKind } from "@git-conductor/core"
+import { FAKE_PLATFORM_TOKEN } from "@git-conductor/fake-platform"
 import { expect, type Locator, type Page } from "@playwright/test"
 import { FAKE_PLATFORM_ORIGIN } from "./origins"
 import { TARGETS } from "./targets"

@@ -1,4 +1,4 @@
-import { WRITE_OPERATION_LABELS } from "@git-bulk-maestro/core"
+import { WRITE_OPERATION_LABELS } from "@git-conductor/core"
 import { describe, expect, it } from "vitest"
 import {
   bulkOperationHref,

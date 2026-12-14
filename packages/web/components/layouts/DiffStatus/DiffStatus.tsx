@@ -1,4 +1,4 @@
-import { DIFF_STATUS_LABEL, type DiffRow } from "@git-bulk-maestro/core"
+import { DIFF_STATUS_LABEL, type DiffRow } from "@git-conductor/core"
 import { StatusPill, type StatusPillTone, StatusWithNote } from "../StatusPill"
 
 export interface DiffStatusProps {

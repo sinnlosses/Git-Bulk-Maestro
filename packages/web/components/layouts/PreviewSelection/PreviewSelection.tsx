@@ -1,6 +1,6 @@
 "use client"
 
-import { type RepositoryRef, repositoryPath } from "@git-bulk-maestro/core"
+import { type RepositoryRef, repositoryPath } from "@git-conductor/core"
 import { ChevronRightIcon } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"

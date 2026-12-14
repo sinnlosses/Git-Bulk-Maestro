@@ -9,7 +9,7 @@ import {
   type PlatformKind,
   type RepositoryRef,
   type Tag,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { type ControlClient, controlClient } from "./controlClient"
 import { type FakePlatform, startFakePlatform } from "./server"

@@ -1,9 +1,9 @@
-import type { BulkOutcome, TagPreviewRow } from "@git-bulk-maestro/core"
+import type { BulkOutcome, TagPreviewRow } from "@git-conductor/core"
 import {
   describeTagPrecheck,
   isTagCreationTarget,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { ArrowRightIcon, Loader2Icon, TagIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"

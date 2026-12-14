@@ -11,7 +11,7 @@ import {
   repositoryPath,
   runBulk,
   shortSha,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import type { Command } from "commander"
 import { bulkGlobalOptionsOf, rejectedToJson } from "../bulkWrite"
 import { loadConnection } from "../connection"

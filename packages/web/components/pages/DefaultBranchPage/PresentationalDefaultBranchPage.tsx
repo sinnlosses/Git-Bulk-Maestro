@@ -1,12 +1,9 @@
-import type {
-  BulkOutcome,
-  DefaultBranchPreviewRow,
-} from "@git-bulk-maestro/core"
+import type { BulkOutcome, DefaultBranchPreviewRow } from "@git-conductor/core"
 import {
   describeDefaultBranchPrecheck,
   isDefaultBranchTarget,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { ArrowRightIcon, Loader2Icon, ReplaceIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

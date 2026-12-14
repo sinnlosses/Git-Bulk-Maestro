@@ -3,7 +3,7 @@ import {
   type ConnectionFailureKind,
   type ConnectionIdentity,
   connectionFailureGuidance,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { describe, expect, it, vi } from "vitest"
 import { exitCodeOf } from "../exitCode"
 import { captureConsole } from "../testFixtures"

@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises"
-import { shortSha } from "@git-bulk-maestro/core"
+import { shortSha } from "@git-conductor/core"
 import { expect, test } from "../src/fixtures"
 import {
   buildDiffReport,

@@ -1,9 +1,9 @@
-import type { PlatformKind } from "@git-bulk-maestro/core"
+import type { PlatformKind } from "@git-conductor/core"
 import {
   type ControlClient,
   controlClient,
   FAKE_PLATFORM_TOKEN,
-} from "@git-bulk-maestro/fake-platform"
+} from "@git-conductor/fake-platform"
 import { test as base, expect } from "@playwright/test"
 import { FAKE_PLATFORM_ORIGIN, WEB_ORIGIN } from "./origins"
 import { TARGETS } from "./targets"

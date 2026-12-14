@@ -29,7 +29,7 @@
 | pnpm           | 11 系(`packageManager: "pnpm@11.26.0"` で固定)                |
 | 言語           | TypeScript(`strict` + `noUncheckedIndexedAccess` + `noImplicitReturns`) |
 | Lint / Format  | biome(推奨プリセットのみ。独自ルールは追加しない)             |
-| CLI            | commander、`bin` は `gbm`。`pnpm --filter @git-bulk-maestro/cli build` が `packages/cli/dist/gbm.mjs` に Node だけで動く1ファイルを作る(esbuild で `core` と SDK を束ねる)。開発中はルートの `pnpm gbm <引数>` が `tsx` でソースを直接実行する |
+| CLI            | commander、`bin` は `gbm`。`pnpm --filter @git-conductor/cli build` が `packages/cli/dist/gbm.mjs` に Node だけで動く1ファイルを作る(esbuild で `core` と SDK を束ねる)。開発中はルートの `pnpm gbm <引数>` が `tsx` でソースを直接実行する |
 | Web            | Next.js App Router + Static Export(`output: "export"`)        |
 | Web のスタイル | shadcn/ui(Radix UI + Tailwind CSS v4)。配色は `app/globals.css` の CSS 変数で持ち、`html[data-theme]` でダーク/ライトを切り替える |
 | テスト         | vitest。root にだけ置き、`pnpm test` で全パッケージ分を走らせる |
@@ -78,7 +78,7 @@ components/layouts/AppHeader/
 
 ## 偽プラットフォーム
 
-`packages/fake-platform`(`@git-bulk-maestro/fake-platform`、`private`)は、GitHub 互換と GitLab
+`packages/fake-platform`(`@git-conductor/fake-platform`、`private`)は、GitHub 互換と GitLab
 互換の REST API を模したローカルのサーバー。実プラットフォームと実トークンを使わずに、書き込みを
 伴う操作をアダプタ・CLI・Web の通しで確かめるために置く。種データの一覧・接続先・制御用の口は
 [packages/fake-platform/README.md](../packages/fake-platform/README.md) が持つ。
@@ -95,7 +95,7 @@ components/layouts/AppHeader/
   互換の面(`/gitlab`)が共有する。同じポートの接頭辞で分けるので、`PlatformEndpoint.baseUrl` に
   `http://127.0.0.1:<port>/github` か `/gitlab` を入れるだけで、CLI からもブラウザからも接続できる
 - **`core` は偽プラットフォームに依存しない**(`dependencies` にも `devDependencies` にも書かない)。
-  向きは逆で、`fake-platform` が `devDependencies` に `@git-bulk-maestro/core` を持ち、契約テスト
+  向きは逆で、`fake-platform` が `devDependencies` に `@git-conductor/core` を持ち、契約テスト
   (`src/contract.test.ts`)だけがそれを読む。サーバーの実装は `core` の型も関数も使わない
 - 契約テストは SDK を `vi.mock` せず、空きポートで起動した偽プラットフォームに
   `createPlatformAdapter` を接続し、同じシナリオを両プラットフォームで走らせて中立の型の結果が
@@ -163,12 +163,12 @@ GitLab の `https://docs.gitlab.com/administration/settings/user_and_ip_rate_lim
 
 ## E2E
 
-`packages/e2e`(`@git-bulk-maestro/e2e`、`private`)は、配布する形(`packages/web/out`)の Web を
+`packages/e2e`(`@git-conductor/e2e`、`private`)は、配布する形(`packages/web/out`)の Web を
 偽プラットフォームに接続し、実ブラウザで画面を通して確かめる。
 
 ### 起動するもの
 
-`pnpm e2e` は Web のビルド(`pnpm --filter @git-bulk-maestro/web build`)に続けて Playwright を
+`pnpm e2e` は Web のビルド(`pnpm --filter @git-conductor/web build`)に続けて Playwright を
 実行する。Playwright の `webServer` が次の2つを起動する。
 
 | 起動するもの                   | ポート | 備考                                                  |

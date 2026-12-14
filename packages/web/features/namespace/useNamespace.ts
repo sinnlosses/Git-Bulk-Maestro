@@ -1,6 +1,6 @@
 "use client"
 
-import { ConnectionError, type Namespace } from "@git-bulk-maestro/core"
+import { ConnectionError, type Namespace } from "@git-conductor/core"
 import { useQuery } from "@tanstack/react-query"
 import { useConnection } from "../connection"
 import { namespaceListQuery } from "./namespaceListQuery"

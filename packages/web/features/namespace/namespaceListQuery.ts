@@ -1,4 +1,4 @@
-import { createPlatformAdapter } from "@git-bulk-maestro/core"
+import { createPlatformAdapter } from "@git-conductor/core"
 import { queryOptions, skipToken } from "@tanstack/react-query"
 import type { StoredConnection } from "../connection"
 

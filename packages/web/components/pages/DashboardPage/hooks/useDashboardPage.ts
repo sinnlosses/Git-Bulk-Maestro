@@ -5,7 +5,7 @@ import type {
   Namespace,
   PlatformKind,
   RepositorySummary,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { useConnection } from "../../../../features/connection"

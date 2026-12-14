@@ -8,7 +8,7 @@ import {
   isDiffChanged,
   type Namespace,
   type RefSpec,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { useCallback, useEffect, useState } from "react"
 import type {
   BulkReadResult,

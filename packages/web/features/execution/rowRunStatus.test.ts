@@ -1,4 +1,4 @@
-import type { RepositoryRef } from "@git-bulk-maestro/core"
+import type { RepositoryRef } from "@git-conductor/core"
 import { describe, expect, it } from "vitest"
 import { mergeRowRunStatuses } from "./rowRunStatus"
 import type { WriteRun, WriteRunItem, WriteRunOutcome } from "./types"

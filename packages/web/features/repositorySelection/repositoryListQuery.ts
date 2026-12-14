@@ -2,7 +2,7 @@ import {
   createPlatformAdapter,
   type Namespace,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { queryOptions, skipToken } from "@tanstack/react-query"
 import type { StoredConnection } from "../connection"
 import { selectionStorageKey } from "./selection"

@@ -1,4 +1,4 @@
-import { isPlatformKind, type PlatformKind } from "@git-bulk-maestro/core"
+import { isPlatformKind, type PlatformKind } from "@git-conductor/core"
 import { z } from "zod"
 
 /**

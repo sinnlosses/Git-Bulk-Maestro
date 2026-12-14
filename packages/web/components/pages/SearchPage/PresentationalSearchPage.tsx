@@ -5,7 +5,7 @@ import {
   type RefSearchType,
   repositoryPath,
   shortSha,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { Loader2Icon, SearchIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { Button } from "@/components/ui/button"

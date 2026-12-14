@@ -2,7 +2,7 @@ import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
   output: "export",
-  transpilePackages: ["@git-bulk-maestro/core"],
+  transpilePackages: ["@git-conductor/core"],
 }
 
 export default nextConfig

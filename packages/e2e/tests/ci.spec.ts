@@ -1,4 +1,4 @@
-import type { ControlClient } from "@git-bulk-maestro/fake-platform"
+import type { ControlClient } from "@git-conductor/fake-platform"
 import { expect, test } from "../src/fixtures"
 import {
   executeAndWait,

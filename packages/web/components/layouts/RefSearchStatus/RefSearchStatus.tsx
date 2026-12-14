@@ -3,7 +3,7 @@ import {
   describeRefSearchStatus,
   REF_LIST_LIMIT,
   type RefSearchRow,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { cn } from "@/lib/utils"
 import { StatusPill, type StatusPillTone, StatusWithNote } from "../StatusPill"
 

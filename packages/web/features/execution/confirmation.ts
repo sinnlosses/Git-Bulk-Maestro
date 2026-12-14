@@ -1,7 +1,7 @@
 import {
   describeWriteChange,
   WRITE_OPERATION_CONFIRMATIONS,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import type { WriteRunItem } from "./types"
 
 /** 同じ内容の変更をまとめた1行。 */

@@ -6,7 +6,7 @@ import {
   type RepositoryRef,
   repositoryPath,
   runBulk,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { create } from "zustand"
 import { type StoredConnection, useConnection } from "../connection"
 import { type ConfirmationRequest, confirmationOf } from "./confirmation"

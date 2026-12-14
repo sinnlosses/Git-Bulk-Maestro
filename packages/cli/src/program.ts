@@ -1,4 +1,4 @@
-import { DEFAULT_CONCURRENCY } from "@git-bulk-maestro/core"
+import { DEFAULT_CONCURRENCY } from "@git-conductor/core"
 import { Command } from "commander"
 import { registerCommands } from "./commands"
 import { findOptionValueError } from "./optionValues"

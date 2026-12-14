@@ -3,7 +3,7 @@ import type {
   Namespace,
   RepositoryRef,
   RepositorySummary,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { beforeEach, type MockInstance, vi } from "vitest"
 
 export function namespace(): Namespace {

@@ -5,7 +5,7 @@ import {
   type RepositoryRef,
   type RepositorySummary,
   type WriteOperationKind,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { describe, expect, it, vi } from "vitest"
 import {
   type BulkWriteDefinition,

@@ -3,7 +3,7 @@ import type {
   RepositoryRef,
   WriteArtifact,
   WriteItemInput,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 
 /**
  * 実行の対象1件と、その入力。入力は種別を型のまま持つ(操作ごとに別の入れ物を作ると、

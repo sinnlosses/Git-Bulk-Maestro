@@ -1,7 +1,7 @@
 import {
   type CiRunStatus as CiRunStatusValue,
   describeCiRunStatus,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { ExternalLink } from "../ExternalLink"
 import { StatusPill, type StatusPillTone } from "../StatusPill"
 

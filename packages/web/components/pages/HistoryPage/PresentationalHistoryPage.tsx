@@ -1,4 +1,4 @@
-import { WRITE_OPERATION_LABELS } from "@git-bulk-maestro/core"
+import { WRITE_OPERATION_LABELS } from "@git-conductor/core"
 import { ChevronRightIcon, DownloadIcon, HistoryIcon } from "lucide-react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"

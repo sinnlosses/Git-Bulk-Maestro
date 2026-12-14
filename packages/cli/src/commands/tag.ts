@@ -9,7 +9,7 @@ import {
   resolvePattern,
   type Tag,
   type TagPreviewRow,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import type { Command } from "commander"
 import {
   type BulkWriteDefinition,

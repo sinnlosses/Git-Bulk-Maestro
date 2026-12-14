@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url"
-import type { PlatformKind } from "@git-bulk-maestro/core"
-import type { ControlClient } from "@git-bulk-maestro/fake-platform"
+import type { PlatformKind } from "@git-conductor/core"
+import type { ControlClient } from "@git-conductor/fake-platform"
 import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "../src/fixtures"
 import {

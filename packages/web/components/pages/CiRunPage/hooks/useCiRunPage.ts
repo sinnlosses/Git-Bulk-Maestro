@@ -10,7 +10,7 @@ import {
   isCiTarget,
   type Namespace,
   writeOperationLabel,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { useCallback, useRef, useState } from "react"
 import type {
   BulkReadResult,

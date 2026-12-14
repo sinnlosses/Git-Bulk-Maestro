@@ -1,12 +1,9 @@
-import type {
-  BulkOutcome,
-  ChangeRequestPreviewRow,
-} from "@git-bulk-maestro/core"
+import type { BulkOutcome, ChangeRequestPreviewRow } from "@git-conductor/core"
 import {
   describeChangeRequestPrecheck,
   isChangeRequestTarget,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { ArrowRightIcon, GitPullRequestIcon, Loader2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"

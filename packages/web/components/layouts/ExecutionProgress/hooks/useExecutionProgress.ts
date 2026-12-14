@@ -1,6 +1,6 @@
 "use client"
 
-import { describeWriteArtifact, repositoryPath } from "@git-bulk-maestro/core"
+import { describeWriteArtifact, repositoryPath } from "@git-conductor/core"
 import { usePathname } from "next/navigation"
 import { useCallback, useState } from "react"
 import {

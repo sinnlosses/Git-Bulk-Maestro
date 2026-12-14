@@ -1,4 +1,4 @@
-import type { BulkOutcome } from "@git-bulk-maestro/core"
+import type { BulkOutcome } from "@git-conductor/core"
 import type { PreviewCounts } from "./PreviewPanel"
 
 /** 取得に失敗した行は `failed`、対象の行は `target`、それ以外は `excluded` に数える。 */

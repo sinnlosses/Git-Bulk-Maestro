@@ -6,7 +6,7 @@ import {
   isChangeRequestTarget,
   type Namespace,
   writeOperationLabel,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { useState } from "react"
 import type {
   BulkReadResult,

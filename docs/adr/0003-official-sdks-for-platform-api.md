@@ -18,7 +18,7 @@ GitHub は `@octokit/rest`、GitLab は `@gitbeaker/rest` を `packages/core` �
 ## 結果
 
 - **クライアント JS が 584KB → 919KB(+335KB、minify 後・gzip 前)に増える。** クライアント
-  コンポーネントから両 SDK に到達させて `pnpm --filter @git-bulk-maestro/web build` した実測値。
+  コンポーネントから両 SDK に到達させて `pnpm --filter @git-conductor/web build` した実測値。
   SDK は独立したチャンクに分かれるので、API を呼ぶ画面だけに載せる余地は残っている
 - **`skipLibCheck: true` が前提。** 外すと `@gitbeaker/core` の型定義が `Blob` を参照している
   ため `packages/core` の typecheck が壊れる(`core` の `lib` は `ES2022` のみで DOM を持たない)。

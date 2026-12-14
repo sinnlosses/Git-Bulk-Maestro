@@ -6,7 +6,7 @@ import {
   isPlatformKind,
   PLATFORM_KINDS,
   type PlatformKind,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { z } from "zod"
 
 function quotedPlatformKinds(separator: string): string {

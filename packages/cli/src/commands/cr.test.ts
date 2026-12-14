@@ -1,4 +1,4 @@
-import type { ChangeRequest, RepositoryRef } from "@git-bulk-maestro/core"
+import type { ChangeRequest, RepositoryRef } from "@git-conductor/core"
 import { describe, expect, it, vi } from "vitest"
 import {
   captureConsole,

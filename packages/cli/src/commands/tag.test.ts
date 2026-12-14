@@ -1,4 +1,4 @@
-import type { RepositoryRef, Tag } from "@git-bulk-maestro/core"
+import type { RepositoryRef, Tag } from "@git-conductor/core"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   captureConsole,

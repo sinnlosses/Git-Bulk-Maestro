@@ -1,4 +1,4 @@
-import { type CiRun, describeCiRunStatus } from "@git-bulk-maestro/core"
+import { type CiRun, describeCiRunStatus } from "@git-conductor/core"
 
 export function linkSuffix(url: string | undefined): string {
   return url === undefined ? "" : ` (${url})`

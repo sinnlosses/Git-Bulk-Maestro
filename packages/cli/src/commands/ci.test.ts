@@ -1,4 +1,4 @@
-import type { CiRun, RepositoryRef } from "@git-bulk-maestro/core"
+import type { CiRun, RepositoryRef } from "@git-conductor/core"
 import { describe, expect, it, vi } from "vitest"
 import { exitCodeOf } from "../exitCode"
 import {

@@ -13,7 +13,7 @@ import {
   type Tag,
   type TagPreviewRow,
   writeOperationLabel,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { useCallback, useState } from "react"
 import type {
   BulkReadResult,

@@ -3,7 +3,7 @@ import type {
   DatedTag,
   RepositoryRef,
   Tag,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { describe, expect, it, vi } from "vitest"
 import { exitCodeOf } from "../exitCode"
 import {

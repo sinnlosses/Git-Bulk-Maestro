@@ -1,4 +1,4 @@
-import type { Namespace } from "@git-bulk-maestro/core"
+import type { Namespace } from "@git-conductor/core"
 import { describe, expect, it, vi } from "vitest"
 import { captureConsole } from "../testFixtures"
 import { runNamespaceList } from "./namespace"

@@ -5,7 +5,7 @@ import {
   ConnectionError,
   type RepositorySummary,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { useQuery } from "@tanstack/react-query"
 import { useConnection } from "../connection"
 import { useNamespace } from "../namespace"

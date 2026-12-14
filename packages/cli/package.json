@@ -1,5 +1,5 @@
 {
-  "name": "@git-bulk-maestro/cli",
+  "name": "@git-conductor/cli",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@git-bulk-maestro/core": "workspace:*",
+    "@git-conductor/core": "workspace:*",
     "commander": "^15.0.0",
     "remeda": "^2.62.4",
     "zod": "^4.6.7"

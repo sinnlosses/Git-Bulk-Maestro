@@ -2,8 +2,8 @@ import {
   createPlatformAdapter,
   type PlatformKind,
   type RepositoryRef,
-} from "@git-bulk-maestro/core"
-import { FAKE_PLATFORM_TOKEN } from "@git-bulk-maestro/fake-platform"
+} from "@git-conductor/core"
+import { FAKE_PLATFORM_TOKEN } from "@git-conductor/fake-platform"
 import { FAKE_PLATFORM_ORIGIN } from "./origins"
 
 type Target = {

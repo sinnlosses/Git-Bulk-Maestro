@@ -1,9 +1,9 @@
-import type { BulkOutcome, CiPreviewRow } from "@git-bulk-maestro/core"
+import type { BulkOutcome, CiPreviewRow } from "@git-conductor/core"
 import {
   describeCiPrecheck,
   isCiTarget,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { Loader2Icon, PlayIcon, PlusIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

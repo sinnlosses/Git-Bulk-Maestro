@@ -1,5 +1,5 @@
 {
-  "name": "@git-bulk-maestro/fake-platform",
+  "name": "@git-conductor/fake-platform",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -17,7 +17,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@git-bulk-maestro/core": "workspace:*",
+    "@git-conductor/core": "workspace:*",
     "@types/node": "^26.1.1",
     "tsx": "^4.23.0",
     "typescript": "^6.0.3"

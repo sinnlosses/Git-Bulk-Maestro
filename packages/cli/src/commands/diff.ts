@@ -11,7 +11,7 @@ import {
   type RefSpec,
   repositoryPath,
   runBulk,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import type { Command } from "commander"
 import { z } from "zod"
 import { bulkGlobalOptionsOf, rejectedToJson } from "../bulkWrite"

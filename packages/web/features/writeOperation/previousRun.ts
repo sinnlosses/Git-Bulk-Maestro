@@ -1,4 +1,4 @@
-import { repositoryPath } from "@git-bulk-maestro/core"
+import { repositoryPath } from "@git-conductor/core"
 import type { WriteRunHistoryEntry } from "../execution/history"
 
 /** 「前回の実行」の一覧に出す、リポジトリ1件分の行。 */

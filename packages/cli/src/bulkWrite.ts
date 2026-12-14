@@ -9,7 +9,7 @@ import {
   runBulk,
   WRITE_OPERATION_CONFIRMATIONS,
   type WriteOperationKind,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import type { Command } from "commander"
 import { type ExitCode, exitCodeForFailures } from "./exitCode"
 import { parseConcurrency } from "./optionValues"

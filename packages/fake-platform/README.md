@@ -1,4 +1,4 @@
-# 偽プラットフォーム(`@git-bulk-maestro/fake-platform`)
+# 偽プラットフォーム(`@git-conductor/fake-platform`)
 
 GitHub 互換と GitLab 互換の REST API を、1つのメモリ上のモデルの上に模したローカルのサーバー。
 実プラットフォームと実トークンを使わずに、アダプタ・CLI・Web を通しで動かすために使う。
@@ -15,7 +15,7 @@ pnpm fake   # ルートで。既定のポートは 4010(FAKE_PLATFORM_PORT で�
 
 ```sh
 GBM_PLATFORM=github GBM_HOST=http://127.0.0.1:4010/github GBM_TOKEN=gbm-fake-token \
-  pnpm --filter @git-bulk-maestro/cli dev repo list --namespace acme-platform
+  pnpm --filter @git-conductor/cli dev repo list --namespace acme-platform
 ```
 
 テストからは `startFakePlatform()` で空きポートに起動し、`baseUrlOf("github")`・

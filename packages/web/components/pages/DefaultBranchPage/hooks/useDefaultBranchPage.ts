@@ -6,7 +6,7 @@ import {
   isDefaultBranchTarget,
   type Namespace,
   writeOperationLabel,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import type {
   BulkReadResult,
   BulkReadSelection,

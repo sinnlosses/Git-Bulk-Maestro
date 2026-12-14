@@ -8,7 +8,7 @@ import {
   type RepositoryRef,
   repositoryPath,
   runBulk,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { useMutation } from "@tanstack/react-query"
 import { useCallback, useEffect, useState } from "react"
 import { useConnection } from "../connection"

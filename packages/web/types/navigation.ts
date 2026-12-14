@@ -1,4 +1,4 @@
-import type { PlatformKind } from "@git-bulk-maestro/core"
+import type { PlatformKind } from "@git-conductor/core"
 import type { LucideIcon } from "lucide-react"
 
 export interface NavItem {

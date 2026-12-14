@@ -8,7 +8,7 @@ import {
   type PlatformAdapter,
   performCreateChangeRequest,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import type { Command } from "commander"
 import {
   type BulkWriteDefinition,

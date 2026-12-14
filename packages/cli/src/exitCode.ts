@@ -1,7 +1,4 @@
-import {
-  ConnectionError,
-  connectionFailureGuidance,
-} from "@git-bulk-maestro/core"
+import { ConnectionError, connectionFailureGuidance } from "@git-conductor/core"
 import { ConnectionConfigError } from "./connection"
 
 /**

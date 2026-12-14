@@ -4,7 +4,7 @@ import type {
   RepositoryRef,
   RepositorySummary,
   Tag,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { describe, expect, it, vi } from "vitest"
 import { captureConsole, namespace, repo } from "../testFixtures"
 import { type RepoListParams, runRepoList } from "./repo"

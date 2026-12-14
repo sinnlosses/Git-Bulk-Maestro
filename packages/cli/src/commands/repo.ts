@@ -12,7 +12,7 @@ import {
   type RepositoryExtras,
   type RepositorySummary,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import type { Command } from "commander"
 import { bulkGlobalOptionsOf, rejectedToJson } from "../bulkWrite"
 import { latestText } from "../ciText"

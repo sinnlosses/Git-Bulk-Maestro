@@ -20,7 +20,7 @@ const CONTENT_TYPES: Record<string, string> = {
 
 if (!existsSync(join(ROOT, "index.html"))) {
   console.error(
-    "packages/web/out がありません。Web のビルド(pnpm --filter @git-bulk-maestro/web build)が必要です。",
+    "packages/web/out がありません。Web のビルド(pnpm --filter @git-conductor/web build)が必要です。",
   )
   process.exit(1)
 }

@@ -1,4 +1,4 @@
-import { changeRequestLabel, type PlatformKind } from "@git-bulk-maestro/core"
+import { changeRequestLabel, type PlatformKind } from "@git-conductor/core"
 import {
   GitBranchIcon,
   GitCompareIcon,

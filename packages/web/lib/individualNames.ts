@@ -2,7 +2,7 @@ import {
   type PatternResolution,
   type RepositoryRef,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 
 /**
  * 個別入力の値を、パターンと同じ解決結果の形にする。

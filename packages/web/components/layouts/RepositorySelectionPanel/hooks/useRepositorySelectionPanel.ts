@@ -4,7 +4,7 @@ import {
   type Namespace,
   namespaceLabel,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { useState } from "react"
 import { useConnection } from "../../../../features/connection"
 import { useNamespace } from "../../../../features/namespace"

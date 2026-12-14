@@ -1,6 +1,6 @@
 "use client"
 
-import { type PlatformKind, platformLabel } from "@git-bulk-maestro/core"
+import { type PlatformKind, platformLabel } from "@git-conductor/core"
 import { usePathname } from "next/navigation"
 import { useConnection } from "../../../../features/connection"
 import {

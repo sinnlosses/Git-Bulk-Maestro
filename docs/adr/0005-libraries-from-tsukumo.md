@@ -40,4 +40,4 @@
 - remeda は名前付き import で使う。行数の削減それ自体は理由にしない。標準の慣用句で差が無いものは
   寄せない
 - クライアント JS が増える。web の依存に zustand・TanStack Query が入るため、導入後に
-  `pnpm --filter @git-bulk-maestro/web build` で確かめる
+  `pnpm --filter @git-conductor/web build` で確かめる

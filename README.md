@@ -90,7 +90,7 @@ pnpm gbm --help
 (`core` と SDK を含めて束ねるので、`node_modules` は要らない)。
 
 ```sh
-pnpm --filter @git-bulk-maestro/cli build   # packages/cli/dist/gbm.mjs ができる
+pnpm --filter @git-conductor/cli build   # packages/cli/dist/gbm.mjs ができる
 node packages/cli/dist/gbm.mjs --help
 ```
 
@@ -146,8 +146,8 @@ node packages/cli/dist/gbm.mjs --help
 
 ```sh
 pnpm dev                                      # 開発サーバー(http://localhost:3000)
-pnpm --filter @git-bulk-maestro/web build     # out/ に静的エクスポート
-pnpm --filter @git-bulk-maestro/web start     # out/ を静的配信
+pnpm --filter @git-conductor/web build     # out/ に静的エクスポート
+pnpm --filter @git-conductor/web start     # out/ を静的配信
 ```
 
 サーバーを持たない静的サイト(Next.js Static Export)なので、`out/` を任意の静的ファイル

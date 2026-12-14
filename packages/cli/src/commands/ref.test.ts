@@ -1,9 +1,4 @@
-import type {
-  Branch,
-  RefList,
-  RepositoryRef,
-  Tag,
-} from "@git-bulk-maestro/core"
+import type { Branch, RefList, RepositoryRef, Tag } from "@git-conductor/core"
 import { describe, expect, it, vi } from "vitest"
 import { exitCodeOf } from "../exitCode"
 import {

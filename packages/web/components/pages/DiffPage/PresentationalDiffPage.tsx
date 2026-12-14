@@ -3,7 +3,7 @@ import {
   type DiffRow,
   repositoryPath,
   shortSha,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import {
   ChevronRightIcon,
   ClipboardCopyIcon,

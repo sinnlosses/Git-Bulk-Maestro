@@ -3,7 +3,7 @@ import {
   createPlatformAdapter,
   type PlatformAdapter,
   platformLabel,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import type { Command } from "commander"
 import { loadConnection } from "../connection"
 import { commandAction, type ExitCode } from "../exitCode"

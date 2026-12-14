@@ -4,7 +4,7 @@ import {
   type PlatformKind,
   platformLabel,
   requiredScopes,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import {
   CheckCircle2Icon,
   CheckIcon,

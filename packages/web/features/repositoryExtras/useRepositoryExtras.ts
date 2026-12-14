@@ -6,7 +6,7 @@ import {
   DEFAULT_CONCURRENCY,
   loadRepositoryExtras,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { useQueries } from "@tanstack/react-query"
 import { useConnection } from "../connection"
 import { useNamespace } from "../namespace"

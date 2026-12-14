@@ -1,4 +1,4 @@
-import { describeWriteArtifact } from "@git-bulk-maestro/core"
+import { describeWriteArtifact } from "@git-conductor/core"
 import { z } from "zod"
 import { parseJson } from "../../lib/storage"
 import type { WriteRun } from "./types"

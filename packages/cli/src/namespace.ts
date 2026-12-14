@@ -1,4 +1,4 @@
-import type { Namespace } from "@git-bulk-maestro/core"
+import type { Namespace } from "@git-conductor/core"
 import { UsageError } from "./exitCode"
 
 function formatNamespaceCandidates(namespaces: readonly Namespace[]): string {

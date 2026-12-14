@@ -1,5 +1,5 @@
 {
-  "name": "@git-bulk-maestro/core",
+  "name": "@git-conductor/core",
   "version": "0.0.1",
   "private": true,
   "type": "module",

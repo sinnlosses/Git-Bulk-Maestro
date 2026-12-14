@@ -1,4 +1,4 @@
-import type { DateFormat, DateTimeFormat } from "@git-bulk-maestro/core"
+import type { DateFormat, DateTimeFormat } from "@git-conductor/core"
 
 /** パターンの `{date}` の書式の選択肢。 */
 export const DATE_FORMAT_OPTIONS: readonly DateFormat[] = [

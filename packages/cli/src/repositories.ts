@@ -6,7 +6,7 @@ import {
   type RepositoryRef,
   type RepositorySummary,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { resolveNamespace } from "./namespace"
 
 // 一括操作のコマンドが共通で使う、対象リポジトリの決め方。

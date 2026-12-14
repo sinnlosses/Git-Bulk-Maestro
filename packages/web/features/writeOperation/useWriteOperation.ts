@@ -3,7 +3,7 @@
 import {
   type WriteOperationKind,
   writeOperationLabel,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { useCallback, useEffect, useState } from "react"
 import {
   type BulkReadRequest,

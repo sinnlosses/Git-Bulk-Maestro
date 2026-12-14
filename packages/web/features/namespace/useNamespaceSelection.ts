@@ -1,6 +1,6 @@
 "use client"
 
-import type { Namespace } from "@git-bulk-maestro/core"
+import type { Namespace } from "@git-conductor/core"
 import { create } from "zustand"
 import { readJson, removeKey, writeJson } from "../../lib/storage"
 import { NAMESPACE_STORAGE_KEY, storedNamespaceSelectionSchema } from "./types"

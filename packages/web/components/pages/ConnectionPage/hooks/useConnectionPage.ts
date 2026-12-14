@@ -6,7 +6,7 @@ import {
   createPlatformAdapter,
   PLATFORM_KINDS,
   type PlatformKind,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import { useMutation } from "@tanstack/react-query"
 import { useCallback, useState } from "react"
 import { useConnection } from "../../../../features/connection"

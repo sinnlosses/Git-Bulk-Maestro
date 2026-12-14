@@ -6,7 +6,7 @@ import {
   type PlatformKind,
   type RepositorySummary,
   repositoryPath,
-} from "@git-bulk-maestro/core"
+} from "@git-conductor/core"
 import {
   CircleAlertIcon,
   FolderGit2Icon,

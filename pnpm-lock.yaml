@@ -20,7 +20,7 @@ importers:
 
   packages/cli:
     dependencies:
-      '@git-bulk-maestro/core':
+      '@git-conductor/core':
         specifier: workspace:*
         version: link:../core
       commander:
@@ -67,10 +67,10 @@ importers:
 
   packages/e2e:
     devDependencies:
-      '@git-bulk-maestro/core':
+      '@git-conductor/core':
         specifier: workspace:*
         version: link:../core
-      '@git-bulk-maestro/fake-platform':
+      '@git-conductor/fake-platform':
         specifier: workspace:*
         version: link:../fake-platform
       '@playwright/test':
@@ -95,7 +95,7 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@git-bulk-maestro/core':
+      '@git-conductor/core':
         specifier: workspace:*
         version: link:../core
       '@types/node':
@@ -110,7 +110,7 @@ importers:
 
   packages/web:
     dependencies:
-      '@git-bulk-maestro/core':
+      '@git-conductor/core':
         specifier: workspace:*
         version: link:../core
       '@tanstack/react-query':
