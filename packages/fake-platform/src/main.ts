@@ -21,9 +21,9 @@ const platform = await startFakePlatform({
 
 const connection = (kind: "github" | "gitlab") =>
   [
-    `  GBM_PLATFORM=${kind}`,
-    `  GBM_HOST=${platform.baseUrlOf(kind)}`,
-    `  GBM_TOKEN=${platform.token}`,
+    `  GCON_PLATFORM=${kind}`,
+    `  GCON_HOST=${platform.baseUrlOf(kind)}`,
+    `  GCON_TOKEN=${platform.token}`,
   ].join("\n")
 
 console.log(

@@ -13,7 +13,7 @@
 
 **確定した要件は [requirements.md](requirements.md) が正典**。このファイルは「仮モデルに何が
 描かれていたか」の記録であって、作るものの定義ではない。名前も仮モデルでは
-`GitLab Maestro` だが、プロジェクト名は `Git Bulk Maestro`。
+`GitLab Maestro` だが、プロジェクト名は `Git Conductor`。
 
 ## ファイルの正体
 

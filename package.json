@@ -5,7 +5,7 @@
   "packageManager": "pnpm@11.26.0",
   "scripts": {
     "dev": "pnpm --filter @git-conductor/web dev",
-    "gbm": "pnpm --silent --filter @git-conductor/cli dev",
+    "gcon": "pnpm --silent --filter @git-conductor/cli dev",
     "fake": "pnpm --filter @git-conductor/fake-platform start",
     "e2e": "pnpm --filter @git-conductor/web build && pnpm --filter @git-conductor/e2e e2e",
     "shots": "pnpm --filter @git-conductor/web build && pnpm --filter @git-conductor/e2e shots",

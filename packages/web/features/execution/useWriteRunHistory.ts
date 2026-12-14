@@ -7,10 +7,10 @@ import { parseWriteRunHistory, toHistoryEntry } from "./history"
 import type { WriteRun } from "./types"
 
 /**
- * 保存のキー。`features/connection` の `gbm:connection` と同じく、履歴全体を
+ * 保存のキー。`features/connection` の `gcon:connection` と同じく、履歴全体を
  * 1つの JSON 配列にまとめて持つ(キーを分けると中途半端な状態が作れてしまうため)。
  */
-const HISTORY_STORAGE_KEY = "gbm:write-run-history"
+const HISTORY_STORAGE_KEY = "gcon:write-run-history"
 
 /**
  * 保存されている履歴を、直近30日に絞って読み出す。

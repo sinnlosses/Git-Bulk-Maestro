@@ -186,7 +186,7 @@ test("保存した Namespace が一覧に無いと、選択を外し保存値も
 }) => {
   await page.addInitScript(() => {
     localStorage.setItem(
-      "gbm:namespace",
+      "gcon:namespace",
       JSON.stringify({ path: "acme-retired" }),
     )
   })
@@ -197,7 +197,7 @@ test("保存した Namespace が一覧に無いと、選択を外し保存値も
     "選択してください",
   )
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("gbm:namespace")))
+    .poll(() => page.evaluate(() => localStorage.getItem("gcon:namespace")))
     .toBeNull()
 })
 

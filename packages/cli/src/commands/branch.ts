@@ -88,7 +88,7 @@ function branchCreateDefinition(
 }
 
 /**
- * `gbm branch create` の本体。`--dry-run` のときは `adapter.createBranch` を一切呼ばずに返る。
+ * `gcon branch create` の本体。`--dry-run` のときは `adapter.createBranch` を一切呼ばずに返る。
  */
 export function runBranchCreate(
   adapter: BranchCreateAdapter,
@@ -119,7 +119,7 @@ export default function registerBranchCommands(program: Command): void {
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
     .addHelpText(
       "after",
-      "\n例:\n  gbm branch create --from main --pattern 'release/{date}' --dry-run",
+      "\n例:\n  gcon branch create --from main --pattern 'release/{date}' --dry-run",
     )
     .action(
       commandAction(async (options: BranchCreateOptions) =>

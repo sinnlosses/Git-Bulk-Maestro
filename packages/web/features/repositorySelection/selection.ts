@@ -18,7 +18,7 @@ export function selectionStorageKey(
   host: string,
   namespacePath: string,
 ): string {
-  return `gbm:selection:${kind}:${host}:${namespacePath}`
+  return `gcon:selection:${kind}:${host}:${namespacePath}`
 }
 
 export const repositorySelectionSchema = z.object({

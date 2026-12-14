@@ -1,6 +1,6 @@
 # 用語集
 
-このツール(Git Bulk Maestro)で使われるドメイン用語を、日本語表記・対応するコード上の識別子
+このツール(Git Conductor)で使われるドメイン用語を、日本語表記・対応するコード上の識別子
 (型名・関数名など)・定義の3点でまとめたもの。**用語の正典はこのファイル**で、オンボーディング時の
 用語辞典として、またドキュメント/コード間の表記ゆれを把握する目的で置く。
 
@@ -55,8 +55,8 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 - **定義**: 利用するプラットフォーム1つへの接続。種別・ホスト・アクセストークンの組。
 - **有効なものは常に1つ**: 1回の一括操作が2つのプラットフォームをまたぐことはない
   (`docs/adr/0001-single-active-connection.md`)。切り替えは接続設定の上書きで行う。
-- **保存先が実行環境で違う**: Web は `localStorage`、CLI は `~/.config/gbm/config.json` と
-  環境変数 `GBM_PLATFORM` / `GBM_HOST` / `GBM_TOKEN`。**両者は共有しない**
+- **保存先が実行環境で違う**: Web は `localStorage`、CLI は `~/.config/gcon/config.json` と
+  環境変数 `GCON_PLATFORM` / `GCON_HOST` / `GCON_TOKEN`。**両者は共有しない**
   (`docs/requirements.md`「接続設定」)。
 - **使わない語**: アカウント、プロファイル、環境
 
@@ -252,7 +252,7 @@ sed -n '/^### 事前チェック/,/^#\{2,4\} /p' docs/glossary.md
 - **英語識別子**: `ChangeRequest`(型。`domain/types.ts`)、`changeRequestLabel()`(表示語。
   `platform/labels.ts`)、`resolveChangeRequestTitle()`・`evaluateChangeRequestPrecheck()`・
   `computeChangeRequestPreviewRow()`(`domain/changeRequest.ts`)、書き込み操作の種別キー
-  `create-change-request`、CLI は `gbm cr create`、Web のルートは `/change-request`
+  `create-change-request`、CLI は `gcon cr create`、Web のルートは `/change-request`
 - **定義**: ブランチの変更を別のブランチへ取り込む提案。GitLab のマージリクエスト、GitHub の
   プルリクエストに当たる。
 - **UI の表示語**: GitLab 接続時は「MR」、GitHub 接続時は「プルリクエスト」。

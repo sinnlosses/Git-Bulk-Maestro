@@ -16,7 +16,7 @@ function parse(args: string[]): Command {
     .option("--flag")
     .option("--concurrency <count>")
     .action(() => {})
-  program.parse(["node", "gbm", ...args])
+  program.parse(["node", "gcon", ...args])
   return sub
 }
 

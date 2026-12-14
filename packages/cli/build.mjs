@@ -1,7 +1,7 @@
 import { chmod, mkdir, writeFile } from "node:fs/promises"
 import { build } from "esbuild"
 
-const OUTFILE = "dist/gbm.mjs"
+const OUTFILE = "dist/gcon.mjs"
 const SOURCE_SHEBANG = "#!/usr/bin/env tsx\n"
 const NODE_SHEBANG = "#!/usr/bin/env node\n"
 
@@ -15,7 +15,7 @@ const result = await build({
   write: false,
   outfile: OUTFILE,
   banner: {
-    js: "import { createRequire as __gbmCreateRequire } from 'node:module'; const require = __gbmCreateRequire(import.meta.url);",
+    js: "import { createRequire as __gconCreateRequire } from 'node:module'; const require = __gconCreateRequire(import.meta.url);",
   },
 })
 

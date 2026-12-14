@@ -9,7 +9,7 @@ import {
   NAV_GROUPS,
 } from "../../../../lib/navGroups"
 
-export const BRAND_NAME = "Git Bulk Maestro"
+export const BRAND_NAME = "Git Conductor"
 
 export interface ConnectedPlatform {
   kind: PlatformKind

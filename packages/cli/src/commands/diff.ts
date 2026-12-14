@@ -119,7 +119,7 @@ function jsonRowOf(outcome: BulkOutcome<DiffRow>) {
 }
 
 /**
- * `gbm diff` の本体。比較できない行(ref が無い・タグが足りない)は結果であって失敗ではなく、
+ * `gcon diff` の本体。比較できない行(ref が無い・タグが足りない)は結果であって失敗ではなく、
  * 終了コードに数えない。取得の失敗(通信・権限)だけが終了コード 2 になる。
  */
 export async function runDiff(
@@ -206,7 +206,7 @@ export default function registerDiffCommands(program: Command): void {
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
     .addHelpText(
       "after",
-      "\n例:\n  gbm diff --base @latest-tag --head @default --format markdown\n  gbm diff --base @latest-tag:build --head @default",
+      "\n例:\n  gcon diff --base @latest-tag --head @default --format markdown\n  gcon diff --base @latest-tag:build --head @default",
     )
     .action(
       commandAction(async (options: DiffOptions) => {

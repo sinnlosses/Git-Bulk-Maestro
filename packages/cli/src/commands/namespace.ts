@@ -13,7 +13,7 @@ export interface NamespaceListParams {
   json: boolean
 }
 
-/** `gbm namespace list` の本体。パスは `--namespace` にそのまま渡せる値。 */
+/** `gcon namespace list` の本体。パスは `--namespace` にそのまま渡せる値。 */
 export async function runNamespaceList(
   adapter: Pick<PlatformAdapter, "listNamespaces">,
   platform: PlatformKind,
@@ -53,7 +53,7 @@ export default function registerNamespaceCommands(program: Command): void {
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
     .addHelpText(
       "after",
-      "\n例:\n  gbm namespace list\n  gbm namespace list --json",
+      "\n例:\n  gcon namespace list\n  gcon namespace list --json",
     )
     .action(
       commandAction(async (options: { json: boolean }) => {

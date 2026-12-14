@@ -162,7 +162,7 @@ export default function registerRepoCommands(program: Command): void {
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
     .addHelpText(
       "after",
-      "\n例:\n  gbm repo list --namespace acme-platform [--repos a,b] [--json]",
+      "\n例:\n  gcon repo list --namespace acme-platform [--repos a,b] [--json]",
     )
     .action(
       commandAction(async (options: { json: boolean }) => {
@@ -207,7 +207,7 @@ export interface RepoListParams {
 }
 
 /**
- * `gbm repo list` の本体。一覧の取得に失敗した行か、最新タグ・直近の CI の取得に失敗した行が
+ * `gcon repo list` の本体。一覧の取得に失敗した行か、最新タグ・直近の CI の取得に失敗した行が
  * 1件でもあれば終了コード 2(読み取り操作の取得の失敗)。
  */
 export async function runRepoList(

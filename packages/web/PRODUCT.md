@@ -14,7 +14,7 @@ Organization かユーザー)に属する 10〜20 のリポジトリへ、タグ
 
 ## Product Purpose
 
-GitHub / GitLab の複数リポジトリに対する一括操作を、Web と CLI(`gbm`)の両方から同じロジックで
+GitHub / GitLab の複数リポジトリに対する一括操作を、Web と CLI(`gcon`)の両方から同じロジックで
 行う。Web で今できるのは、接続設定・Namespace の選択・ダッシュボード(リポジトリの状態の一覧)・
 タグの一括作成・ブランチの一括作成。
 
@@ -52,7 +52,7 @@ GitHub と GitLab を中立語で抽象化し、同じ画面で扱う。事前�
 
 ## Brand Commitments
 
-- 名前は「Git Bulk Maestro」
+- 名前は「Git Conductor」
 - ダークとライトの両方を提供し、利用者が切り替えられる
 - 部品の土台は shadcn/ui
 - 見た目は**この種のツールの定番の形**(サイドバー・カード・データ表、グレーの地にアクセント1色)を

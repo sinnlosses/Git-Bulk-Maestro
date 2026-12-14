@@ -248,13 +248,13 @@ export function useDiffPage(): DiffPageState {
     downloadMarkdown: () => {
       const text = markdown()
       if (text !== undefined) {
-        downloadTextFile("gbm-diff.md", "text/markdown", text)
+        downloadTextFile("gcon-diff.md", "text/markdown", text)
       }
     },
     downloadCsv: () => {
       if (report.status === "ready") {
         downloadTextFile(
-          "gbm-diff.csv",
+          "gcon-diff.csv",
           "text/csv",
           buildDiffCsv(report.report.outcomes),
         )

@@ -104,7 +104,7 @@ function tagCreateDefinition(
 }
 
 /**
- * `gbm tag create` の本体。commander のオプション解決とプラットフォーム接続の組み立ては
+ * `gcon tag create` の本体。commander のオプション解決とプラットフォーム接続の組み立ては
  * 呼び出し側(`registerTagCommands`)が済ませ、ここでは `PlatformAdapter` 越しにしか
  * プラットフォームへ触らない。`--dry-run` のときは `adapter.createTag` を一切呼ばずに返る。
  */
@@ -143,7 +143,7 @@ export default function registerTagCommands(program: Command): void {
     )
     .addHelpText(
       "after",
-      "\n例:\n  gbm tag create --ref release/2026-07-02 --pattern 'v{next-patch}' --dry-run",
+      "\n例:\n  gcon tag create --ref release/2026-07-02 --pattern 'v{next-patch}' --dry-run",
     )
     .action(
       commandAction(async (options: TagCreateOptions) =>

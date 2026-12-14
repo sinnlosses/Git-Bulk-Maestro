@@ -22,4 +22,4 @@ export type StoredConnection = z.infer<typeof storedConnectionSchema>
  * 種別・ホスト・トークンをまとめて1つの JSON として持つ(3つのキーに分けると、片方だけ
  * 書き換わった中途半端な状態が作れてしまうため)。
  */
-export const CONNECTION_STORAGE_KEY = "gbm:connection"
+export const CONNECTION_STORAGE_KEY = "gcon:connection"

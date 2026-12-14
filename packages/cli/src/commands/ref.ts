@@ -91,7 +91,7 @@ function jsonRowOf(outcome: BulkOutcome<RefSearchRow>) {
 }
 
 /**
- * `gbm ref search` の本体。一致が無いリポジトリは結果であって失敗ではなく、終了コードに数えない。
+ * `gcon ref search` の本体。一致が無いリポジトリは結果であって失敗ではなく、終了コードに数えない。
  * 取得の失敗(通信・権限)だけが終了コード 2 になる。不正な種別・空の検索語・不正な正規表現は、
  * 一覧を取る前に入力の誤りとして終える。
  */
@@ -175,7 +175,7 @@ export default function registerRefCommands(program: Command): void {
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
     .addHelpText(
       "after",
-      "\n例:\n  gbm ref search release/2026-07 --type branch\n  gbm ref search '^v1\\.' --regex",
+      "\n例:\n  gcon ref search release/2026-07 --type branch\n  gcon ref search '^v1\\.' --regex",
     )
     .action(
       commandAction(async (query: string, options: RefSearchOptions) => {

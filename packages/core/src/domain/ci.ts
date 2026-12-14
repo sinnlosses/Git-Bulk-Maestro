@@ -132,7 +132,7 @@ export async function computeCiPreviewRow(
   }
 }
 
-/** `gbm ci status` の1行。 */
+/** `gcon ci status` の1行。 */
 export interface CiStatusRow {
   repository: RepositoryRef
   branch: string

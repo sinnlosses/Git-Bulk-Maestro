@@ -19,7 +19,7 @@ pnpm workspaces のモノレポ(`pnpm-workspace.yaml`)。パッケージ間の�
 
 ```
 packages/core/  # プラットフォーム非依存のドメイン + GitHub/GitLab アダプタ
-packages/cli/   # commander ベースの CLI(bin: gbm)
+packages/cli/   # commander ベースの CLI(bin: gcon)
 packages/web/   # Next.js Static Export の Web UI
 ```
 

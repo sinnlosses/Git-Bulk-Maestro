@@ -27,7 +27,7 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata = {
-  title: "Git Bulk Maestro",
+  title: "Git Conductor",
   description: "GitHub / GitLab の複数リポジトリに対する一括操作ツール",
 }
 

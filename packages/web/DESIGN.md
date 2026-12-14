@@ -1,5 +1,5 @@
 ---
-name: Git Bulk Maestro
+name: Git Conductor
 description: GitHub / GitLab の複数リポジトリに対する一括操作ツールの Web UI(shadcn/ui new-york の定番の管理画面)
 colors:
   background: "oklch(0.17 0.006 255)"
@@ -192,13 +192,13 @@ components:
     rounded: "{rounded.md}"
 ---
 
-# Design System: Git Bulk Maestro
+# Design System: Git Conductor
 
 ## Overview
 
 **Creative North Star: "実行前の点検表(The Pre-flight Ledger)"**
 
-Git Bulk Maestro の Web UI は、shadcn/ui new-york の定番の管理画面(左のサイドバー、上端の細いヘッダー、カードとデータ表)を土台に、独自の世界観を持ち込まずに隅々まで丁寧に仕上げる方針を取る。個性は書体や装飾ではなく**状態の表現**に置く。画面の主役は一括操作のプレビュー表で、利用者が「どのリポジトリに何が作られ、どれが対象外か」を1枚の表で確信してから実行することを、色・余白・配置の全部が支援する。
+Git Conductor の Web UI は、shadcn/ui new-york の定番の管理画面(左のサイドバー、上端の細いヘッダー、カードとデータ表)を土台に、独自の世界観を持ち込まずに隅々まで丁寧に仕上げる方針を取る。個性は書体や装飾ではなく**状態の表現**に置く。画面の主役は一括操作のプレビュー表で、利用者が「どのリポジトリに何が作られ、どれが対象外か」を1枚の表で確信してから実行することを、色・余白・配置の全部が支援する。
 
 地は少し寒色(hue 255)を帯びたニュートラルで、彩度を持つのは GitHub の緑に寄せた主要操作と「対象」の状態、注意の琥珀、失敗と作れない理由の赤だけに限定する。既定はダーク(`:root`)で、ライトは `html[data-theme="light"]` で同じ役割の値を差し替える。密度は高めで、本文は 14px、ref の名前・タグ・件数は等幅かつ表形式の数字で桁を揃える。境界は 1px の線、影は最小限、動きは状態の切り替えの 200ms に限る。
 

@@ -5,11 +5,13 @@ import {
   resolveConnection,
 } from "./connection"
 
-const CONFIG_FILE_PATH = "/fake-home/.config/gbm/config.json"
+const CONFIG_FILE_PATH = "/fake-home/.config/gcon/config.json"
 
 function resolve(
   file: ConnectionFileConfig | undefined,
-  env: Partial<Record<"GBM_PLATFORM" | "GBM_HOST" | "GBM_TOKEN", string>> = {},
+  env: Partial<
+    Record<"GCON_PLATFORM" | "GCON_HOST" | "GCON_TOKEN", string>
+  > = {},
 ) {
   return resolveConnection({
     configFilePath: CONFIG_FILE_PATH,
@@ -34,9 +36,9 @@ describe("resolveConnection", () => {
 
   it("環境変数だけで解決できる", () => {
     const connection = resolve(undefined, {
-      GBM_PLATFORM: "gitlab",
-      GBM_HOST: "https://gitlab.example.com",
-      GBM_TOKEN: "gl-token",
+      GCON_PLATFORM: "gitlab",
+      GCON_HOST: "https://gitlab.example.com",
+      GCON_TOKEN: "gl-token",
     })
 
     expect(connection).toEqual({
@@ -53,8 +55,8 @@ describe("resolveConnection", () => {
         token: "file-token",
       },
       {
-        GBM_HOST: "https://github.example.com/api/v3",
-        GBM_TOKEN: "env-token",
+        GCON_HOST: "https://github.example.com/api/v3",
+        GCON_TOKEN: "env-token",
       },
     )
 
@@ -80,28 +82,28 @@ describe("resolveConnection", () => {
       const message = error instanceof Error ? error.message : ""
       expect(message).toContain("アクセストークン")
       expect(message).toContain(CONFIG_FILE_PATH)
-      expect(message).toContain("GBM_PLATFORM")
-      expect(message).toContain("GBM_HOST")
-      expect(message).toContain("GBM_TOKEN")
+      expect(message).toContain("GCON_PLATFORM")
+      expect(message).toContain("GCON_HOST")
+      expect(message).toContain("GCON_TOKEN")
     }
   })
 
   it("設定ファイルが無くても環境変数だけで揃っていればエラーにならない", () => {
     expect(() =>
       resolve(undefined, {
-        GBM_PLATFORM: "github",
-        GBM_HOST: "https://api.github.com",
-        GBM_TOKEN: "gh-token",
+        GCON_PLATFORM: "github",
+        GCON_HOST: "https://api.github.com",
+        GCON_TOKEN: "gh-token",
       }),
     ).not.toThrow()
   })
 
-  it("環境変数 GBM_PLATFORM に github/gitlab 以外を渡すとエラーになる", () => {
+  it("環境変数 GCON_PLATFORM に github/gitlab 以外を渡すとエラーになる", () => {
     expect(() =>
       resolve(undefined, {
-        GBM_PLATFORM: "bitbucket",
-        GBM_HOST: "https://api.example.com",
-        GBM_TOKEN: "token",
+        GCON_PLATFORM: "bitbucket",
+        GCON_HOST: "https://api.example.com",
+        GCON_TOKEN: "token",
       }),
     ).toThrowError(/bitbucket/)
   })

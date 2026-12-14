@@ -1,7 +1,7 @@
-# Git Bulk Maestro
+# Git Conductor
 
 GitHub と GitLab 上の**複数リポジトリに対する操作を一括で実行する**、チームで共有して使うツール。
-CLI(`gbm`)と、ブラウザだけで動く静的な Web UI の両方を提供し、両者は同一のコアロジック
+CLI(`gcon`)と、ブラウザだけで動く静的な Web UI の両方を提供し、両者は同一のコアロジック
 (`packages/core`)を共有する。
 
 何を作るかは [docs/requirements.md](docs/requirements.md)、用語は [docs/glossary.md](docs/glossary.md)、
@@ -40,9 +40,9 @@ pnpm 11 系を使う(`package.json` の `packageManager` で固定)。入って�
 pnpm install
 ```
 
-接続は、種別・ホスト URL・アクセストークンの3つで決まる。CLI は `~/.config/gbm/config.json`
+接続は、種別・ホスト URL・アクセストークンの3つで決まる。CLI は `~/.config/gcon/config.json`
 (`{ "platform": "github" | "gitlab", "host": "https://...", "token": "..." }`)か、環境変数
-`GBM_PLATFORM`・`GBM_HOST`・`GBM_TOKEN`(設定ファイルより優先)で渡す。Web は接続設定の画面で入れ、
+`GCON_PLATFORM`・`GCON_HOST`・`GCON_TOKEN`(設定ファイルより優先)で渡す。Web は接続設定の画面で入れ、
 アクセストークンはブラウザの `localStorage` に保存する。CLI と Web は設定を共有しない。
 
 ## デモ(偽プラットフォーム)
@@ -58,18 +58,18 @@ pnpm install
    ```
 
 2. CLI で操作する。接続先は `http://127.0.0.1:4010/github`(GitLab は `/gitlab`)、アクセストークンは
-   `gbm-fake-token`。
+   `gcon-fake-token`。
 
    ```sh
-   export GBM_PLATFORM=github GBM_HOST=http://127.0.0.1:4010/github GBM_TOKEN=gbm-fake-token
-   pnpm gbm connection test
-   pnpm gbm namespace list
-   pnpm gbm repo list --namespace acme-platform
-   pnpm gbm tag create --namespace acme-platform --ref main --pattern 'v{next-patch}' --dry-run
+   export GCON_PLATFORM=github GCON_HOST=http://127.0.0.1:4010/github GCON_TOKEN=gcon-fake-token
+   pnpm gcon connection test
+   pnpm gcon namespace list
+   pnpm gcon repo list --namespace acme-platform
+   pnpm gcon tag create --namespace acme-platform --ref main --pattern 'v{next-patch}' --dry-run
    ```
 
 3. Web で操作する。開発サーバーを起動し、`http://localhost:3000` の接続設定の画面に、種別
-   (GitHub)・ホスト(`http://127.0.0.1:4010/github`)・アクセストークン(`gbm-fake-token`)を入れる。
+   (GitHub)・ホスト(`http://127.0.0.1:4010/github`)・アクセストークン(`gcon-fake-token`)を入れる。
    そのあと Namespace(`acme-platform`)を選ぶと、ダッシュボードと各操作の画面を試せる。
 
    ```sh
@@ -80,24 +80,24 @@ pnpm install
 
 ## CLI
 
-リポジトリの中では、ビルドなしで `pnpm gbm <引数>` として実行できる(`tsx` でソースを直接実行する)。
+リポジトリの中では、ビルドなしで `pnpm gcon <引数>` として実行できる(`tsx` でソースを直接実行する)。
 
 ```sh
-pnpm gbm --help
+pnpm gcon --help
 ```
 
 リポジトリの外へ持ち出すときは、Node だけで動く1ファイルを作り、`node` で実行する
 (`core` と SDK を含めて束ねるので、`node_modules` は要らない)。
 
 ```sh
-pnpm --filter @git-conductor/cli build   # packages/cli/dist/gbm.mjs ができる
-node packages/cli/dist/gbm.mjs --help
+pnpm --filter @git-conductor/cli build   # packages/cli/dist/gcon.mjs ができる
+node packages/cli/dist/gcon.mjs --help
 ```
 
-`pnpm gbm` は、実行前に `$ pnpm ...` の行を標準エラーへ出す。`gbm` の終了コードが 0 以外のときは、
+`pnpm gcon` は、実行前に `$ pnpm ...` の行を標準エラーへ出す。`gcon` の終了コードが 0 以外のときは、
 `[ELIFECYCLE] Command failed with exit code <終了コード>.` の行を標準出力へ出す。どちらも pnpm の出力で、
-`gbm` の出力ではない。`--json` の出力をパイプするときは `pnpm --silent gbm <引数>` とする(2つの行が出ず、
-終了コードはそのまま返る)。ビルドした `gbm.mjs` は、どちらの行も出さない。
+`gcon` の出力ではない。`--json` の出力をパイプするときは `pnpm --silent gcon <引数>` とする(2つの行が出ず、
+終了コードはそのまま返る)。ビルドした `gcon.mjs` は、どちらの行も出さない。
 
 ### コマンド
 
@@ -105,23 +105,23 @@ node packages/cli/dist/gbm.mjs --help
 
 | コマンド                 | 種別     | 内容                                                         |
 | ------------------------ | -------- | ------------------------------------------------------------ |
-| `gbm connection test`    | 読み取り | 現在の接続でユーザー名などを確かめる                         |
-| `gbm namespace list`     | 読み取り | 選べる Namespace の一覧(パスは `--namespace` に渡せる)       |
-| `gbm repo list`          | 読み取り | ダッシュボードと同じ列のリポジトリ一覧                       |
-| `gbm tag create`         | 書き込み | 軽量タグを一括作成する                                       |
-| `gbm branch create`      | 書き込み | ブランチを一括作成する                                       |
-| `gbm cr create`          | 書き込み | プルリクエスト・マージリクエストを一括作成する               |
-| `gbm ci run`             | 書き込み | CI を一括実行する                                            |
-| `gbm ci status`          | 読み取り | リポジトリごとの直近の CI の状態を出す                       |
-| `gbm default-branch set` | 書き込み | デフォルトブランチを一括変更する(危険操作)                   |
-| `gbm diff`               | 読み取り | 2つの ref の間のコミットをリポジトリごとに一覧する           |
-| `gbm ref search`         | 読み取り | ブランチとタグを横断して検索する                             |
+| `gcon connection test`    | 読み取り | 現在の接続でユーザー名などを確かめる                         |
+| `gcon namespace list`     | 読み取り | 選べる Namespace の一覧(パスは `--namespace` に渡せる)       |
+| `gcon repo list`          | 読み取り | ダッシュボードと同じ列のリポジトリ一覧                       |
+| `gcon tag create`         | 書き込み | 軽量タグを一括作成する                                       |
+| `gcon branch create`      | 書き込み | ブランチを一括作成する                                       |
+| `gcon cr create`          | 書き込み | プルリクエスト・マージリクエストを一括作成する               |
+| `gcon ci run`             | 書き込み | CI を一括実行する                                            |
+| `gcon ci status`          | 読み取り | リポジトリごとの直近の CI の状態を出す                       |
+| `gcon default-branch set` | 書き込み | デフォルトブランチを一括変更する(危険操作)                   |
+| `gcon diff`               | 読み取り | 2つの ref の間のコミットをリポジトリごとに一覧する           |
+| `gcon ref search`         | 読み取り | ブランチとタグを横断して検索する                             |
 
 ### 共通のオプション
 
 | オプション                  | 内容                                                                     |
 | --------------------------- | ------------------------------------------------------------------------ |
-| `--namespace <name>`        | 対象の Namespace(`gbm namespace list` のパス)。リポジトリを対象にするコマンドで要る |
+| `--namespace <name>`        | 対象の Namespace(`gcon namespace list` のパス)。リポジトリを対象にするコマンドで要る |
 | `--repos <names>`           | 対象リポジトリをカンマ区切りで絞り込む。省略すると Namespace の全リポジトリ |
 | `--dry-run`                 | 書き込みをせず、実行内容(プレビュー)だけを表示する                     |
 | `--concurrency <count>`     | 同時実行数(1 以上の整数)                                               |
@@ -129,8 +129,8 @@ node packages/cli/dist/gbm.mjs --help
 | `--yes`                     | 確認を省く。`default-branch set` で、`--dry-run` でない実行に要る        |
 
 `--namespace`・`--repos`・`--dry-run`・`--concurrency` は、サブコマンドの前に書く
-(例: `gbm --namespace acme-platform repo list`)か、後ろに書いても同じに働く。
-サブコマンドの `--help`(例: `gbm tag create --help`)にも、これらが「Global Options」として出る。
+(例: `gcon --namespace acme-platform repo list`)か、後ろに書いても同じに働く。
+サブコマンドの `--help`(例: `gcon tag create --help`)にも、これらが「Global Options」として出る。
 
 ### 終了コード
 
@@ -193,7 +193,7 @@ pnpm typecheck  # 各ワークスペースの tsc --noEmit
 pnpm e2e        # Web をビルドし、偽プラットフォームに接続した実ブラウザの E2E を実行
 pnpm shots      # Web をビルドし、全画面を packages/e2e/screenshots に撮影
 pnpm fake       # 偽プラットフォームを起動する(既定のポートは 4010)
-pnpm gbm        # CLI をビルドなしで実行する(pnpm gbm <引数>)
+pnpm gcon        # CLI をビルドなしで実行する(pnpm gcon <引数>)
 pnpm build      # 各ワークスペースの build(Web の out/ と CLI の packages/cli/dist/)
 ```
 

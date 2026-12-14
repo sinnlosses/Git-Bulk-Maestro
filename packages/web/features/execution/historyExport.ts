@@ -11,7 +11,7 @@ export function downloadWriteRunHistory(
   entries: readonly WriteRunHistoryEntry[],
 ): void {
   downloadTextFile(
-    `gbm-write-run-history-${Date.now()}.json`,
+    `gcon-write-run-history-${Date.now()}.json`,
     "application/json",
     JSON.stringify(entries, undefined, 2),
   )

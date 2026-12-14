@@ -26,20 +26,20 @@
 | 操作                         | 種別               | Web(ルート)        | Web の状態 | CLI                      | CLI の状態 |
 | ---------------------------- | ------------------ | -------------------- | ---------- | ------------------------ | ---------- |
 | 接続設定                     | 設定               | `/connection`        | 実装済み   | 設定ファイル/環境変数    | 実装済み   |
-| 接続テスト                   | 設定               | `/connection` の中   | 実装済み   | `gbm connection test`    | 実装済み   |
+| 接続テスト                   | 設定               | `/connection` の中   | 実装済み   | `gcon connection test`    | 実装済み   |
 | Namespace の選択             | 設定               | 対象のパネル・`/`    | 実装済み   | `--namespace`            | 実装済み   |
-| Namespace の一覧             | 読み取り           | 対象のパネル・`/`    | 実装済み   | `gbm namespace list`     | 実装済み   |
+| Namespace の一覧             | 読み取り           | 対象のパネル・`/`    | 実装済み   | `gcon namespace list`     | 実装済み   |
 | 対象リポジトリの選択         | 設定               | 対象のパネル・`/`    | 実装済み   | `--repos`                | 実装済み   |
-| ダッシュボード               | 読み取り           | `/`                  | 実装済み   | `gbm repo list`          | 実装済み   |
-| ダッシュボードの最新タグと直近の CI | 読み取り    | `/`                  | 実装済み   | `gbm repo list`          | 実装済み   |
-| タグ作成                     | 書き込み           | `/tag`               | 実装済み   | `gbm tag create`         | 実装済み   |
-| ブランチ作成                 | 書き込み           | `/branch`            | 実装済み   | `gbm branch create`      | 実装済み   |
-| 変更リクエスト作成           | 書き込み           | `/change-request`    | 実装済み   | `gbm cr create`          | 実装済み   |
-| CI 実行                      | 書き込み           | `/ci`                | 実装済み   | `gbm ci run`             | 実装済み   |
-| CI の状態の確認              | 読み取り           | `/ci` の一覧         | 実装済み   | `gbm ci status`          | 実装済み   |
-| デフォルトブランチ変更       | 書き込み(危険操作) | `/default-branch`    | 実装済み   | `gbm default-branch set` | 実装済み   |
-| 差分レポート                 | 読み取り           | `/diff`              | 実装済み   | `gbm diff`               | 実装済み   |
-| ブランチ・タグ検索           | 読み取り           | `/search`            | 実装済み   | `gbm ref search`         | 実装済み   |
+| ダッシュボード               | 読み取り           | `/`                  | 実装済み   | `gcon repo list`          | 実装済み   |
+| ダッシュボードの最新タグと直近の CI | 読み取り    | `/`                  | 実装済み   | `gcon repo list`          | 実装済み   |
+| タグ作成                     | 書き込み           | `/tag`               | 実装済み   | `gcon tag create`         | 実装済み   |
+| ブランチ作成                 | 書き込み           | `/branch`            | 実装済み   | `gcon branch create`      | 実装済み   |
+| 変更リクエスト作成           | 書き込み           | `/change-request`    | 実装済み   | `gcon cr create`          | 実装済み   |
+| CI 実行                      | 書き込み           | `/ci`                | 実装済み   | `gcon ci run`             | 実装済み   |
+| CI の状態の確認              | 読み取り           | `/ci` の一覧         | 実装済み   | `gcon ci status`          | 実装済み   |
+| デフォルトブランチ変更       | 書き込み(危険操作) | `/default-branch`    | 実装済み   | `gcon default-branch set` | 実装済み   |
+| 差分レポート                 | 読み取り           | `/diff`              | 実装済み   | `gcon diff`               | 実装済み   |
+| ブランチ・タグ検索           | 読み取り           | `/search`            | 実装済み   | `gcon ref search`         | 実装済み   |
 | 実行履歴                     | 読み取り           | `/history`           | 実装済み   | なし(`--json` の出力を使う) | 対象外  |
 
 CLI は名詞 → 動詞の順で並べる。既定の出力は人間向けのテーブル、`--json` で機械可読。
@@ -48,8 +48,8 @@ CLI は名詞 → 動詞の順で並べる。既定の出力は人間向けの�
 
 - 入力は **プラットフォーム種別・ホスト URL・アクセストークン** の3つ。種別は常に明示的に選ぶ
   (セルフホストは任意のドメインを取るため、URL からの自動判定はしない)
-- 保存先は Web が `localStorage`、CLI が `~/.config/gbm/config.json`(環境変数
-  `GBM_PLATFORM` / `GBM_HOST` / `GBM_TOKEN` で上書き可)。**両者は共有しない**
+- 保存先は Web が `localStorage`、CLI が `~/.config/gcon/config.json`(環境変数
+  `GCON_PLATFORM` / `GCON_HOST` / `GCON_TOKEN` で上書き可)。**両者は共有しない**
 - 接続テストはユーザー名の取得をもって成功とする。スコープと有効期限は取得できる場合のみ
   表示する(GitHub の fine-grained PAT ではスコープが取得できない)。
   **必要スコープの厳密な検証はせず、保存を拒否しない**
@@ -59,7 +59,7 @@ CLI は名詞 → 動詞の順で並べる。既定の出力は人間向けの�
 ### CLI
 
 ```sh
-gbm connection test [--json]
+gcon connection test [--json]
 ```
 
 ## Namespace の選択
@@ -72,7 +72,7 @@ gbm connection test [--json]
 ### CLI
 
 ```sh
-gbm namespace list [--json]
+gcon namespace list [--json]
 ```
 
 一覧のパスは、ほかのコマンドの `--namespace` にそのまま渡せる値。表の「種別」は表示語
@@ -127,13 +127,13 @@ gbm namespace list [--json]
   取得できた行から埋める。取得に失敗した行はその列に理由を表示し、他の列と他の行は表示する
 - 再同期の操作を持つ
 - 失敗時はエラーと再試行を出す。レートリミット到達は理由として表示するが、退避もリトライもしない
-- CLI の `gbm repo list` は同じ列を出力し、`--repos` で絞り込める(Namespace に無い名前の警告と、
+- CLI の `gcon repo list` は同じ列を出力し、`--repos` で絞り込める(Namespace に無い名前の警告と、
   件数・終了コードを絞り込んだあとの行で決めることは、ほかのコマンドと同じ)
 
 ### CLI
 
 ```sh
-gbm repo list --namespace acme-platform [--repos a,b] [--json]
+gcon repo list --namespace acme-platform [--repos a,b] [--json]
 ```
 
 ## タグ作成
@@ -185,7 +185,7 @@ gbm repo list --namespace acme-platform [--repos a,b] [--json]
 ### CLI
 
 ```sh
-gbm tag create --ref release/2026-07-02 --pattern 'v{next-patch}' [--repos a,b] [--dry-run] [--json]
+gcon tag create --ref release/2026-07-02 --pattern 'v{next-patch}' [--repos a,b] [--dry-run] [--json]
 ```
 
 ## ブランチ作成
@@ -220,7 +220,7 @@ gbm tag create --ref release/2026-07-02 --pattern 'v{next-patch}' [--repos a,b] 
 ### CLI
 
 ```sh
-gbm branch create --from main --pattern 'release/{date}' [--repos a,b] [--dry-run] [--json]
+gcon branch create --from main --pattern 'release/{date}' [--repos a,b] [--dry-run] [--json]
 ```
 
 ## 変更リクエスト作成
@@ -265,7 +265,7 @@ gbm branch create --from main --pattern 'release/{date}' [--repos a,b] [--dry-ru
 ### CLI
 
 ```sh
-gbm cr create --source release/2026-07-02 [--target main] --title 'Release {date}' \
+gcon cr create --source release/2026-07-02 [--target main] --title 'Release {date}' \
   [--description '…'] [--draft] [--repos a,b] [--dry-run] [--json]
 ```
 
@@ -308,11 +308,11 @@ CiRun が1つも無いブランチは「実行なし」と表示する。
 ### CLI
 
 ```sh
-gbm ci run [--ref main] [--workflow ci.yml] [--input KEY=VALUE]... [--repos a,b] [--dry-run] [--json]
-gbm ci status [--ref main] [--repos a,b] [--json]
+gcon ci run [--ref main] [--workflow ci.yml] [--input KEY=VALUE]... [--repos a,b] [--dry-run] [--json]
+gcon ci status [--ref main] [--repos a,b] [--json]
 ```
 
-`gbm ci status` は読み取り操作で、リポジトリごとに直近の CiRun の状態を出す。
+`gcon ci status` は読み取り操作で、リポジトリごとに直近の CiRun の状態を出す。
 
 ## デフォルトブランチ変更
 
@@ -346,7 +346,7 @@ ChangeRequest のターゲット、CI 設定、クローン済みのローカル
 ### CLI
 
 ```sh
-gbm default-branch set --branch develop --yes [--repos a,b] [--dry-run] [--json]
+gcon default-branch set --branch develop --yes [--repos a,b] [--dry-run] [--json]
 ```
 
 ## 差分レポート
@@ -407,8 +407,8 @@ gbm default-branch set --branch develop --yes [--repos a,b] [--dry-run] [--json]
 ### CLI
 
 ```sh
-gbm diff [--base @latest-tag] [--head @default] [--format table|markdown|csv] [--repos a,b] [--json]
-gbm diff --base @latest-tag:build --head @default   # 名前に build を含むタグのうち、コミット日時が最新のタグから
+gcon diff [--base @latest-tag] [--head @default] [--format table|markdown|csv] [--repos a,b] [--json]
+gcon diff --base @latest-tag:build --head @default   # 名前に build を含むタグのうち、コミット日時が最新のタグから
 ```
 
 ## ブランチ・タグ検索
@@ -432,7 +432,7 @@ gbm diff --base @latest-tag:build --head @default   # 名前に build を含む�
 ### CLI
 
 ```sh
-gbm ref search <検索語> [--type branch|tag|all] [--regex] [--repos a,b] [--json]
+gcon ref search <検索語> [--type branch|tag|all] [--regex] [--repos a,b] [--json]
 ```
 
 ## 実行の共通仕様

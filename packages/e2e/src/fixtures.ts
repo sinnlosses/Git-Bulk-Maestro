@@ -15,8 +15,8 @@ export type TargetOptions = {
 
 // キーの定義元は packages/web/features/{connection,namespace}/types.ts。
 // Web のソースは import できないので、値をここに写している。
-const CONNECTION_STORAGE_KEY = "gbm:connection"
-const NAMESPACE_STORAGE_KEY = "gbm:namespace"
+const CONNECTION_STORAGE_KEY = "gcon:connection"
+const NAMESPACE_STORAGE_KEY = "gcon:namespace"
 
 type Fixtures = {
   controlClient: ControlClient

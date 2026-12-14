@@ -13,14 +13,14 @@ export interface CreateProgramOptions {
   configure?: (program: Command) => void
 }
 
-/** グローバルのオプション・コマンドの登録・入力の検証のフックを持つ `gbm` のプログラムを作る。 */
+/** グローバルのオプション・コマンドの登録・入力の検証のフックを持つ `gcon` のプログラムを作る。 */
 export function createProgram(options: CreateProgramOptions = {}): Command {
   const program = new Command()
 
   program
-    .name("gbm")
+    .name("gcon")
     .description(
-      "GitHub / GitLab の複数リポジトリに対して操作を一括実行する(Git Bulk Maestro)",
+      "GitHub / GitLab の複数リポジトリに対して操作を一括実行する(Git Conductor)",
     )
     .version(VERSION, "-v, --version")
     .option("--namespace <name>", "対象 Namespace")

@@ -73,7 +73,7 @@ function defaultBranchSetDefinition(
 }
 
 /**
- * `gbm default-branch set` の本体。`--yes` が無ければ実行せず、`--dry-run` のときは
+ * `gcon default-branch set` の本体。`--yes` が無ければ実行せず、`--dry-run` のときは
  * `adapter.setDefaultBranch` を一切呼ばずに返る。
  */
 export function runDefaultBranchSet(
@@ -108,7 +108,7 @@ export default function registerDefaultBranchCommands(program: Command): void {
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
     .addHelpText(
       "after",
-      "\n例:\n  gbm default-branch set --branch develop --dry-run\n  gbm default-branch set --branch develop --yes",
+      "\n例:\n  gcon default-branch set --branch develop --dry-run\n  gcon default-branch set --branch develop --yes",
     )
     .action(
       commandAction(async (options: DefaultBranchSetOptions) =>

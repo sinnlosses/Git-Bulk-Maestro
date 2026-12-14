@@ -6,7 +6,7 @@
 
 ```
                  ┌─────────────┐
-  gbm (CLI) ───▶ │             │ ───▶ GitHub REST API
+  gcon (CLI) ──▶ │             │ ───▶ GitHub REST API
                  │    core     │
   Web UI    ───▶ │             │ ───▶ GitLab REST API
                  └─────────────┘
@@ -29,7 +29,7 @@
 | pnpm           | 11 系(`packageManager: "pnpm@11.26.0"` で固定)                |
 | 言語           | TypeScript(`strict` + `noUncheckedIndexedAccess` + `noImplicitReturns`) |
 | Lint / Format  | biome(推奨プリセットのみ。独自ルールは追加しない)             |
-| CLI            | commander、`bin` は `gbm`。`pnpm --filter @git-conductor/cli build` が `packages/cli/dist/gbm.mjs` に Node だけで動く1ファイルを作る(esbuild で `core` と SDK を束ねる)。開発中はルートの `pnpm gbm <引数>` が `tsx` でソースを直接実行する |
+| CLI            | commander、`bin` は `gcon`。`pnpm --filter @git-conductor/cli build` が `packages/cli/dist/gcon.mjs` に Node だけで動く1ファイルを作る(esbuild で `core` と SDK を束ねる)。開発中はルートの `pnpm gcon <引数>` が `tsx` でソースを直接実行する |
 | Web            | Next.js App Router + Static Export(`output: "export"`)        |
 | Web のスタイル | shadcn/ui(Radix UI + Tailwind CSS v4)。配色は `app/globals.css` の CSS 変数で持ち、`html[data-theme]` でダーク/ライトを切り替える |
 | テスト         | vitest。root にだけ置き、`pnpm test` で全パッケージ分を走らせる |
@@ -85,7 +85,7 @@ components/layouts/AppHeader/
 
 ```
   契約テスト ─▶ createPlatformAdapter ─▶ Octokit   ─HTTP─▶ /github ─┐
-  gbm / Web  ─▶ (core)                ─▶ Gitbeaker ─HTTP─▶ /gitlab ─┴─▶ メモリ上のモデル
+  gcon / Web  ─▶ (core)                ─▶ Gitbeaker ─HTTP─▶ /gitlab ─┴─▶ メモリ上のモデル
 ```
 
 ### 位置づけ
@@ -103,7 +103,7 @@ components/layouts/AppHeader/
   頭)の一致までを求め、プラットフォームの文言を含む後半は比べない。SDK をモックする各アダプタの
   単体テストは、プラットフォームの応答の細かな揺れ(欄の欠け・旧称の欄)を確かめる役で残す
 - デモはルートの `pnpm fake` で起動する(既定のポートは 4010、`FAKE_PLATFORM_PORT` で変える)。
-  接続に使う `GBM_PLATFORM`・`GBM_HOST`・`GBM_TOKEN` の値を標準出力に出す
+  接続に使う `GCON_PLATFORM`・`GCON_HOST`・`GCON_TOKEN` の値を標準出力に出す
 
 ### 応答の形の根拠
 
@@ -392,7 +392,7 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
 | 有効な接続           | 常に1つ。1回の実行がプラットフォームをまたがない([ADR-0001](adr/0001-single-active-connection.md)) |
 | 想定規模             | 10〜20 リポジトリ。ページングは作らない([ADR-0002](adr/0002-small-scale-first.md))。取得結果は画面の移動のあいだだけメモリに保持する([ADR-0006](adr/0006-keep-query-results-during-navigation.md)) |
 | 対象リポジトリの指定 | Namespace を1つ選び、その中のリポジトリをチェックで選ぶ。選択は Namespace ごとにブラウザに記憶し、名前を付けた保存(セット)も定義ファイルも持たない |
-| CLI                  | Web と同じ操作を名詞→動詞で提供(`gbm tag create` など)               |
+| CLI                  | Web と同じ操作を名詞→動詞で提供(`gcon tag create` など)               |
 | 最初に通す縦1本      | 接続設定 → Namespace の選択 → ダッシュボード → タグ作成(続けてブランチ作成) |
 | 作らないもの         | helm 連携、セット、プリセット保存、ブラウザの保存領域に置くキャッシュ([ADR-0006](adr/0006-keep-query-results-during-navigation.md))、無限スクロール、リトライ、差分レポートの PDF 出力 |
 | 差分レポートの出力   | 表・Markdown・CSV(PDF は作らない)                                   |

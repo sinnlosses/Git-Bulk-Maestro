@@ -109,7 +109,7 @@ describe("parseWriteRunHistory", () => {
   })
 })
 
-// `gbm:write-run-history` に保存済みの値。型から組み立てると型の変更に入力が追随して
+// `gcon:write-run-history` に保存済みの値。型から組み立てると型の変更に入力が追随して
 // しまうため、保存されている文字列そのものを入力にする。
 const STORED_TAG_RECORD = `{"id":"1789000000000-1","operationLabel":"タグ作成","startedAt":"2026-09-13T00:00:00.000Z","targetCount":3,"succeededCount":2,"failedCount":1,"results":[{"repository":{"namespace":"acme","name":"repo-1"},"succeeded":true,"artifact":{"name":"v1.0.0","url":"https://example.com/tags/v1.0.0"}},{"repository":{"namespace":"acme","name":"repo-2"},"succeeded":true,"artifact":{"name":"v1.0.0"}},{"repository":{"namespace":"acme","name":"repo-3"},"succeeded":false,"reason":"権限がありません"}]}`
 const STORED_BRANCH_RECORD = `{"id":"1788990000000-2","operationLabel":"ブランチ作成","startedAt":"2026-09-12T00:00:00.000Z","targetCount":1,"succeededCount":1,"failedCount":0,"results":[{"repository":{"namespace":"acme","name":"widgets"},"succeeded":true,"artifact":{"name":"release/x","url":"https://example.com/tree/release/x"}}]}`

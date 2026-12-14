@@ -119,7 +119,7 @@ function changeRequestCreateDefinition(
 }
 
 /**
- * `gbm cr create` の本体。`--dry-run` のときは `adapter.createChangeRequest` を一切呼ばずに返る。
+ * `gcon cr create` の本体。`--dry-run` のときは `adapter.createChangeRequest` を一切呼ばずに返る。
  */
 export function runChangeRequestCreate(
   adapter: ChangeRequestCreateAdapter,
@@ -169,7 +169,7 @@ export default function registerChangeRequestCommands(program: Command): void {
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
     .addHelpText(
       "after",
-      "\n例:\n  gbm cr create --source release/2026-07-02 --target main --title 'Release {date}' --dry-run",
+      "\n例:\n  gcon cr create --source release/2026-07-02 --target main --title 'Release {date}' --dry-run",
     )
     .action(
       commandAction(async (options: ChangeRequestCreateOptions) =>

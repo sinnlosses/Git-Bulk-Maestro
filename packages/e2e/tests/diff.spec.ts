@@ -200,7 +200,7 @@ test("Markdown と CSV をダウンロードできる", async ({ page, target })
     page.waitForEvent("download"),
     page.getByRole("button", { name: "Markdown をダウンロード" }).click(),
   ])
-  expect(markdownDownload.suggestedFilename()).toBe("gbm-diff.md")
+  expect(markdownDownload.suggestedFilename()).toBe("gcon-diff.md")
   const markdown = await readFile(await markdownDownload.path(), "utf8")
   expect(markdown).toContain("## acme-platform/billing-api")
   for (const commit of comparison.commits) {
@@ -211,7 +211,7 @@ test("Markdown と CSV をダウンロードできる", async ({ page, target })
     page.waitForEvent("download"),
     page.getByRole("button", { name: "CSV をダウンロード" }).click(),
   ])
-  expect(csvDownload.suggestedFilename()).toBe("gbm-diff.csv")
+  expect(csvDownload.suggestedFilename()).toBe("gcon-diff.csv")
   const csv = await readFile(await csvDownload.path(), "utf8")
   expect(csv.startsWith("リポジトリ,比較元,比較先,SHA,作者,日時,1行目")).toBe(
     true,

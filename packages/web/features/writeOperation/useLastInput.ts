@@ -4,17 +4,17 @@ import { useCallback } from "react"
 import { create } from "zustand"
 import { readText, writeText } from "../../lib/storage"
 
-/** 保存のキーは利用者の保存値を読み続けるため変えない。 */
+/** 保存のキーを変えると、前のキーで保存した値は読めなくなる。 */
 const LAST_INPUT_STORAGE_KEYS = {
-  tagCreatePattern: "gbm:tag-create-pattern",
-  branchCreatePattern: "gbm:branch-create-pattern",
-  branchCreateSource: "gbm:branch-create-source",
-  changeRequestSource: "gbm:change-request-source",
-  changeRequestTarget: "gbm:change-request-target",
-  changeRequestTitle: "gbm:change-request-title",
-  ciBranch: "gbm:ci-branch",
-  ciWorkflow: "gbm:ci-workflow",
-  defaultBranch: "gbm:default-branch",
+  tagCreatePattern: "gcon:tag-create-pattern",
+  branchCreatePattern: "gcon:branch-create-pattern",
+  branchCreateSource: "gcon:branch-create-source",
+  changeRequestSource: "gcon:change-request-source",
+  changeRequestTarget: "gcon:change-request-target",
+  changeRequestTitle: "gcon:change-request-title",
+  ciBranch: "gcon:ci-branch",
+  ciWorkflow: "gcon:ci-workflow",
+  defaultBranch: "gcon:default-branch",
 } as const
 
 export type LastInputField = keyof typeof LAST_INPUT_STORAGE_KEYS

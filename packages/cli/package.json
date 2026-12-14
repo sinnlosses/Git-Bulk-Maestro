@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "bin": {
-    "gbm": "./src/index.ts"
+    "gcon": "./src/index.ts"
   },
   "scripts": {
     "dev": "tsx src/index.ts",

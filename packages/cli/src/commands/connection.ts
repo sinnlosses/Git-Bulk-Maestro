@@ -14,7 +14,7 @@ export interface ConnectionTestParams {
 }
 
 /**
- * `gbm connection test` の本体。失敗(`ConnectionError`)は捕まえず、`exitCodeOf()` に
+ * `gcon connection test` の本体。失敗(`ConnectionError`)は捕まえず、`exitCodeOf()` に
  * 文面・案内・終了コード 1 を任せる。アクセストークンは受け取らない。
  */
 export async function runConnectionTest(
@@ -66,7 +66,7 @@ export default function registerConnectionCommands(program: Command): void {
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
     .addHelpText(
       "after",
-      "\n例:\n  gbm connection test\n  gbm connection test --json",
+      "\n例:\n  gcon connection test\n  gcon connection test --json",
     )
     .action(
       commandAction(async (options: { json: boolean }) => {

@@ -19,7 +19,7 @@ async function run(
     },
   })
   try {
-    await program.parseAsync(["node", "gbm", ...args])
+    await program.parseAsync(["node", "gcon", ...args])
     return { stderr, exitCode: undefined }
   } catch (error) {
     if (error instanceof CommanderError) {
@@ -43,7 +43,7 @@ async function helpOf(args: string[]): Promise<string> {
       })
     },
   })
-  await program.parseAsync(["node", "gbm", ...args, "--help"]).catch(() => {})
+  await program.parseAsync(["node", "gcon", ...args, "--help"]).catch(() => {})
   return stdout
 }
 

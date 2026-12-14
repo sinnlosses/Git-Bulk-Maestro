@@ -17,6 +17,6 @@ export type StoredNamespaceSelection = z.infer<
 /**
  * 保存のキー。
  *
- * `features/connection` の `gbm:connection` と同じ流儀で1つにまとめる。
+ * `features/connection` の `gcon:connection` と同じ流儀で1つにまとめる。
  */
-export const NAMESPACE_STORAGE_KEY = "gbm:namespace"
+export const NAMESPACE_STORAGE_KEY = "gcon:namespace"

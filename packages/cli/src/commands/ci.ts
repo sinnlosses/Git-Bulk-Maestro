@@ -146,7 +146,7 @@ function ciRunDefinition(
 }
 
 /**
- * `gbm ci run` の本体。ワークフローの入力が要るプラットフォーム(`ciWorkflowRequirement()`)で
+ * `gcon ci run` の本体。ワークフローの入力が要るプラットフォーム(`ciWorkflowRequirement()`)で
  * `--workflow` が無いときは入力の誤り。`--dry-run` のときは `adapter.startCiRun` を一切呼ばずに返る。
  */
 export function runCiRun(
@@ -186,7 +186,7 @@ function statusRowOf(outcome: BulkOutcome<CiStatusRow>): string[] {
   ]
 }
 
-/** `gbm ci status` の本体。1件でも取得に失敗したら終了コード 2(読み取り操作の取得の失敗)。 */
+/** `gcon ci status` の本体。1件でも取得に失敗したら終了コード 2(読み取り操作の取得の失敗)。 */
 export async function runCiStatus(
   adapter: CiStatusAdapter,
   params: CiStatusParams,
@@ -282,7 +282,7 @@ export default function registerCiCommands(program: Command): void {
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
     .addHelpText(
       "after",
-      "\n例:\n  gbm ci run --ref main --workflow ci.yml --input KEY=VALUE --dry-run",
+      "\n例:\n  gcon ci run --ref main --workflow ci.yml --input KEY=VALUE --dry-run",
     )
     .action(
       commandAction(async (options: CiRunOptions) => {
@@ -309,7 +309,7 @@ export default function registerCiCommands(program: Command): void {
       "状態を見るブランチ(省略時は各リポジトリのデフォルトブランチ)",
     )
     .option("--json", "人間向けの表示ではなく JSON で出力する", false)
-    .addHelpText("after", "\n例:\n  gbm ci status --ref main --json")
+    .addHelpText("after", "\n例:\n  gcon ci status --ref main --json")
     .action(
       commandAction(
         async (options: { ref: string | undefined; json: boolean }) => {

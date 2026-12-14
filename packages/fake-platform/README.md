@@ -14,7 +14,7 @@ pnpm fake   # ルートで。既定のポートは 4010(FAKE_PLATFORM_PORT で�
 標準出力に出た値を環境変数に入れると、CLI がそのまま接続できる。
 
 ```sh
-GBM_PLATFORM=github GBM_HOST=http://127.0.0.1:4010/github GBM_TOKEN=gbm-fake-token \
+GCON_PLATFORM=github GCON_HOST=http://127.0.0.1:4010/github GCON_TOKEN=gcon-fake-token \
   pnpm --filter @git-conductor/cli dev repo list --namespace acme-platform
 ```
 
@@ -30,7 +30,7 @@ GBM_PLATFORM=github GBM_HOST=http://127.0.0.1:4010/github GBM_TOKEN=gbm-fake-tok
 | GitHub 互換 | `http://127.0.0.1:<port>/github`    | `/user`・`/orgs/<org>/repos` など    |
 | GitLab 互換 | `http://127.0.0.1:<port>/gitlab`    | `/api/v4/user` など(`host` として渡す) |
 
-アクセストークンは `gbm-fake-token` の1つだけを受け付け、ほかは 401 を返す。GitHub 互換の面は
+アクセストークンは `gcon-fake-token` の1つだけを受け付け、ほかは 401 を返す。GitHub 互換の面は
 `Authorization: token <値>`(または `bearer`)、GitLab 互換の面は `PRIVATE-TOKEN`(または
 `Authorization: Bearer`)から読む。
 

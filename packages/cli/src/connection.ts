@@ -15,7 +15,7 @@ function quotedPlatformKinds(separator: string): string {
 
 const optionalString = z.string().optional().catch(undefined)
 
-/** `~/.config/gbm/config.json` の想定シェイプ。文字列でない欄は捨て、値の中身は検証しない。 */
+/** `~/.config/gcon/config.json` の想定シェイプ。文字列でない欄は捨て、値の中身は検証しない。 */
 const connectionFileConfigSchema = z.object({
   platform: optionalString,
   host: optionalString,
@@ -25,9 +25,9 @@ export type ConnectionFileConfig = z.infer<typeof connectionFileConfigSchema>
 
 /** 接続解決に使う環境変数。`process.env` そのものではなく必要な3つだけを渡す。 */
 const connectionEnvSchema = z.object({
-  GBM_PLATFORM: optionalString,
-  GBM_HOST: optionalString,
-  GBM_TOKEN: optionalString,
+  GCON_PLATFORM: optionalString,
+  GCON_HOST: optionalString,
+  GCON_TOKEN: optionalString,
 })
 export type ConnectionEnv = Readonly<z.infer<typeof connectionEnvSchema>>
 
@@ -46,7 +46,7 @@ export class ConnectionConfigError extends Error {
 
 /**
  * `platform` の生の値を検証する。`source` はエラーメッセージ用の由来の説明
- * (「環境変数 GBM_PLATFORM」「設定ファイルの platform」)。
+ * (「環境変数 GCON_PLATFORM」「設定ファイルの platform」)。
  */
 function parsePlatformKind(value: string, source: string): PlatformKind {
   if (isPlatformKind(value)) return value
@@ -64,7 +64,7 @@ function buildMissingConnectionMessage(
     "次のいずれかで設定してください:",
     `  - 設定ファイル ${configFilePath} に次の形で書く:`,
     `    { "platform": ${quotedPlatformKinds(" | ")}, "host": "https://...", "token": "..." }`,
-    "  - 環境変数 GBM_PLATFORM / GBM_HOST / GBM_TOKEN を設定する" +
+    "  - 環境変数 GCON_PLATFORM / GCON_HOST / GCON_TOKEN を設定する" +
       "(設定ファイルより優先されます)",
   ].join("\n")
 }
@@ -85,18 +85,18 @@ export function resolveConnection(deps: ResolveConnectionDeps): Connection {
   const file = deps.readConfigFile() ?? {}
   const env = deps.env
 
-  const platformRaw = env.GBM_PLATFORM ?? file.platform
+  const platformRaw = env.GCON_PLATFORM ?? file.platform
   const platformSource =
-    env.GBM_PLATFORM !== undefined
-      ? "環境変数 GBM_PLATFORM"
+    env.GCON_PLATFORM !== undefined
+      ? "環境変数 GCON_PLATFORM"
       : "設定ファイルの platform"
   const platform =
     platformRaw === undefined
       ? undefined
       : parsePlatformKind(platformRaw, platformSource)
 
-  const host = env.GBM_HOST ?? file.host
-  const token = env.GBM_TOKEN ?? file.token
+  const host = env.GCON_HOST ?? file.host
+  const token = env.GCON_TOKEN ?? file.token
 
   const missing: string[] = []
   if (platform === undefined) missing.push("プラットフォーム種別")
@@ -124,7 +124,7 @@ export function resolveConfigFilePath(params: {
   homeDir: string
 }): string {
   const configHome = params.xdgConfigHome ?? join(params.homeDir, ".config")
-  return join(configHome, "gbm", "config.json")
+  return join(configHome, "gcon", "config.json")
 }
 
 const enoentErrorSchema = z.object({ code: z.literal("ENOENT") })
