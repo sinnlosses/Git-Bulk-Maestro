@@ -26,28 +26,28 @@ sed -n '/^### 読者で書き分ける/,/^#\{2,4\} /p' docs/coding-standards.md
 
 ### 節の索引
 
-| 節                                              | 中身                                                              |
-| ----------------------------------------------- | ----------------------------------------------------------------- |
-| ## ツールが決めることは議論しない               | biome に任せる範囲と、独自ルールを足さない理由                    |
-| ## `core` はプラットフォーム非依存を保つ                | 分岐を呼び出し側に出さない理由と、表示語の扱い                    |
-| ## `core` は Node API も DOM API も使わない     | `lib` の設定で型から気づける仕組みと機械的な確認方法。下の小節を含む |
-| ### `core` のテストで時間を待たない             | `setTimeout` が型として無いので、待ちはマイクロタスクで作る        |
-| ## インデックスアクセスの `undefined` を潰さない | `noUncheckedIndexedAccess` を `!` や `as` で回避しない理由        |
-| ## 型のエクスポートは値と分ける                 | `isolatedModules` と `export type`                                |
-| ## 一括操作の失敗は戻り値で持ち回る             | 例外を投げない理由と、対象の範囲                                  |
-| ## コメント                                     | コメント規約の全体。下の2小節を含む                               |
-| ### 読者で書き分ける                            | `/** */` は呼ぶ人向け・`//` は実装を読む人向け                    |
-| ### JSDocのブロックタグは使わない               | `@param` 等を導入しない理由                                       |
-| ## テスト                                       | テスト規約の全体。下の2小節を含む                                 |
-| ### 置き場所とテスト名                          | 実装に隣接させる理由と、`it` の文を日本語で書くこと               |
-| ### 非公開関数は公開関数経由で検証する          | テストのためだけの `export` をしない理由                          |
-| ## 判定の規則と表示語は `core` に置く           | 同じ規則が `cli` と `web` に二重にできるのを防ぐ。実例つき         |
-| ## 外から入る値は zod で1回 parse する          | `safeParse`・`z.infer`・失敗は戻り値で返す                        |
-| ## remeda は読みやすくなるときだけ使う          | 採る基準。行数の削減は理由にしない                                |
-| ## Web の横断の状態は zustand、取得の状態は TanStack Query | 使い分けと `QueryClient` の既定値                      |
-| ## 依存の置き場                                 | pnpm が hoist しないことと、`allowBuilds`                         |
-| ## タスク番号を書かない                         | `T-` 番号を書かない理由と、対象外(コミットメッセージ)             |
-| ## まだ決めていないこと                         | 実例が足りず保留にしている論点                                    |
+| 節                                                         | 中身                                                                 |
+| ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| ## ツールが決めることは議論しない                          | biome に任せる範囲と、独自ルールを足さない理由                       |
+| ## `core` はプラットフォーム非依存を保つ                   | 分岐を呼び出し側に出さない理由と、表示語の扱い                       |
+| ## `core` は Node API も DOM API も使わない                | `lib` の設定で型から気づける仕組みと機械的な確認方法。下の小節を含む |
+| ### `core` のテストで時間を待たない                        | `setTimeout` が型として無いので、待ちはマイクロタスクで作る          |
+| ## インデックスアクセスの `undefined` を潰さない           | `noUncheckedIndexedAccess` を `!` や `as` で回避しない理由           |
+| ## 型のエクスポートは値と分ける                            | `isolatedModules` と `export type`                                   |
+| ## 一括操作の失敗は戻り値で持ち回る                        | 例外を投げない理由と、対象の範囲                                     |
+| ## コメント                                                | コメント規約の全体。下の2小節を含む                                  |
+| ### 読者で書き分ける                                       | `/** */` は呼ぶ人向け・`//` は実装を読む人向け                       |
+| ### JSDocのブロックタグは使わない                          | `@param` 等を導入しない理由                                          |
+| ## テスト                                                  | テスト規約の全体。下の2小節を含む                                    |
+| ### 置き場所とテスト名                                     | 実装に隣接させる理由と、`it` の文を日本語で書くこと                  |
+| ### 非公開関数は公開関数経由で検証する                     | テストのためだけの `export` をしない理由                             |
+| ## 判定の規則と表示語は `core` に置く                      | 同じ規則が `cli` と `web` に二重にできるのを防ぐ。実例つき           |
+| ## 外から入る値は zod で1回 parse する                     | `safeParse`・`z.infer`・失敗は戻り値で返す                           |
+| ## remeda は読みやすくなるときだけ使う                     | 採る基準。行数の削減は理由にしない                                   |
+| ## Web の横断の状態は zustand、取得の状態は TanStack Query | 使い分けと `QueryClient` の既定値                                    |
+| ## 依存の置き場                                            | pnpm が hoist しないことと、`allowBuilds`                            |
+| ## タスク番号を書かない                                    | `T-` 番号を書かない理由と、対象外(コミットメッセージ)                |
+| ## まだ決めていないこと                                    | 実例が足りず保留にしている論点                                       |
 
 ## ツールが決めることは議論しない
 
@@ -195,18 +195,18 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 
 実際に二重になっていて `core` に寄せたもの:
 
-| 二重になっていたもの                        | `core` の置き場                                              |
-| ------------------------------------------- | ------------------------------------------------------------ |
-| semver として最大の(プレリリースでない)タグ | `domain/pattern.ts` の `latestReleaseTag()`                  |
-| 外から来た文字列が `PlatformKind` かの判定   | `platform/adapter.ts` の `isPlatformKind()`                   |
-| タグ作成の対象にするかの判定                 | `domain/precheck.ts` の `isTagCreationTarget()`               |
-| 事前チェックの結果を表す短い文               | `domain/precheck.ts` の `describeTagPrecheck()`               |
-| ホスト URL の例・必要なトークンのスコープ    | `platform/labels.ts` の `hostExample()` / `requiredScopes()`  |
-| タグ作成のプレビューの1行の計算              | `domain/precheck.ts` の `computeTagPreviewRow()`              |
-| 書き込み操作の1件の実行と作成物の表示        | `domain/writeOperation.ts` の `performWriteItem()` / `describeWriteArtifact()` |
-| 書き込み操作の操作名                         | `domain/writeOperation.ts` の `WRITE_OPERATION_LABELS`        |
-| 書き込みの失敗の理由の文面                   | `platform/write-failure.ts` の `writeFailureReason()` / `writeFailureError()` |
-| レートリミットの到達の理由の文面             | `platform/errors.ts` の `rateLimitedError()`                  |
+| 二重になっていたもの                        | `core` の置き場                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------ |
+| semver として最大の(プレリリースでない)タグ | `domain/pattern.ts` の `latestReleaseTag()`                                    |
+| 外から来た文字列が `PlatformKind` かの判定  | `platform/adapter.ts` の `isPlatformKind()`                                    |
+| タグ作成の対象にするかの判定                | `domain/precheck.ts` の `isTagCreationTarget()`                                |
+| 事前チェックの結果を表す短い文              | `domain/precheck.ts` の `describeTagPrecheck()`                                |
+| ホスト URL の例・必要なトークンのスコープ   | `platform/labels.ts` の `hostExample()` / `requiredScopes()`                   |
+| タグ作成のプレビューの1行の計算             | `domain/precheck.ts` の `computeTagPreviewRow()`                               |
+| 書き込み操作の1件の実行と作成物の表示       | `domain/writeOperation.ts` の `performWriteItem()` / `describeWriteArtifact()` |
+| 書き込み操作の操作名                        | `domain/writeOperation.ts` の `WRITE_OPERATION_LABELS`                         |
+| 書き込みの失敗の理由の文面                  | `platform/write-failure.ts` の `writeFailureReason()` / `writeFailureError()`  |
+| レートリミットの到達の理由の文面            | `platform/errors.ts` の `rateLimitedError()`                                   |
 
 **表示の組み立ては呼び出し側の責務のまま**(テーブルを組む・要素を並べるのは `cli` / `web`)。
 `core` に置くのは「何と呼ぶか」「どれを選ぶか」だけ。
@@ -298,9 +298,9 @@ grep -rnE "T-[0-9]{3}" --exclude-dir=node_modules --exclude-dir=.next --exclude-
 
 現物に実例が無いか、実例が方針と食い違っているため保留にしている論点。決まったら上の節へ移す。
 
-| 論点                                                             | 現状                                                                                                                     |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| オプショナルプロパティ(`?:`)を許すか                             | `RunBulkOptions` が `concurrency?: number` / `onOutcome?:` で使っている。`exactOptionalPropertyTypes` は無効              |
-| ファイル内の関数の並び順                                         | `bulk.ts` は非公開の `reasonOf()` が先、公開の `runBulk()` が後。「外から使うものを上」とは逆なので、どちらに寄せるか未決 |
-| プラットフォーム API のエラーを `reason` の文字列にどう落とすか           | ステータスコードや理由の文面の整え方が未決。API クライアントの選定と一緒に決まる                                          |
-| Web 側のテストをどこまで書くか                                   | E2E の置き場は決定済み(`packages/e2e`)。`packages/web` の単体テストは、React を import しない純粋なモジュール(`features/execution/` の履歴・確認・行の状態、`features/repositoryExtras/extrasState.ts`、`features/repositorySelection/selection.ts`、`features/writeOperation/historyList.ts`、`lib/externalLinks.ts`、`lib/navGroups.ts`)に限っている(DOM の環境と `@/` の別名を用意していないため)。未決は部品とフックの単体テストの範囲 |
+| 論点                                                            | 現状                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| オプショナルプロパティ(`?:`)を許すか                            | `RunBulkOptions` が `concurrency?: number` / `onOutcome?:` で使っている。`exactOptionalPropertyTypes` は無効                                                                                                                                                                                                                                                                                                                               |
+| ファイル内の関数の並び順                                        | `bulk.ts` は非公開の `reasonOf()` が先、公開の `runBulk()` が後。「外から使うものを上」とは逆なので、どちらに寄せるか未決                                                                                                                                                                                                                                                                                                                  |
+| プラットフォーム API のエラーを `reason` の文字列にどう落とすか | ステータスコードや理由の文面の整え方が未決。API クライアントの選定と一緒に決まる                                                                                                                                                                                                                                                                                                                                                           |
+| Web 側のテストをどこまで書くか                                  | E2E の置き場は決定済み(`packages/e2e`)。`packages/web` の単体テストは、React を import しない純粋なモジュール(`features/execution/` の履歴・確認・行の状態、`features/repositoryExtras/extrasState.ts`、`features/repositorySelection/selection.ts`、`features/writeOperation/historyList.ts`、`lib/externalLinks.ts`、`lib/navGroups.ts`)に限っている(DOM の環境と `@/` の別名を用意していないため)。未決は部品とフックの単体テストの範囲 |

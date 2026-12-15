@@ -81,12 +81,7 @@ export interface RefList<T extends Branch | Tag> {
 
 /** CiRun の状態。プラットフォームごとの状態をこの6つに写す(写しはアダプタの中に置く)。 */
 export type CiRunStatus =
-  | "waiting"
-  | "running"
-  | "succeeded"
-  | "failed"
-  | "canceled"
-  | "other"
+  "waiting" | "running" | "succeeded" | "failed" | "canceled" | "other"
 
 /** CI を1回走らせた単位。GitLab のパイプライン、GitHub のワークフロー実行に当たる。 */
 export interface CiRun {

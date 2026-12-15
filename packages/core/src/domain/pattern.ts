@@ -184,8 +184,7 @@ export type PatternToken =
  * (未知のプレースホルダはエラーにせず、トークンの `known: false` で表す)。
  */
 export type PatternParseResult =
-  | { ok: true; tokens: readonly PatternToken[] }
-  | { ok: false; reason: string }
+  { ok: true; tokens: readonly PatternToken[] } | { ok: false; reason: string }
 
 /**
  * パターン文字列を literal / placeholder のトークン列に分解する。タグ作成画面のパターン欄の

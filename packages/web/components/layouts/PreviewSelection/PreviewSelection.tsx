@@ -15,8 +15,7 @@ const SUMMARY_NAMES = 4
 const UNREAD_REASON = "作り直すと事前チェックします"
 
 export type PreviewRowItem<T> =
-  | { kind: "outcome"; outcome: T }
-  | { kind: "unread"; path: string }
+  { kind: "outcome"; outcome: T } | { kind: "unread"; path: string }
 
 /**
  * プレビューの行に、作成後に選択へ加えたリポジトリの行を、一覧の元の位置で差し込む。

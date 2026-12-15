@@ -18,8 +18,8 @@
   },
   "devDependencies": {
     "@git-conductor/core": "workspace:*",
-    "@types/node": "^26.1.1",
-    "tsx": "^4.23.0",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   }
 }

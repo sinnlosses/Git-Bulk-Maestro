@@ -360,9 +360,7 @@ export function compareCommits(
 }
 
 export type SetDefaultBranchResult =
-  | { status: "changed" }
-  | { status: "read-only" }
-  | { status: "missing-branch" }
+  { status: "changed" } | { status: "read-only" } | { status: "missing-branch" }
 
 /**
  * デフォルトブランチを `name` に変える。権限の不足はブランチの存在の確認より先に判定する

@@ -6,8 +6,7 @@ import type { CiRun, RepositorySummary, Tag } from "./types"
 
 /** 列ごとの取得結果。1列の失敗が他の列を消さない。 */
 export type ColumnResult<T> =
-  | { status: "ok"; value: T }
-  | { status: "failed"; reason: string }
+  { status: "ok"; value: T } | { status: "failed"; reason: string }
 
 /** ダッシュボードの1行に、一覧の応答のあとで追加に取得する列。 */
 export interface RepositoryExtras {

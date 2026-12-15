@@ -13,14 +13,14 @@
   },
   "dependencies": {
     "@git-conductor/core": "workspace:*",
-    "commander": "^15.0.0",
+    "commander": "^15.1.0",
     "remeda": "^2.62.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.1.1",
+    "@types/node": "^26.6.12",
     "esbuild": "0.28.2",
-    "tsx": "^4.23.0",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   }
 }

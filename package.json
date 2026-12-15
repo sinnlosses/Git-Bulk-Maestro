@@ -17,7 +17,7 @@
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.3",
+    "@biomejs/biome": "^2.6.11",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   }

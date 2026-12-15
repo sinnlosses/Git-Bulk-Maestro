@@ -21,8 +21,7 @@ export type RefSpec =
 const LATEST_TAG_PREFIX = "@latest-tag:"
 
 export type RefSpecParseResult =
-  | { status: "valid"; spec: RefSpec }
-  | { status: "invalid"; message: string }
+  { status: "valid"; spec: RefSpec } | { status: "invalid"; message: string }
 
 const KEYWORD_SPECS: Readonly<Record<string, RefSpec>> = {
   "@default": { kind: "default" },

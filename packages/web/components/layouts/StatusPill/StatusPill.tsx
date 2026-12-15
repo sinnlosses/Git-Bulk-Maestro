@@ -3,12 +3,7 @@ import { cn } from "@/lib/utils"
 
 /** ピルの色の種類。状態の部品が、自分の状態をどれかに対応づける。 */
 export type StatusPillTone =
-  | "success"
-  | "warning"
-  | "danger"
-  | "muted"
-  | "active"
-  | "outline"
+  "success" | "warning" | "danger" | "muted" | "active" | "outline"
 
 const PILL: Readonly<Record<StatusPillTone, string>> = {
   success: "bg-success/12 text-success",

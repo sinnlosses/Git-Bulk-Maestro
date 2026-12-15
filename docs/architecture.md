@@ -23,22 +23,22 @@
 
 ## 決まっていること
 
-| 項目           | 決定                                                          |
-| -------------- | ------------------------------------------------------------- |
-| モノレポ       | pnpm workspaces(`pnpm-workspace.yaml`、`packages/*`)          |
-| pnpm           | 12 系(`packageManager: "pnpm@12.6.0"` で固定)                 |
-| 言語           | TypeScript(`strict` + `noUncheckedIndexedAccess` + `noImplicitReturns`) |
-| Lint / Format  | biome(推奨プリセットのみ。独自ルールは追加しない)             |
-| CLI            | commander、`bin` は `gcon`。`pnpm --filter @git-conductor/cli build` が `packages/cli/dist/gcon.mjs` に Node だけで動く1ファイルを作る(esbuild で `core` と SDK を束ねる)。開発中はルートの `pnpm gcon <引数>` が `tsx` でソースを直接実行する |
-| Web            | Next.js App Router + Static Export(`output: "export"`)        |
-| Web のスタイル | shadcn/ui(Radix UI + Tailwind CSS v4)。配色は `app/globals.css` の CSS 変数で持ち、`html[data-theme]` でダーク/ライトを切り替える |
-| テスト         | vitest。root にだけ置き、`pnpm test` で全パッケージ分を走らせる |
-| E2E            | Playwright(`@playwright/test` を `1.65.2` に固定)。`packages/e2e` に置き、root の `pnpm e2e` で走らせる。`pnpm check` には含めない |
-| トークン       | CLI は環境変数、Web は `localStorage`(サーバーを持たないため)  |
-| チーム共有     | 静的サイトを社内で配信し、各自のトークンで使う([ADR-0004](adr/0004-team-sharing-with-personal-tokens.md)) |
-| API クライアント | `@octokit/rest` / `@gitbeaker/rest`([ADR-0003](adr/0003-official-sdks-for-platform-api.md)) |
-| 状態管理       | Web の横断の状態は zustand、取得の状態は `@tanstack/react-query`([ADR-0005](adr/0005-libraries-from-tsukumo.md)) |
-| 入力の検査     | 外から入る値は zod で1回 parse する([ADR-0005](adr/0005-libraries-from-tsukumo.md)) |
+| 項目             | 決定                                                                                                                                                                                                                                           |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| モノレポ         | pnpm workspaces(`pnpm-workspace.yaml`、`packages/*`)                                                                                                                                                                                           |
+| pnpm             | 12 系(`packageManager: "pnpm@12.6.0"` で固定)                                                                                                                                                                                                  |
+| 言語             | TypeScript(`strict` + `noUncheckedIndexedAccess` + `noImplicitReturns`)                                                                                                                                                                        |
+| Lint / Format    | biome(推奨プリセットのみ。独自ルールは追加しない)                                                                                                                                                                                              |
+| CLI              | commander、`bin` は `gcon`。`pnpm --filter @git-conductor/cli build` が `packages/cli/dist/gcon.mjs` に Node だけで動く1ファイルを作る(esbuild で `core` と SDK を束ねる)。開発中はルートの `pnpm gcon <引数>` が `tsx` でソースを直接実行する |
+| Web              | Next.js App Router + Static Export(`output: "export"`)                                                                                                                                                                                         |
+| Web のスタイル   | shadcn/ui(Radix UI + Tailwind CSS v4)。配色は `app/globals.css` の CSS 変数で持ち、`html[data-theme]` でダーク/ライトを切り替える                                                                                                              |
+| テスト           | vitest。root にだけ置き、`pnpm test` で全パッケージ分を走らせる                                                                                                                                                                                |
+| E2E              | Playwright(`@playwright/test` を `1.65.2` に固定)。`packages/e2e` に置き、root の `pnpm e2e` で走らせる。`pnpm check` には含めない                                                                                                             |
+| トークン         | CLI は環境変数、Web は `localStorage`(サーバーを持たないため)                                                                                                                                                                                  |
+| チーム共有       | 静的サイトを社内で配信し、各自のトークンで使う([ADR-0004](adr/0004-team-sharing-with-personal-tokens.md))                                                                                                                                      |
+| API クライアント | `@octokit/rest` / `@gitbeaker/rest`([ADR-0003](adr/0003-official-sdks-for-platform-api.md))                                                                                                                                                    |
+| 状態管理         | Web の横断の状態は zustand、取得の状態は `@tanstack/react-query`([ADR-0005](adr/0005-libraries-from-tsukumo.md))                                                                                                                               |
+| 入力の検査       | 外から入る値は zod で1回 parse する([ADR-0005](adr/0005-libraries-from-tsukumo.md))                                                                                                                                                            |
 
 ## Web のコンポーネント規約
 
@@ -109,10 +109,10 @@ components/layouts/AppHeader/
 
 `core` の実装と型を写さない(写すと、確かめる対象で確かめることになる)。応答の欄は次から拾う。
 
-| 面          | 根拠                                                                                      |
-| ----------- | ----------------------------------------------------------------------------------------- |
+| 面          | 根拠                                                                                                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GitHub 互換 | `@octokit/openapi-types` の `components["schemas"]`(`private-user`・`organization-simple`・`minimal-repository`・`pull-request-simple`・`tag`・`commit-comparison`・`branch-with-protection`・`git-ref`) |
-| GitLab 互換 | `@gitbeaker/core` の型定義(`UserSchema`・`PersonalAccessTokenSchema`・`CondensedNamespaceSchema`・`SimpleProjectSchema`・`MergeRequestSchema`・`TagSchema`・`RepositoryCompareSchema`・`BranchSchema`) |
+| GitLab 互換 | `@gitbeaker/core` の型定義(`UserSchema`・`PersonalAccessTokenSchema`・`CondensedNamespaceSchema`・`SimpleProjectSchema`・`MergeRequestSchema`・`TagSchema`・`RepositoryCompareSchema`・`BranchSchema`)   |
 
 ステータスコードとヘッダは、アダプタが分岐に使うものを再現する: 誤ったトークンの 401、権限の
 不足の 403、無いブランチ・リポジトリの 404、GitHub の重複の 422(`Reference already exists`)、
@@ -171,10 +171,10 @@ GitLab の `https://docs.gitlab.com/administration/settings/user_and_ip_rate_lim
 `pnpm e2e` は Web のビルド(`pnpm --filter @git-conductor/web build`)に続けて Playwright を
 実行する。Playwright の `webServer` が次の2つを起動する。
 
-| 起動するもの                   | ポート | 備考                                                  |
-| ------------------------------ | ------ | ----------------------------------------------------- |
+| 起動するもの                     | ポート | 備考                                                  |
+| -------------------------------- | ------ | ----------------------------------------------------- |
 | 静的配信(`src/static-server.ts`) | 4020   | `packages/web/out` を配信する。ビルドが無いと終了する |
-| 偽プラットフォーム             | 4021   | 起動完了は `/_control/repositories` で判定する        |
+| 偽プラットフォーム               | 4021   | 起動完了は `/_control/repositories` で判定する        |
 
 開発サーバーの 3000 と、デモ用の偽プラットフォームの 4010 とは重ならない。どちらも
 `reuseExistingServer: false` で、起動元が不明なサーバーには接続しない。
@@ -388,15 +388,15 @@ CLI と Web は `core` の型(種別・1件の入力・アダプタのメソッ�
 提供する一括操作の仕様と完成の定義は [requirements.md](requirements.md) にある(下敷きにした
 デザインの仮モデルの読み取り結果は [design-mock.md](design-mock.md))。要点:
 
-| 項目                 | 決定                                                                 |
-| -------------------- | -------------------------------------------------------------------- |
-| 対応プラットフォーム         | GitHub / GitLab の両方を中立語で抽象化(MR↔PR、パイプライン↔Actions)  |
-| 有効な接続           | 常に1つ。1回の実行がプラットフォームをまたがない([ADR-0001](adr/0001-single-active-connection.md)) |
+| 項目                 | 決定                                                                                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 対応プラットフォーム | GitHub / GitLab の両方を中立語で抽象化(MR↔PR、パイプライン↔Actions)                                                                                                                                |
+| 有効な接続           | 常に1つ。1回の実行がプラットフォームをまたがない([ADR-0001](adr/0001-single-active-connection.md))                                                                                                 |
 | 想定規模             | 10〜20 リポジトリ。ページングは作らない([ADR-0002](adr/0002-small-scale-first.md))。取得結果は画面の移動のあいだだけメモリに保持する([ADR-0006](adr/0006-keep-query-results-during-navigation.md)) |
-| 対象リポジトリの指定 | Namespace を1つ選び、その中のリポジトリをチェックで選ぶ。選択は Namespace ごとにブラウザに記憶し、名前を付けた保存(セット)も定義ファイルも持たない |
-| CLI                  | Web と同じ操作を名詞→動詞で提供(`gcon tag create` など)               |
-| 最初に通す縦1本      | 接続設定 → Namespace の選択 → ダッシュボード → タグ作成(続けてブランチ作成) |
-| 作らないもの         | helm 連携、セット、プリセット保存、ブラウザの保存領域に置くキャッシュ([ADR-0006](adr/0006-keep-query-results-during-navigation.md))、無限スクロール、リトライ、差分レポートの PDF 出力 |
-| 差分レポートの出力   | 表・Markdown・CSV(PDF は作らない)                                   |
-| ブランチ・タグ検索   | 部分一致と JavaScript の正規表現。照合はプラットフォームの検索 API に頼らずツールの中で行う |
-| Web のルート         | [requirements.md](requirements.md)「画面と CLI の対応」の表が持つ    |
+| 対象リポジトリの指定 | Namespace を1つ選び、その中のリポジトリをチェックで選ぶ。選択は Namespace ごとにブラウザに記憶し、名前を付けた保存(セット)も定義ファイルも持たない                                                 |
+| CLI                  | Web と同じ操作を名詞→動詞で提供(`gcon tag create` など)                                                                                                                                            |
+| 最初に通す縦1本      | 接続設定 → Namespace の選択 → ダッシュボード → タグ作成(続けてブランチ作成)                                                                                                                        |
+| 作らないもの         | helm 連携、セット、プリセット保存、ブラウザの保存領域に置くキャッシュ([ADR-0006](adr/0006-keep-query-results-during-navigation.md))、無限スクロール、リトライ、差分レポートの PDF 出力             |
+| 差分レポートの出力   | 表・Markdown・CSV(PDF は作らない)                                                                                                                                                                  |
+| ブランチ・タグ検索   | 部分一致と JavaScript の正規表現。照合はプラットフォームの検索 API に頼らずツールの中で行う                                                                                                        |
+| Web のルート         | [requirements.md](requirements.md)「画面と CLI の対応」の表が持つ                                                                                                                                  |

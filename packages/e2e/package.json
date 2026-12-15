@@ -12,8 +12,8 @@
     "@git-conductor/core": "workspace:*",
     "@git-conductor/fake-platform": "workspace:*",
     "@playwright/test": "1.65.2",
-    "@types/node": "^26.1.1",
-    "tsx": "^4.23.0",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3"
   }
 }

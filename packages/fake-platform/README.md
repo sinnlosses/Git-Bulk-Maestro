@@ -25,10 +25,10 @@ GCON_PLATFORM=github GCON_HOST=http://127.0.0.1:4010/github GCON_TOKEN=gcon-fake
 
 1つのポートに、面ごとの接頭辞で並べる。ブラウザと CLI のどちらからも同じ値で接続できる。
 
-| 面          | 接続先(`PlatformEndpoint.baseUrl`)  | SDK が付け足すパス                  |
-| ----------- | ----------------------------------- | ----------------------------------- |
-| GitHub 互換 | `http://127.0.0.1:<port>/github`    | `/user`・`/orgs/<org>/repos` など    |
-| GitLab 互換 | `http://127.0.0.1:<port>/gitlab`    | `/api/v4/user` など(`host` として渡す) |
+| 面          | 接続先(`PlatformEndpoint.baseUrl`) | SDK が付け足すパス                     |
+| ----------- | ---------------------------------- | -------------------------------------- |
+| GitHub 互換 | `http://127.0.0.1:<port>/github`   | `/user`・`/orgs/<org>/repos` など      |
+| GitLab 互換 | `http://127.0.0.1:<port>/gitlab`   | `/api/v4/user` など(`host` として渡す) |
 
 アクセストークンは `gcon-fake-token` の1つだけを受け付け、ほかは 401 を返す。GitHub 互換の面は
 `Authorization: token <値>`(または `bearer`)、GitLab 互換の面は `PRIVATE-TOKEN`(または
@@ -42,13 +42,13 @@ GCON_PLATFORM=github GCON_HOST=http://127.0.0.1:4010/github GCON_TOKEN=gcon-fake
 テストとデモから状態を変える口。プラットフォームの API と紛れないよう `/_control` の下に置き、
 トークンを求めない。
 
-| メソッドとパス                          | 働き                                                                  |
-| --------------------------------------- | --------------------------------------------------------------------- |
-| `POST /_control/reset`                  | 起動時の種データの状態へ戻す(204)                                     |
-| `GET /_control/repositories?namespace=` | リポジトリの一覧(`namespace` を省くと全 Namespace)                    |
-| `GET /_control/ci-runs?namespace=&repository=` | リポジトリの CiRun の一覧(古い順。開始時に渡された CiInput を `inputs` に持つ) |
-| `POST /_control/rate-limit`             | 本文 `{ "limited": true }` で、トークンを確かめたあとの全リクエストにレートリミットの応答を返す(GitHub 互換は 403 と `x-ratelimit-remaining: 0`、GitLab 互換は 429 と `Retry-After`)。`{ "limited": false }` と `reset` で戻る(204。本文が違えば 400) |
-| `POST /_control/repositories`           | 本文 `{ namespace, repository: RepositorySeed }` で既存の Namespace にリポジトリを足す(201。本文の形が違えば 400、Namespace が無ければ 404、同名があれば 409、種データが履歴を外れれば 422) |
+| メソッドとパス                                 | 働き                                                                                                                                                                                                                                                  |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /_control/reset`                         | 起動時の種データの状態へ戻す(204)                                                                                                                                                                                                                     |
+| `GET /_control/repositories?namespace=`        | リポジトリの一覧(`namespace` を省くと全 Namespace)                                                                                                                                                                                                    |
+| `GET /_control/ci-runs?namespace=&repository=` | リポジトリの CiRun の一覧(古い順。開始時に渡された CiInput を `inputs` に持つ)                                                                                                                                                                        |
+| `POST /_control/rate-limit`                    | 本文 `{ "limited": true }` で、トークンを確かめたあとの全リクエストにレートリミットの応答を返す(GitHub 互換は 403 と `x-ratelimit-remaining: 0`、GitLab 互換は 429 と `Retry-After`)。`{ "limited": false }` と `reset` で戻る(204。本文が違えば 400) |
+| `POST /_control/repositories`                  | 本文 `{ namespace, repository: RepositorySeed }` で既存の Namespace にリポジトリを足す(201。本文の形が違えば 400、Namespace が無ければ 404、同名があれば 409、種データが履歴を外れれば 422)                                                           |
 
 ## 種データ
 
@@ -61,33 +61,33 @@ GCON_PLATFORM=github GCON_HOST=http://127.0.0.1:4010/github GCON_TOKEN=gcon-fake
 
 ### `acme-platform`(GitHub では Organization、GitLab ではグループ)
 
-| リポジトリ            | 既定ブランチ | タグ(最新)                         | 最新タグ以降のコミット | 変更リクエスト | 特徴                                                     |
-| --------------------- | ------------ | ---------------------------------- | ---------------------- | -------------- | -------------------------------------------------------- |
-| `billing-api`         | `main`       | `v1.0.0`・`v1.1.0`                 | あり                   | 3              | オープンが下書き1件を含めて4件。クローズ・マージ済みも持つ |
-| `auth-service`        | `main`       | `v2.2.0`・`v2.3.0`                 | 無い                   | 1              | 最新タグが既定ブランチの先頭を指す                       |
-| `web-console`         | `main`       | `v0.9.0`・`v1.0.0`                 | あり                   | 0              | オープンは下書きの1件だけ。ブランチ `release/2026-08`(`main` より先)から `main` への変更リクエストが既にある |
-| `notification-worker` | `main`       | `v1.2.0`                           | あり                   | 2              |                                                          |
-| `search-indexer`      | `main`       | `v0.3.1`                           | あり                   | 0              |                                                          |
-| `payment-gateway`     | `main`       | `v3.0.0`                           | あり                   | 5              | 書き込み(タグ・ブランチ・変更リクエストの作成とデフォルトブランチの変更と CI の開始)が権限の不足で失敗する。ブランチ `release/2026-08` が `main` より先にある |
-| `inventory-api`       | `main`       | 無い                               | -                      | 0              | タグが1つも無い                                          |
-| `report-batch`        | `main`       | `nightly-20260601`・`stable`       | あり                   | 1              | semver として解釈できないタグしか無い                    |
-| `admin-portal`        | `main`       | `v1.4.0`                           | あり                   | 0              | ブランチ `release/2026-07` が既にある(`main` に取り込み済みで差分がない)。ブランチ `release/2026-08` は `main` より先にあり、変更リクエストはまだ無い。`bulk/001`〜`bulk/101` の101件のブランチも持ち、ブランチが100件を超える(ページをまたぐ取得の確かめ用) |
-| `mobile-bff`          | `develop`    | `v0.8.0`                           | あり                   | 4              | 既定ブランチが `develop` で、`main` も持つ(`develop` より遅れている)。下書き1件 |
-| `legacy-importer`     | `master`     | `v1.0.0`                           | あり                   | 0              | 既定ブランチが `master` で、`main` を持たない            |
-| `feature-flags`       | `main`       | `v1.0.0`・`v1.1.0-rc.1`            | あり                   | 2              | 最新のタグがプレリリース                                 |
+| リポジトリ            | 既定ブランチ | タグ(最新)                   | 最新タグ以降のコミット | 変更リクエスト | 特徴                                                                                                                                                                                                                                                         |
+| --------------------- | ------------ | ---------------------------- | ---------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `billing-api`         | `main`       | `v1.0.0`・`v1.1.0`           | あり                   | 3              | オープンが下書き1件を含めて4件。クローズ・マージ済みも持つ                                                                                                                                                                                                   |
+| `auth-service`        | `main`       | `v2.2.0`・`v2.3.0`           | 無い                   | 1              | 最新タグが既定ブランチの先頭を指す                                                                                                                                                                                                                           |
+| `web-console`         | `main`       | `v0.9.0`・`v1.0.0`           | あり                   | 0              | オープンは下書きの1件だけ。ブランチ `release/2026-08`(`main` より先)から `main` への変更リクエストが既にある                                                                                                                                                 |
+| `notification-worker` | `main`       | `v1.2.0`                     | あり                   | 2              |                                                                                                                                                                                                                                                              |
+| `search-indexer`      | `main`       | `v0.3.1`                     | あり                   | 0              |                                                                                                                                                                                                                                                              |
+| `payment-gateway`     | `main`       | `v3.0.0`                     | あり                   | 5              | 書き込み(タグ・ブランチ・変更リクエストの作成とデフォルトブランチの変更と CI の開始)が権限の不足で失敗する。ブランチ `release/2026-08` が `main` より先にある                                                                                                |
+| `inventory-api`       | `main`       | 無い                         | -                      | 0              | タグが1つも無い                                                                                                                                                                                                                                              |
+| `report-batch`        | `main`       | `nightly-20260601`・`stable` | あり                   | 1              | semver として解釈できないタグしか無い                                                                                                                                                                                                                        |
+| `admin-portal`        | `main`       | `v1.4.0`                     | あり                   | 0              | ブランチ `release/2026-07` が既にある(`main` に取り込み済みで差分がない)。ブランチ `release/2026-08` は `main` より先にあり、変更リクエストはまだ無い。`bulk/001`〜`bulk/101` の101件のブランチも持ち、ブランチが100件を超える(ページをまたぐ取得の確かめ用) |
+| `mobile-bff`          | `develop`    | `v0.8.0`                     | あり                   | 4              | 既定ブランチが `develop` で、`main` も持つ(`develop` より遅れている)。下書き1件                                                                                                                                                                              |
+| `legacy-importer`     | `master`     | `v1.0.0`                     | あり                   | 0              | 既定ブランチが `master` で、`main` を持たない                                                                                                                                                                                                                |
+| `feature-flags`       | `main`       | `v1.0.0`・`v1.1.0-rc.1`      | あり                   | 2              | 最新のタグがプレリリース                                                                                                                                                                                                                                     |
 
 CI 実行の確かめ用に、次のリポジトリが宣言を足している(欄は `workflows`・`ciRuns`・`ciDispatchDisabled`)。
 GitHub の面だけがワークフロー(`workflows`)を読み、GitLab の面は読まない。ブランチ `main` の直近の
 CiRun と、`ci.yml` を持つリポジトリは次のとおり。ほかのリポジトリは CiRun もワークフローも持たない。
 開始した CiRun は待機中になり、直後の取得で直近として読める。
 
-| リポジトリ            | `ci.yml` | 直近の CiRun(`main`) | 特徴                                                   |
-| --------------------- | -------- | -------------------- | ------------------------------------------------------ |
-| `billing-api`         | あり     | 成功                 | その前は失敗                                           |
-| `auth-service`        | あり     | 失敗                 | その前は成功                                           |
-| `notification-worker` | あり     | 実行中               | その前は成功                                           |
-| `search-indexer`      | あり     | 無い                 |                                                        |
-| `payment-gateway`     | あり     | 成功                 | 書き込み権限が無いので開始が権限の不足で失敗する       |
+| リポジトリ            | `ci.yml` | 直近の CiRun(`main`) | 特徴                                                             |
+| --------------------- | -------- | -------------------- | ---------------------------------------------------------------- |
+| `billing-api`         | あり     | 成功                 | その前は失敗                                                     |
+| `auth-service`        | あり     | 失敗                 | その前は成功                                                     |
+| `notification-worker` | あり     | 実行中               | その前は成功                                                     |
+| `search-indexer`      | あり     | 無い                 |                                                                  |
+| `payment-gateway`     | あり     | 成功                 | 書き込み権限が無いので開始が権限の不足で失敗する                 |
 | `inventory-api`       | あり     | 無い                 | 手動での開始を許さない(`ciDispatchDisabled`)ので開始が拒否される |
 
 ### `acme-labs`(切り替えの確かめ用)

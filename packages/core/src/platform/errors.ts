@@ -3,10 +3,7 @@
  * `unauthorized`、ネットワーク到達不可は `unreachable`、それ以外は `unknown`。
  */
 export type ConnectionFailureKind =
-  | "unauthorized"
-  | "unreachable"
-  | "rateLimited"
-  | "unknown"
+  "unauthorized" | "unreachable" | "rateLimited" | "unknown"
 
 /** 失敗の種類ごとの、利用者が次に確かめることの1行。案内できない種類は `undefined`。 */
 export function connectionFailureGuidance(

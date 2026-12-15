@@ -3,13 +3,13 @@
 パッケージ固有のルールは各パッケージの `CLAUDE.md`(例: `packages/web/CLAUDE.md`)に置く。
 ここには全パッケージ共通のルールを置く。
 
-| 知りたいこと                     | 正典                                                   |
-| -------------------------------- | ------------------------------------------------------ |
-| 設計の全体像・構成の規約         | [docs/architecture.md](docs/architecture.md)           |
-| 何を作るか(要件)                 | [docs/requirements.md](docs/requirements.md)           |
-| 用語(使う語・使わない語・識別子) | [docs/glossary.md](docs/glossary.md)                   |
-| ここにあるルールの**理由と例外** | [docs/coding-standards.md](docs/coding-standards.md)   |
-| タスク運用のプロジェクト固有の値 | [docs/workflow.md](docs/workflow.md)                   |
+| 知りたいこと                     | 正典                                                 |
+| -------------------------------- | ---------------------------------------------------- |
+| 設計の全体像・構成の規約         | [docs/architecture.md](docs/architecture.md)         |
+| 何を作るか(要件)                 | [docs/requirements.md](docs/requirements.md)         |
+| 用語(使う語・使わない語・識別子) | [docs/glossary.md](docs/glossary.md)                 |
+| ここにあるルールの**理由と例外** | [docs/coding-standards.md](docs/coding-standards.md) |
+| タスク運用のプロジェクト固有の値 | [docs/workflow.md](docs/workflow.md)                 |
 
 ## 構成
 
