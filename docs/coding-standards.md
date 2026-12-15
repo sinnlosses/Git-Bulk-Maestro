@@ -54,9 +54,8 @@ sed -n '/^### 読者で書き分ける/,/^#\{2,4\} /p' docs/coding-standards.md
 書式(インデント・クォート・セミコロン・import の並び)は `biome.json` が決める。
 `biome` が出す形が正しい形で、レビューで議論しない。
 
-- **`pnpm format` は import の並びを直さない。** `organizeImports` は formatter ではなく assist
-  なので、`pnpm format`(`biome format --write .`)では適用されず `pnpm lint` が指摘だけする。
-  並びを直すのは `pnpm exec biome check --write .`
+- **`pnpm format` は `biome check --write .` で、整形に加えて import の並び(assist の
+  `organizeImports`)と安全な lint の修正も適用する。** 安全でない修正(`--unsafe`)は適用しない
 
 - **linter は推奨プリセットのみ**で、独自ルールを追加しない(`CLAUDE.md`)。ルールを足すと
   「なぜこのルールがあるか」を説明する責任がこのファイルに増え続けるため

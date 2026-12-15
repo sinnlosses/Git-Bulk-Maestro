@@ -39,7 +39,7 @@ GitHub と GitLab の差分は `packages/core/src/platform/` のアダプタに�
 
 ```sh
 pnpm check   # lint + typecheck + test。受け入れ判定はこれを通すこと
-pnpm format  # biome format --write
+pnpm format  # biome check --write
 ```
 
 ## 依存の置き場

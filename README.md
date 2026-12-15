@@ -190,7 +190,7 @@ pnpm --filter @git-conductor/web start     # out/ を静的配信
 ```sh
 pnpm check      # lint + typecheck + test
 pnpm lint       # biome check
-pnpm format     # biome format --write
+pnpm format     # biome check --write
 pnpm test       # vitest run(リポジトリ全体のテストを root でまとめて実行)
 pnpm typecheck  # 各ワークスペースの tsc --noEmit
 pnpm e2e        # Web をビルドし、偽プラットフォームに接続した実ブラウザの E2E を実行
