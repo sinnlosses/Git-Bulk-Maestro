@@ -694,6 +694,19 @@ describe("契約: 失敗の経路", () => {
         "レートリミットに達しました(時間をおいて再実行してください)",
     })
   })
+
+  it("GitLab は Retry-After: 60 を待たずに数秒以内で rateLimited を返す", async () => {
+    await control.reset()
+    await control.setRateLimited(true)
+    const startedAt = Date.now()
+
+    const failure = await failureOf(() =>
+      adapterFor("gitlab").verifyConnection(),
+    )
+
+    expect(failure).toBe("ConnectionError:rateLimited")
+    expect(Date.now() - startedAt).toBeLessThan(5000)
+  })
 })
 
 describe("契約: 変更リクエスト", () => {

@@ -1,8 +1,4 @@
-import {
-  GitbeakerRequestError,
-  GitbeakerRetryError,
-  GitbeakerTimeoutError,
-} from "@gitbeaker/rest"
+import { GitbeakerRequestError } from "@gitbeaker/rest"
 import { ConnectionError, rateLimitedError } from "../platform/errors"
 import {
   type RejectionCause,
@@ -78,16 +74,12 @@ export function toGitlabCiStartError(error: unknown, ref: string): Error {
 }
 
 /**
- * SDK は 429 を内部で再試行し、使い切ると応答を持たない `GitbeakerRetryError` を投げる。
- * その文面の `last status code: 429` でレートリミットを判定する。
+ * `client.ts` の requester は 429 を再試行せず応答つきの `GitbeakerRequestError` で返す。
  */
 function isGitlabRateLimited(error: unknown): boolean {
-  if (error instanceof GitbeakerRequestError) {
-    return error.cause?.response.status === 429
-  }
   return (
-    error instanceof GitbeakerRetryError &&
-    error.message.includes("last status code: 429")
+    error instanceof GitbeakerRequestError &&
+    error.cause?.response.status === 429
   )
 }
 
@@ -107,17 +99,7 @@ export function toGitlabConnectionError(error: unknown): ConnectionError {
     return new ConnectionError(message, "unknown", { cause: error })
   }
 
-  // タイムアウトは到達不可の一種として扱う。リトライ上限超過は応答自体は得られているので
-  // unknown に倒す。それ以外(fetch 自体の失敗など)は @gitbeaker/rest が素の例外を
-  // そのまま投げ直す(node_modules の @gitbeaker/rest の defaultRequestHandler を参照)ため、
-  // unreachable として扱う。
-  if (error instanceof GitbeakerTimeoutError) {
-    return new ConnectionError(message, "unreachable", { cause: error })
-  }
-
-  if (error instanceof GitbeakerRetryError) {
-    return new ConnectionError(message, "unknown", { cause: error })
-  }
-
+  // タイムアウトと、fetch 自体の失敗(`client.ts` の requester が素の例外をそのまま投げ直す)は
+  // 到達不可として扱う。
   return new ConnectionError(message, "unreachable", { cause: error })
 }

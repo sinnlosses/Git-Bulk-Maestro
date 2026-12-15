@@ -123,14 +123,16 @@ GitLab の重複の 400(`Branch already exists`・`Tag <名前> already exists`)
 
 レートリミットの応答は、制御用の口の `POST /_control/rate-limit` で切り替え、トークンを確かめた
 あとのすべてのリクエストに返す。GitHub 互換の面は 403 に `x-ratelimit-remaining: 0` と
-`x-ratelimit-reset`、GitLab 互換の面は 429 に `Retry-After: 0` と本文 `Retry later` を付ける。
+`x-ratelimit-reset`、GitLab 互換の面は 429 に `Retry-After: 60` と本文 `Retry later` を付ける。
 根拠は GitHub の
 `https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api`(403 か 429 で
 `x-ratelimit-remaining` が `0`。文面の例は無いので、偽の `message` は判定に使えない値にしてある)、
 GitLab の `https://docs.gitlab.com/administration/settings/user_and_ip_rate_limits/`(429 と
-`Retry later`)。GitLab の SDK は 429 を内部で最大10回再試行し、使い切ると応答を持たない
-`GitbeakerRetryError` を投げる(`core` はその文面で判定する)。SDK は再試行のあいだ
-`Retry-After` の秒数を待つので、偽の GitLab 互換の面は `Retry-After: 0` を返す。
+`Retry later`)。GitLab の SDK の既定の requester は 429 を `Retry-After` の秒数だけ待って最大10回
+再試行するため、`core` の GitLab のアダプタ(`packages/core/src/gitlab/requester.ts`)は独自の
+requester で 429 を再試行せず、応答つきの `GitbeakerRequestError` として即座に返す(`rateLimited`
+と分類する)。偽の GitLab 互換の面は実際の値に近い `Retry-After: 60` を返し、契約テストが数秒以内に
+`rateLimited` になることを確かめる。
 
 ### 再現しない範囲
 

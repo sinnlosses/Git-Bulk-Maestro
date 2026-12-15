@@ -206,6 +206,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@gitbeaker/requester-utils':
+        specifier: ^44.1.10
+        version: 44.1.10
       '@gitbeaker/rest':
         specifier: ^44.1.10
         version: 44.1.10

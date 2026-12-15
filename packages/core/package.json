@@ -15,6 +15,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "@gitbeaker/requester-utils": "^44.1.10",
     "@gitbeaker/rest": "^44.1.10",
     "@octokit/rest": "^22.0.1",
     "remeda": "^2.62.4",

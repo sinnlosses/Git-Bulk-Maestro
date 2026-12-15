@@ -1,4 +1,3 @@
-import { GitbeakerRetryError } from "@gitbeaker/rest"
 import { describe, expect, it } from "vitest"
 import {
   toGitlabCiStartError,
@@ -11,20 +10,8 @@ const RATE_LIMITED_REASON =
   "レートリミットに達しました(時間をおいて再実行してください)"
 
 describe("GitLab のレートリミットの分類", () => {
-  it.each([
-    [
-      "429 の GitbeakerRequestError",
-      () => gitlabRequestError(429, "Retry later"),
-    ],
-    [
-      "last status code: 429 の GitbeakerRetryError",
-      () =>
-        new GitbeakerRetryError(
-          "Could not successfully complete this request after 10 retries, last status code: 429. Check the applicable rate limits.",
-        ),
-    ],
-  ])("%s は読み取りでも書き込みでも rateLimited", (_name, make) => {
-    const error = make()
+  it("429 の GitbeakerRequestError は読み取りでも書き込みでも rateLimited", () => {
+    const error = gitlabRequestError(429, "Retry later")
     const connection = toGitlabConnectionError(error)
     expect(connection.kind).toBe("rateLimited")
     expect(connection.message).toBe(RATE_LIMITED_REASON)
@@ -33,13 +20,6 @@ describe("GitLab のレートリミットの分類", () => {
       kind: "rateLimited",
       message: RATE_LIMITED_REASON,
     })
-  })
-
-  it("429 以外の GitbeakerRetryError は unknown のまま", () => {
-    const error = new GitbeakerRetryError(
-      "Could not successfully complete this request after 10 retries, last status code: 502.",
-    )
-    expect(toGitlabConnectionError(error).kind).toBe("unknown")
   })
 
   it("403 は、これまでどおり権限の不足", () => {
