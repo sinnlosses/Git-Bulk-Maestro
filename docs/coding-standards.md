@@ -274,7 +274,7 @@ grep -rnE "from \"(node:)?(fs|path|process|os|child_process)\"" packages/core/sr
 - pnpm は依存のビルドスクリプトを既定で実行せず、**未解決のものが残ると `pnpm install` 自体が
   失敗する**(`ERR_PNPM_IGNORED_BUILDS`)。許可/拒否は `pnpm-workspace.yaml` の `allowBuilds` に
   `<パッケージ名>: true|false` で明示する(現在は `esbuild: true` のみ)
-- `packageManager` の固定(`pnpm@11.26.0`)を外さない。`allowBuilds` は pnpm 11 のキーで、
+- `packageManager` の固定(`pnpm@12.6.0`)を外さない。`allowBuilds` は pnpm 11 以降のキーで、
   pnpm 10 は解釈しない
 
 ## タスク番号を書かない

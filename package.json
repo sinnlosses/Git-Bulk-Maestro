@@ -2,7 +2,7 @@
   "name": "git-conductor",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.26.0",
+  "packageManager": "pnpm@12.6.0",
   "scripts": {
     "dev": "pnpm --filter @git-conductor/web dev",
     "gcon": "pnpm --silent --filter @git-conductor/cli dev",

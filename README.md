@@ -33,12 +33,15 @@ packages/
 
 ## セットアップ
 
-pnpm 11 系を使う(`package.json` の `packageManager` で固定)。入っていなければ
-`corepack enable` か `npm i -g pnpm@11` で用意する。
+Node と pnpm の版は `mise.toml` で固定している(Node 26.10.0、pnpm 12.6.0)。
+[mise](https://mise.jdx.dev/) を入れて、次の2つを実行する。
 
 ```sh
-pnpm install
+mise install    # Node と pnpm を用意する
+mise run setup  # pnpm install
 ```
+
+mise を使わない場合は、Node 26 と pnpm 12 系(`package.json` の `packageManager` で固定)を用意して `pnpm install` を実行する。
 
 接続は、種別・ホスト URL・アクセストークンの3つで決まる。CLI は `~/.config/gcon/config.json`
 (`{ "platform": "github" | "gitlab", "host": "https://...", "token": "..." }`)か、環境変数

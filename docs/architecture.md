@@ -26,7 +26,7 @@
 | 項目           | 決定                                                          |
 | -------------- | ------------------------------------------------------------- |
 | モノレポ       | pnpm workspaces(`pnpm-workspace.yaml`、`packages/*`)          |
-| pnpm           | 11 系(`packageManager: "pnpm@11.26.0"` で固定)                |
+| pnpm           | 12 系(`packageManager: "pnpm@12.6.0"` で固定)                 |
 | 言語           | TypeScript(`strict` + `noUncheckedIndexedAccess` + `noImplicitReturns`) |
 | Lint / Format  | biome(推奨プリセットのみ。独自ルールは追加しない)             |
 | CLI            | commander、`bin` は `gcon`。`pnpm --filter @git-conductor/cli build` が `packages/cli/dist/gcon.mjs` に Node だけで動く1ファイルを作る(esbuild で `core` と SDK を束ねる)。開発中はルートの `pnpm gcon <引数>` が `tsx` でソースを直接実行する |
@@ -178,6 +178,8 @@ GitLab の `https://docs.gitlab.com/administration/settings/user_and_ip_rate_lim
 
 開発サーバーの 3000 と、デモ用の偽プラットフォームの 4010 とは重ならない。どちらも
 `reuseExistingServer: false` で、起動元が不明なサーバーには接続しない。
+2つとも pnpm を介さず、`packages/e2e` の `node_modules/.bin/tsx` で直接起動する。pnpm 12 の
+`pnpm exec`・`pnpm --filter` で起動すると、テストの終了後もサーバーが残り、`pnpm e2e` が戻らない。
 
 project は `github` と `gitlab` で、同じシナリオを接続先を替えて実行する。2つの project が
 同一の偽プラットフォームの状態を共有するので `workers: 1` で直列に走らせる。各テストの前に
