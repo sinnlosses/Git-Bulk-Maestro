@@ -31,7 +31,10 @@ export async function listGitlabRepositories(
 
   // サブグループの再帰的な展開はしない(includeSubgroups を渡さない)。
   const projects = await (namespace.kind === "user"
-    ? client.Users.allProjects(namespace.path, { perPage: PER_PAGE })
+    ? client.Users.allProjects(namespace.path, {
+        pagination: "offset",
+        perPage: PER_PAGE,
+      })
     : client.Groups.allProjects(namespace.path, { perPage: PER_PAGE })
   ).catch((error) => {
     throw toGitlabConnectionError(error)

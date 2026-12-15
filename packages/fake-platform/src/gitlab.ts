@@ -752,6 +752,6 @@ export const gitlabSurface: Surface = {
   notFound: () => NOT_FOUND,
   rateLimited: () => ({
     ...gitlabError(429, "Retry later"),
-    headers: { "Retry-After": "60" },
+    headers: { "Retry-After": "0" },
   }),
 }
