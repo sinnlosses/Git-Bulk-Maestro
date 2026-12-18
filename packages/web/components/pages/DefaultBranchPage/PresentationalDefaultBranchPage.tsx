@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 import type { RowRunStatus } from "../../../features/execution"
+import { BranchNameInput } from "../../layouts/BranchNameInput"
 import { CurrentStateList } from "../../layouts/CurrentStateList"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
 import { InfoHint } from "../../layouts/InfoHint"
@@ -283,15 +284,12 @@ function DefaultBranchForm({ state }: { state: ReadyState }) {
     >
       <div className="flex flex-col gap-2.5 p-4 md:p-5">
         <Label htmlFor="default-branch-name">新しいデフォルトブランチ</Label>
-        <Input
+        <BranchNameInput
           id="default-branch-name"
-          type="text"
-          className="max-w-80 font-mono"
+          className="max-w-80"
           value={state.branch}
-          onChange={(event) => state.setBranch(event.target.value)}
+          onValueChange={state.setBranch}
           placeholder="例: main"
-          autoComplete="off"
-          spellCheck={false}
           aria-describedby="default-branch-warning"
         />
         <p id="default-branch-warning" className="text-xs text-warning">

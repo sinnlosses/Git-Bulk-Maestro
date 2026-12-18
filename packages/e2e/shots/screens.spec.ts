@@ -309,6 +309,17 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
+    name: "branch-source-suggestions",
+    path: "/branch",
+    prepare: async (page) => {
+      const source = page.getByRole("combobox", { name: "元ブランチ" })
+      await source.fill("")
+      await source.blur()
+      await source.focus()
+      await expect(page.getByRole("option", { name: /^main/ })).toBeVisible()
+    },
+  },
+  {
     name: "change-request-current",
     path: "/change-request",
     prepare: async (page) => {

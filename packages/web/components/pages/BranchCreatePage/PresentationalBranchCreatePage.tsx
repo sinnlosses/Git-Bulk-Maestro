@@ -24,6 +24,7 @@ import {
   isDateFormat,
   isDateTimeFormat,
 } from "../../../lib/patternFormats"
+import { BranchNameInput } from "../../layouts/BranchNameInput"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
 import { InfoHint } from "../../layouts/InfoHint"
 import { NamePatternFields } from "../../layouts/NamePatternFields"
@@ -328,15 +329,11 @@ function BranchCreateForm({ state }: { state: ReadyState }) {
               元ブランチがないリポジトリには作成されません。
             </InfoHint>
           </div>
-          <Input
+          <BranchNameInput
             id="branch-create-source"
-            type="text"
-            className="font-mono"
             value={state.source}
-            onChange={(event) => state.setSource(event.target.value)}
+            onValueChange={state.setSource}
             placeholder="例: main"
-            autoComplete="off"
-            spellCheck={false}
           />
         </div>
 

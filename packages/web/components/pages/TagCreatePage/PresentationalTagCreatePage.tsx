@@ -25,6 +25,7 @@ import {
   isDateFormat,
   isDateTimeFormat,
 } from "../../../lib/patternFormats"
+import { BranchNameInput } from "../../layouts/BranchNameInput"
 import { CurrentStateList } from "../../layouts/CurrentStateList"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
 import { ExternalLink } from "../../layouts/ExternalLink"
@@ -451,15 +452,11 @@ function TagCreateForm({ state }: { state: ReadyState }) {
               ブランチがないリポジトリには作成されません。
             </InfoHint>
           </div>
-          <Input
+          <BranchNameInput
             id="tag-create-ref"
-            type="text"
-            className="font-mono"
             value={state.ref}
-            onChange={(event) => state.setRef(event.target.value)}
+            onValueChange={state.setRef}
             placeholder="例: release/2026-07-02"
-            autoComplete="off"
-            spellCheck={false}
           />
         </div>
 

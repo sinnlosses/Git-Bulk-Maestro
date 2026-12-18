@@ -20,6 +20,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import type { RowRunStatus } from "../../../features/execution"
+import { BranchNameInput } from "../../layouts/BranchNameInput"
 import { CurrentStateList } from "../../layouts/CurrentStateList"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
 import { InfoHint } from "../../layouts/InfoHint"
@@ -322,28 +323,20 @@ function ChangeRequestForm({ state }: { state: ReadyState }) {
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-2.5">
             <Label htmlFor="change-request-source">ソースブランチ</Label>
-            <Input
+            <BranchNameInput
               id="change-request-source"
-              type="text"
-              className="font-mono"
               value={state.source}
-              onChange={(event) => state.setSource(event.target.value)}
+              onValueChange={state.setSource}
               placeholder="例: release/2026-07-02"
-              autoComplete="off"
-              spellCheck={false}
             />
           </div>
           <div className="flex flex-col gap-2.5">
             <Label htmlFor="change-request-target">ターゲットブランチ</Label>
-            <Input
+            <BranchNameInput
               id="change-request-target"
-              type="text"
-              className="font-mono"
               value={state.target}
-              onChange={(event) => state.setTarget(event.target.value)}
+              onValueChange={state.setTarget}
               placeholder="空ならデフォルトブランチ"
-              autoComplete="off"
-              spellCheck={false}
             />
           </div>
         </div>

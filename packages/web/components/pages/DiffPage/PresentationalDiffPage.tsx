@@ -33,6 +33,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+import { BranchNameInput } from "../../layouts/BranchNameInput"
 import { DiffStatus } from "../../layouts/DiffStatus"
 import { ExternalLink } from "../../layouts/ExternalLink"
 import { InfoHint } from "../../layouts/InfoHint"
@@ -135,15 +136,12 @@ function RefField({
           <Label htmlFor={`${idPrefix}-name-input`} className="font-normal">
             {title}のブランチ名
           </Label>
-          <Input
+          <BranchNameInput
             id={`${idPrefix}-name-input`}
-            type="text"
-            className="max-w-80 font-mono"
+            className="max-w-80"
             value={input.name}
-            onChange={(event) => input.setName(event.target.value)}
+            onValueChange={input.setName}
             placeholder="例: release/2026-07"
-            autoComplete="off"
-            spellCheck={false}
           />
           {input.error !== undefined && (
             <p className="text-xs text-destructive">{input.error}</p>

@@ -53,6 +53,19 @@ test("プレビューが、既にデフォルトのブランチと、ブラン�
   )
 })
 
+test("候補から選んだ名前でプレビューを作れる", async ({ page }) => {
+  const field = page.getByRole("combobox", { name: "新しいデフォルトブランチ" })
+  await field.fill("mai")
+  await expect(page.getByRole("option").first()).toContainText("main")
+
+  await field.press("ArrowDown")
+  await field.press("Enter")
+  await expect(field).toHaveValue("main")
+  await page.getByRole("button", { name: "プレビューを作成" }).click()
+
+  await expect(previewCounts(page)).toHaveText(["1", "11"])
+})
+
 test("確認のタイプ入力が一致するまで実行できず、一致すると変更され、ダッシュボードにも反映される", async ({
   page,
   target,
