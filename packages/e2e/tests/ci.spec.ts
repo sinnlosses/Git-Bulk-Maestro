@@ -1,6 +1,7 @@
 import type { ControlClient } from "@git-conductor/fake-platform"
 import { expect, test } from "../src/fixtures"
 import {
+  deselectRepository,
   executeAndWait,
   expectExcluded,
   previewCiRuns,
@@ -40,6 +41,33 @@ test("見出しとナビの項目が出て、列の見出しが接続中のプ�
   await expect(
     page.getByRole("columnheader", { name: `直近の${ciRunTerm}` }),
   ).toBeVisible()
+})
+
+test("プレビュー前に、選択中のリポジトリのデフォルトブランチと直近の CI が並び、選択に追従する", async ({
+  page,
+  target,
+}) => {
+  const { ciRunTerm, ciRunLinkPath } = TARGETS[target]
+  const list = page.getByRole("region", { name: "プレビュー" })
+  await expect(
+    list.getByRole("columnheader", { name: "デフォルトブランチ" }),
+  ).toBeVisible()
+  await expect(
+    list.getByRole("columnheader", { name: `直近の${ciRunTerm}` }),
+  ).toBeVisible()
+
+  const succeeded = repositoryRow(page, "billing-api")
+  await expect(succeeded).toContainText("main")
+  await expect(succeeded.getByRole("link", { name: "成功" })).toHaveAttribute(
+    "href",
+    new RegExp(ciRunLinkPath),
+  )
+  await expect(repositoryRow(page, "auth-service")).toContainText("失敗")
+  await expect(list).not.toContainText("選択外")
+
+  await deselectRepository(page, "billing-api")
+
+  await expect(repositoryRow(page, "billing-api")).toContainText("選択外 1 件")
 })
 
 test("ワークフローの入力欄は、入力が要るプラットフォームでだけ出て必須になる", async ({

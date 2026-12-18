@@ -1,5 +1,6 @@
 import { expect, test } from "../src/fixtures"
 import {
+  deselectRepository,
   executeAndWait,
   expectExcluded,
   previewChangeRequests,
@@ -28,6 +29,27 @@ test("見出しとナビの項目が、接続中のプラットフォームの�
   ).toBeVisible()
   await expect(
     page.getByRole("link", { name: operation, exact: true }),
+  ).toBeVisible()
+})
+
+test("プレビュー前に、選択中のリポジトリのデフォルトブランチが並び、選択に追従する", async ({
+  page,
+}) => {
+  const list = page.getByRole("region", { name: "プレビュー" })
+  await expect(
+    list.getByRole("columnheader", { name: /^デフォルトブランチ/ }),
+  ).toBeVisible()
+  await expect(repositoryRow(page, "mobile-bff")).toContainText("develop")
+  await expect(repositoryRow(page, "billing-api")).toContainText("main")
+  await expect(list).not.toContainText("選択外")
+
+  await deselectRepository(page, "billing-api")
+
+  await expect(repositoryRow(page, "billing-api")).toContainText("選択外 1 件")
+
+  await previewChangeRequests(page, { targets: 2 })
+  await expect(
+    list.getByRole("columnheader", { name: "事前チェック" }),
   ).toBeVisible()
 })
 

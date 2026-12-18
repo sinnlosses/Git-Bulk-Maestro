@@ -30,9 +30,12 @@ const NO_ROWS: ReadonlyMap<string, RowExtras> = new Map()
  *
  * 結果は問い合わせのキャッシュに載るので、画面を移って戻っても鮮度の期限内なら取り直さない。
  * 期限を過ぎたら、前の値を出したまま裏で取り直す。
+ *
+ * `onlyPaths` を渡すと、そのパスのリポジトリの分だけ問い合わせる。省略すると全件。
  */
 export function useRepositoryExtras(
   list: RepositoryListState,
+  onlyPaths?: ReadonlySet<string>,
 ): ReadonlyMap<string, RowExtras> {
   const { connection } = useConnection()
   const { selected } = useNamespace()
@@ -40,7 +43,11 @@ export function useRepositoryExtras(
   const summaries =
     list.status === "ready"
       ? list.report.outcomes.flatMap((outcome) =>
-          outcome.status === "fulfilled" ? [outcome.value] : [],
+          outcome.status === "fulfilled" &&
+          (onlyPaths === undefined ||
+            onlyPaths.has(repositoryPath(outcome.value.repository)))
+            ? [outcome.value]
+            : [],
         )
       : []
   const paths = summaries.map((summary) => repositoryPath(summary.repository))

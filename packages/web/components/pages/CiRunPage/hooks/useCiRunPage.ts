@@ -9,6 +9,7 @@ import {
   computeCiPreviewRow,
   isCiTarget,
   type Namespace,
+  type PlatformKind,
   writeOperationLabel,
 } from "@git-conductor/core"
 import { useCallback, useRef, useState } from "react"
@@ -18,6 +19,10 @@ import type {
   BulkReadState,
 } from "../../../../features/bulkRead"
 import { useConnection } from "../../../../features/connection"
+import {
+  type CurrentList,
+  useCurrentList,
+} from "../../../../features/currentState"
 import type {
   RowRunStatuses,
   WriteRunItem,
@@ -63,6 +68,9 @@ export type CiRunPageState =
       namespace: Namespace
       /** 接続中のプラットフォームでの CiRun の呼び名(列の見出しに使う)。 */
       ciRunTerm: string
+      kind: PlatformKind
+      /** プレビュー前に出す現状の一覧。リポジトリ一覧が届くまでは `undefined`。 */
+      currentList: CurrentList | undefined
       workflowRequirement: CiWorkflowRequirement
       branch: string
       setBranch: (value: string) => void
@@ -162,6 +170,8 @@ export function useCiRunPage(): CiRunPageState {
     setInputRows((rows) => rows.filter((row) => row.id !== id))
   }, [])
 
+  const currentList = useCurrentList({ withExtras: true })
+
   if (connection === undefined) return { status: "connection-required" }
   if (selected === undefined) return { status: "namespace-required" }
 
@@ -205,7 +215,9 @@ export function useCiRunPage(): CiRunPageState {
   return {
     status: "ready",
     namespace: selected,
+    kind: connection.kind,
     ciRunTerm: ciRunLabel(connection.kind),
+    currentList,
     workflowRequirement,
     branch,
     setBranch,

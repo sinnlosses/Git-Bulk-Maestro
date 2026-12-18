@@ -282,6 +282,27 @@ const SCREENS: readonly Screen[] = [
   },
   staleScreen("tag-stale", "/tag", (page) => previewTags(page, 7)),
   staleScreen("branch-stale", "/branch", (page) => previewBranches(page, 9)),
+  {
+    name: "tag-current",
+    path: "/tag",
+    prepare: async (page) => {
+      await expect(repositoryRow(page, "billing-api")).toContainText("v1.1.0")
+    },
+  },
+  {
+    name: "change-request-current",
+    path: "/change-request",
+    prepare: async (page) => {
+      await expect(repositoryRow(page, "mobile-bff")).toContainText("develop")
+    },
+  },
+  {
+    name: "ci-current",
+    path: "/ci",
+    prepare: async (page) => {
+      await expect(repositoryRow(page, "billing-api")).toContainText("成功")
+    },
+  },
   { name: "tag", path: "/tag", prepare: (page) => previewTags(page) },
   { name: "branch", path: "/branch", prepare: (page) => previewBranches(page) },
   {

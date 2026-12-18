@@ -20,6 +20,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import type { RowRunStatus } from "../../../features/execution"
+import { CurrentStateList } from "../../layouts/CurrentStateList"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
 import { InfoHint } from "../../layouts/InfoHint"
 import { PageHeader } from "../../layouts/PageHeader"
@@ -175,11 +176,35 @@ function PreviewSection({ state }: { state: ReadyState }) {
   const { preview } = state
 
   if (preview.status !== "ready") {
+    const { currentList } = state
     return (
-      <PreviewPanel>
+      <PreviewPanel
+        hint={
+          currentList !== undefined && preview.status === "idle"
+            ? "プレビューを作ると、作られる変更リクエストと事前チェックが入ります。"
+            : undefined
+        }
+      >
         <PreviewPlaceholder
           {...preview}
-          subject="作られる変更リクエスト"
+          {...(currentList === undefined
+            ? { subject: "作られる変更リクエスト" }
+            : {
+                idle: (
+                  <CurrentStateList
+                    rows={currentList.rows}
+                    outside={currentList.outside}
+                    columns={[
+                      {
+                        header:
+                          "デフォルトブランチ(ターゲットが空のときの行き先)",
+                        className: "font-mono text-[13px]",
+                        cell: (summary) => summary.defaultBranch,
+                      },
+                    ]}
+                  />
+                ),
+              })}
           onRetry={state.buildPreview}
         />
       </PreviewPanel>

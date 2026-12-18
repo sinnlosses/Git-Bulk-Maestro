@@ -14,6 +14,10 @@ import type {
   BulkReadState,
 } from "../../../../features/bulkRead"
 import { useConnection } from "../../../../features/connection"
+import {
+  type CurrentList,
+  useCurrentList,
+} from "../../../../features/currentState"
 import type {
   RowRunStatuses,
   WriteRunItem,
@@ -70,6 +74,8 @@ export type ChangeRequestPageState =
       preview: ChangeRequestPreviewState
       /** 対象リポジトリの選択。プレビューを作れるかと、作ったあとの変更。 */
       selection: BulkReadSelection
+      /** プレビュー前に出す現状の一覧。リポジトリ一覧が届くまでは `undefined`。 */
+      currentList: CurrentList | undefined
       targetCount: number
       canExecute: boolean
       execute: () => void
@@ -156,6 +162,8 @@ export function useChangeRequestPage(): ChangeRequestPageState {
     })
   }
 
+  const currentList = useCurrentList({ withExtras: false })
+
   if (connection === undefined) return { status: "connection-required" }
   if (selected === undefined) return { status: "namespace-required" }
 
@@ -186,6 +194,7 @@ export function useChangeRequestPage(): ChangeRequestPageState {
     buildPreview,
     preview,
     selection: operation.selection,
+    currentList,
     targetCount: operation.targetCount,
     canExecute,
     execute: operation.execute,

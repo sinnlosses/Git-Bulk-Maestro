@@ -25,6 +25,7 @@ import {
   isDateFormat,
   isDateTimeFormat,
 } from "../../../lib/patternFormats"
+import { CurrentStateList } from "../../layouts/CurrentStateList"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
 import { ExternalLink } from "../../layouts/ExternalLink"
 import { InfoHint } from "../../layouts/InfoHint"
@@ -41,6 +42,7 @@ import {
   UnreadRow,
 } from "../../layouts/PreviewSelection"
 import { PreviousRunPanel } from "../../layouts/PreviousRunPanel"
+import { LatestTagValue } from "../../layouts/RepositoryExtrasValue"
 import { RepositoryName } from "../../layouts/RepositoryName"
 import {
   RowStatus,
@@ -271,11 +273,44 @@ function PreviewSection({ state }: { state: ReadyState }) {
   const { preview } = state
 
   if (preview.status !== "ready") {
+    const { currentList } = state
     return (
-      <PreviewPanel>
+      <PreviewPanel
+        hint={
+          currentList !== undefined && preview.status === "idle"
+            ? "プレビューを作ると、作られるタグ名と事前チェックが入ります。"
+            : undefined
+        }
+      >
         <PreviewPlaceholder
           {...preview}
-          subject="作られるタグ名"
+          {...(currentList === undefined
+            ? { subject: "作られるタグ名" }
+            : {
+                idle: (
+                  <CurrentStateList
+                    rows={currentList.rows}
+                    outside={currentList.outside}
+                    columns={[
+                      {
+                        header: "デフォルトブランチ",
+                        className: "font-mono text-[13px]",
+                        cell: (summary) => summary.defaultBranch,
+                      },
+                      {
+                        header: "最新タグ",
+                        cell: (summary) => (
+                          <LatestTagValue
+                            extras={currentList.extras.get(
+                              repositoryPath(summary.repository),
+                            )}
+                          />
+                        ),
+                      },
+                    ]}
+                  />
+                ),
+              })}
           onRetry={state.buildPreview}
         />
       </PreviewPanel>

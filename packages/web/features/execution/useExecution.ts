@@ -10,6 +10,7 @@ import {
 import { create } from "zustand"
 import { queryClient } from "../../lib/queryClient"
 import { type StoredConnection, useConnection } from "../connection"
+import { REPOSITORY_EXTRAS_KEY } from "../repositoryExtras"
 import { updateDefaultBranches } from "../repositorySelection"
 import { type ConfirmationRequest, confirmationOf } from "./confirmation"
 import type {
@@ -74,6 +75,28 @@ function reflectDefaultBranches(
   updateDefaultBranches(queryClient, target, changed)
 }
 
+// タグ作成と CI 実行が成功したリポジトリの最新タグと直近の CI を古い扱いにする。取得済みの
+// 値は出したまま、画面が出ている間は裏で、出ていなければ次に開いたときに取り直す。
+function invalidateRepositoryExtras(
+  target: StoredConnection,
+  outcomes: readonly WriteRunOutcome[],
+) {
+  const changed = new Set<string>()
+  for (const outcome of outcomes) {
+    if (
+      outcome.status === "fulfilled" &&
+      (outcome.value.kind === "create-tag" || outcome.value.kind === "run-ci")
+    ) {
+      changed.add(repositoryPath(outcome.repository))
+    }
+  }
+  if (changed.size === 0) return
+  void queryClient.invalidateQueries({
+    queryKey: [REPOSITORY_EXTRAS_KEY, target],
+    predicate: (query) => changed.has(String(query.queryKey[3])),
+  })
+}
+
 function finishRun(
   run: WriteRun,
   outcomes: readonly WriteRunOutcome[],
@@ -81,6 +104,7 @@ function finishRun(
 ) {
   const finishedRun: WriteRun = { ...run, outcomes }
   reflectDefaultBranches(target, outcomes)
+  invalidateRepositoryExtras(target, outcomes)
   useWriteRunHistory.getState().append(finishedRun)
   useExecution.setState((prev) =>
     prev.state.status === "running" && prev.state.run.id === run.id

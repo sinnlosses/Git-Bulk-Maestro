@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils"
 import type { RowRunStatus } from "../../../features/execution"
 import { CiRunStatus } from "../../layouts/CiRunStatus"
+import { CurrentStateList } from "../../layouts/CurrentStateList"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
 import { InfoHint } from "../../layouts/InfoHint"
 import { PageHeader } from "../../layouts/PageHeader"
@@ -33,6 +34,7 @@ import {
   UnreadRow,
 } from "../../layouts/PreviewSelection"
 import { PreviousRunPanel } from "../../layouts/PreviousRunPanel"
+import { LatestCiValue } from "../../layouts/RepositoryExtrasValue"
 import { RepositoryName } from "../../layouts/RepositoryName"
 import {
   RowStatus,
@@ -123,11 +125,45 @@ function PreviewSection({ state }: { state: ReadyState }) {
   const { preview } = state
 
   if (preview.status !== "ready") {
+    const { currentList } = state
     return (
-      <PreviewPanel>
+      <PreviewPanel
+        hint={
+          currentList !== undefined && preview.status === "idle"
+            ? "プレビューを作ると、CI の開始内容と事前チェックが入ります。"
+            : undefined
+        }
+      >
         <PreviewPlaceholder
           {...preview}
-          subject="CI の開始内容"
+          {...(currentList === undefined
+            ? { subject: "CI の開始内容" }
+            : {
+                idle: (
+                  <CurrentStateList
+                    rows={currentList.rows}
+                    outside={currentList.outside}
+                    columns={[
+                      {
+                        header: "デフォルトブランチ",
+                        className: "font-mono text-[13px]",
+                        cell: (summary) => summary.defaultBranch,
+                      },
+                      {
+                        header: `直近の${state.ciRunTerm}`,
+                        cell: (summary) => (
+                          <LatestCiValue
+                            extras={currentList.extras.get(
+                              repositoryPath(summary.repository),
+                            )}
+                            kind={state.kind}
+                          />
+                        ),
+                      },
+                    ]}
+                  />
+                ),
+              })}
           onRetry={state.buildPreview}
         />
       </PreviewPanel>
