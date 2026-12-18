@@ -9,6 +9,7 @@ import {
 } from "@git-conductor/core"
 import { create } from "zustand"
 import { queryClient } from "../../lib/queryClient"
+import { BRANCH_LIST_KEY } from "../branchList"
 import { type StoredConnection, useConnection } from "../connection"
 import { REPOSITORY_EXTRAS_KEY } from "../repositoryExtras"
 import { updateDefaultBranches } from "../repositorySelection"
@@ -97,6 +98,27 @@ function invalidateRepositoryExtras(
   })
 }
 
+// ブランチ作成が成功したリポジトリのブランチ一覧を古い扱いにする。
+function invalidateBranchLists(
+  target: StoredConnection,
+  outcomes: readonly WriteRunOutcome[],
+) {
+  const changed = new Set<string>()
+  for (const outcome of outcomes) {
+    if (
+      outcome.status === "fulfilled" &&
+      outcome.value.kind === "create-branch"
+    ) {
+      changed.add(repositoryPath(outcome.repository))
+    }
+  }
+  if (changed.size === 0) return
+  void queryClient.invalidateQueries({
+    queryKey: [BRANCH_LIST_KEY, target],
+    predicate: (query) => changed.has(String(query.queryKey[3])),
+  })
+}
+
 function finishRun(
   run: WriteRun,
   outcomes: readonly WriteRunOutcome[],
@@ -105,6 +127,7 @@ function finishRun(
   const finishedRun: WriteRun = { ...run, outcomes }
   reflectDefaultBranches(target, outcomes)
   invalidateRepositoryExtras(target, outcomes)
+  invalidateBranchLists(target, outcomes)
   useWriteRunHistory.getState().append(finishedRun)
   useExecution.setState((prev) =>
     prev.state.status === "running" && prev.state.run.id === run.id

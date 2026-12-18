@@ -14,12 +14,17 @@ import {
   writeOperationLabel,
 } from "@git-conductor/core"
 import { useCallback, useState } from "react"
+import {
+  type BranchPresence,
+  useBranchLists,
+} from "../../../../features/branchList"
 import type {
   BulkReadResult,
   BulkReadSelection,
   BulkReadState,
 } from "../../../../features/bulkRead"
 import { useConnection } from "../../../../features/connection"
+import { useCurrentList } from "../../../../features/currentState"
 import type {
   RowRunStatuses,
   WriteRunItem,
@@ -99,6 +104,8 @@ export type BranchCreatePageState =
       runProgress: WriteRunSummary | undefined
       previousRun: PreviousRunState
       exportHistory: () => void
+      /** プレビュー前に出す、選択中のリポジトリのブランチ名ごとの在りか。リポジトリ一覧が届く前は `undefined`。 */
+      branchPresence: BranchPresence | undefined
     }
 
 // 実行の対象と、その1件ごとの入力。対象の絞り込みは `core` の `isBranchCreationTarget()` に
@@ -144,6 +151,8 @@ export function useBranchCreatePage(): BranchCreatePageState {
     itemsOf: branchCreateItems,
   })
   const { discardPreview } = operation
+  const currentList = useCurrentList({ withExtras: false })
+  const branchPresence = useBranchLists(currentList?.rows)
 
   // 名前の決め方を変えたら、出ているプレビューの名前は別の決め方で解決したものになる。
   // そのまま実行させないよう、プレビューごと捨てる。
@@ -250,5 +259,6 @@ export function useBranchCreatePage(): BranchCreatePageState {
     runProgress: operation.runProgress,
     previousRun: operation.previousRun,
     exportHistory: operation.exportHistory,
+    branchPresence,
   }
 }

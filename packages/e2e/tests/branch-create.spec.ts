@@ -1,5 +1,6 @@
 import { expect, test } from "../src/fixtures"
 import {
+  deselectRepository,
   executeAndWait,
   expectExcluded,
   previewBranches,
@@ -29,6 +30,74 @@ test("同名のブランチがある・元ブランチが無いリポジトリ�
     repositoryRow(page, "legacy-importer"),
     "元ブランチがありません: main",
   )
+})
+
+test("プレビュー前に、選択中のリポジトリのブランチの在りかが並び、選択に追従する", async ({
+  page,
+}) => {
+  await page.goto("/branch")
+  const list = page.getByRole("region", { name: "プレビュー" })
+  await expect(
+    list.getByRole("columnheader", { name: "ある件数" }),
+  ).toBeVisible()
+  await expect(list.getByRole("row", { name: /^main 11 \/ 12$/ })).toBeVisible()
+
+  await deselectRepository(page, "legacy-importer")
+
+  await expect(list.getByRole("row", { name: /^main 11 \/ 11$/ })).toBeVisible()
+  await expect(
+    list.getByRole("button", { name: "main", exact: true }),
+  ).toHaveCount(0)
+})
+
+test("ブランチ名の絞り込みで、大文字で打っても行が絞れる", async ({ page }) => {
+  await page.goto("/branch")
+  const list = page.getByRole("region", { name: "プレビュー" })
+  await expect(list.getByRole("row", { name: /^main / })).toBeVisible()
+
+  await list.getByLabel("ブランチ名で絞り込み").fill("RELEASE/2026-08")
+
+  await expect(
+    list.getByRole("row", { name: /^release\/2026-08 / }),
+  ).toBeVisible()
+  await expect(list.getByRole("row", { name: /^main / })).toHaveCount(0)
+})
+
+test("一部にしか無いブランチの行を開くと、無いリポジトリの名前が出る", async ({
+  page,
+}) => {
+  await page.goto("/branch")
+  const list = page.getByRole("region", { name: "プレビュー" })
+
+  await list.getByRole("button", { name: "main", exact: true }).click()
+
+  await expect(list).toContainText("このブランチが無いリポジトリ")
+  await expect(list).toContainText("legacy-importer")
+})
+
+test("実行して成功したあと、画面を移って戻ると、作成したブランチが在りかの一覧に出る", async ({
+  page,
+}) => {
+  await page.goto("/branch")
+  const list = page.getByRole("region", { name: "プレビュー" })
+  await expect(
+    list.getByRole("row", { name: /^release\/2026-07 / }),
+  ).toHaveCount(1)
+  await expect(
+    list.getByRole("row", { name: /^release\/2026-07 1 \/ 12$/ }),
+  ).toBeVisible()
+
+  await previewBranches(page)
+  await executeAndWait(page, "10 件にブランチを作成", "ブランチ作成が完了")
+
+  await page.getByRole("link", { name: "ダッシュボード", exact: true }).click()
+  await page.getByRole("link", { name: "ブランチ作成", exact: true }).click()
+
+  await expect(
+    page
+      .getByRole("region", { name: "プレビュー" })
+      .getByRole("row", { name: /^release\/2026-07 10 \/ 12$/ }),
+  ).toBeVisible()
 })
 
 test("実行すると、偽プラットフォームにブランチが作成される", async ({

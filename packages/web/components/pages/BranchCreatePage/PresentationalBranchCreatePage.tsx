@@ -46,6 +46,7 @@ import {
   rowStatusOfRun,
 } from "../../layouts/RowStatus"
 import { TargetPanelLayout } from "../../layouts/TargetPanelLayout"
+import { BranchPresenceList } from "./components"
 import {
   BRANCH_CREATE_OPERATION_LABEL,
   type BranchCreatePageState,
@@ -188,11 +189,20 @@ function PreviewSection({ state }: { state: ReadyState }) {
   const { preview } = state
 
   if (preview.status !== "ready") {
+    const { branchPresence } = state
     return (
-      <PreviewPanel>
+      <PreviewPanel
+        hint={
+          branchPresence !== undefined && preview.status === "idle"
+            ? "プレビューを作ると、作られるブランチ名と事前チェックが入ります。"
+            : undefined
+        }
+      >
         <PreviewPlaceholder
           {...preview}
-          subject="作られるブランチ名"
+          {...(branchPresence === undefined
+            ? { subject: "作られるブランチ名" }
+            : { idle: <BranchPresenceList presence={branchPresence} /> })}
           onRetry={state.buildPreview}
         />
       </PreviewPanel>

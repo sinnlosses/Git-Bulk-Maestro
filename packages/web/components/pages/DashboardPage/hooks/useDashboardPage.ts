@@ -8,6 +8,7 @@ import type {
 } from "@git-conductor/core"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { BRANCH_LIST_KEY } from "../../../../features/branchList"
 import { useConnection } from "../../../../features/connection"
 import { useNamespace } from "../../../../features/namespace"
 import {
@@ -80,6 +81,7 @@ export function useDashboardPage(): DashboardPageState {
   const resync = () => {
     reload()
     void queryClient.invalidateQueries({ queryKey: [REPOSITORY_EXTRAS_KEY] })
+    void queryClient.invalidateQueries({ queryKey: [BRANCH_LIST_KEY] })
   }
 
   if (connection === undefined) return { status: "connection-required" }

@@ -290,6 +290,25 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
+    name: "branch-current",
+    path: "/branch",
+    prepare: async (page) => {
+      await expect(
+        page.getByRole("row", { name: /^main 11 \/ 12$/ }),
+      ).toBeVisible()
+    },
+  },
+  {
+    name: "branch-current-expanded",
+    path: "/branch",
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "main", exact: true }).click()
+      await expect(
+        page.getByRole("region", { name: "プレビュー" }),
+      ).toContainText("legacy-importer")
+    },
+  },
+  {
     name: "change-request-current",
     path: "/change-request",
     prepare: async (page) => {
