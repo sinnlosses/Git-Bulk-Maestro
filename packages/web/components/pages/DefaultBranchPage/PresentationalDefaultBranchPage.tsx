@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 import type { RowRunStatus } from "../../../features/execution"
+import { CurrentStateList } from "../../layouts/CurrentStateList"
 import { ExecuteBar } from "../../layouts/ExecuteBar"
 import { InfoHint } from "../../layouts/InfoHint"
 import { PageHeader } from "../../layouts/PageHeader"
@@ -150,11 +151,34 @@ function PreviewSection({ state }: { state: ReadyState }) {
   const { preview } = state
 
   if (preview.status !== "ready") {
+    const { currentList } = state
     return (
-      <PreviewPanel>
+      <PreviewPanel
+        hint={
+          currentList !== undefined && preview.status === "idle"
+            ? "プレビューを作ると、変更後と事前チェックが入ります。"
+            : undefined
+        }
+      >
         <PreviewPlaceholder
           {...preview}
-          subject="デフォルトブランチの変更内容"
+          {...(currentList === undefined
+            ? { subject: "デフォルトブランチの変更内容" }
+            : {
+                idle: (
+                  <CurrentStateList
+                    rows={currentList.rows}
+                    outside={currentList.outside}
+                    columns={[
+                      {
+                        header: "現在のデフォルトブランチ",
+                        className: "font-mono text-[13px]",
+                        cell: (summary) => summary.defaultBranch,
+                      },
+                    ]}
+                  />
+                ),
+              })}
           onRetry={state.buildPreview}
         />
       </PreviewPanel>

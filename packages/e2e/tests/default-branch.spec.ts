@@ -1,6 +1,8 @@
 import { expect, test } from "../src/fixtures"
 import {
   confirmationDialog,
+  deselectRepository,
+  isRepositoryListRequest,
   previewCounts,
   previewDefaultBranch,
   progressRegion,
@@ -94,6 +96,68 @@ test("確認のタイプ入力が一致するまで実行できず、一致す�
   const row = repositoryRow(page, "mobile-bff")
   await expect(row).toContainText("main")
   await expect(row).not.toContainText("develop")
+})
+
+test("プレビュー前に、選択中のリポジトリの現在のデフォルトブランチが並び、選択に追従する", async ({
+  page,
+}) => {
+  const list = page.getByRole("region", { name: "プレビュー" })
+  await expect(
+    list.getByRole("columnheader", { name: "現在のデフォルトブランチ" }),
+  ).toBeVisible()
+  await expect(repositoryRow(page, "mobile-bff")).toContainText("develop")
+  await expect(repositoryRow(page, "billing-api")).toContainText("main")
+  await expect(list).not.toContainText("選択外")
+
+  await deselectRepository(page, "billing-api")
+
+  await expect(repositoryRow(page, "billing-api")).toContainText("選択外 1 件")
+  await expect(list.getByRole("button", { name: "選択外 1 件" })).toBeVisible()
+
+  await previewDefaultBranch(page)
+  await expect(
+    list.getByRole("columnheader", { name: "事前チェック" }),
+  ).toBeVisible()
+})
+
+test("実行後、一覧を取り直さずに、ダッシュボードと戻った現状の一覧が変更後の名前になる", async ({
+  page,
+}) => {
+  let listRequests = 0
+  page.on("request", (request) => {
+    if (
+      request.method() !== "OPTIONS" &&
+      isRepositoryListRequest(new URL(request.url()))
+    ) {
+      listRequests += 1
+    }
+  })
+  await expect(repositoryRow(page, "mobile-bff")).toContainText("develop")
+  const before = listRequests
+
+  await previewDefaultBranch(page)
+  await page
+    .getByRole("button", { name: "1 件のデフォルトブランチを変更" })
+    .click()
+  const dialog = confirmationDialog(page)
+  await dialog.getByRole("textbox").fill(PHRASE)
+  await dialog.getByRole("button", { name: "1 件に実行" }).click()
+  await expect(progressRegion(page)).toContainText(
+    "デフォルトブランチ変更が完了",
+  )
+
+  await page.getByRole("link", { name: "ダッシュボード", exact: true }).click()
+  const dashboardRow = repositoryRow(page, "mobile-bff")
+  await expect(dashboardRow).toContainText("main")
+  await expect(dashboardRow).not.toContainText("develop")
+
+  await page
+    .getByRole("link", { name: "デフォルトブランチ変更", exact: true })
+    .click()
+  const row = repositoryRow(page, "mobile-bff")
+  await expect(row).toContainText("main")
+  await expect(row).not.toContainText("develop")
+  expect(listRequests).toBe(before)
 })
 
 test("権限の無いリポジトリでは失敗し、失敗分のみの再実行でも同じ確認が出る", async ({

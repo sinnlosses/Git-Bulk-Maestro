@@ -13,6 +13,8 @@ export interface PreviewCounts {
 export interface PreviewPanelProps {
   /** プレビューが出ているときだけ渡す。件数と固定時刻をツールバーに出す。 */
   summary?: { counts: PreviewCounts; fixedAt: Date }
+  /** プレビューを作る前の枠で、件数と固定時刻の代わりにツールバーへ出す短い案内。 */
+  hint?: string
   /** プレビューを作り直す。プレビューが出ているときだけ渡す。 */
   onRebuild?: () => void
   /** プレビューの作成後に選択が変わったときの帯の文。渡すと表の上に出す。 */
@@ -37,6 +39,7 @@ function formatFixedAt(date: Date): string {
  */
 export function PreviewPanel({
   summary,
+  hint,
   onRebuild,
   staleNotice,
   footer,
@@ -99,6 +102,9 @@ export function PreviewPanel({
               </div>
             )}
           </dl>
+        )}
+        {hint !== undefined && (
+          <p className="text-xs text-muted-foreground">{hint}</p>
         )}
         <div className="ml-auto flex items-center gap-2">
           {summary !== undefined && (

@@ -302,6 +302,13 @@ const SCREENS: readonly Screen[] = [
     },
   },
   {
+    name: "default-branch-current",
+    path: "/default-branch",
+    prepare: async (page) => {
+      await expect(repositoryRow(page, "mobile-bff")).toContainText("develop")
+    },
+  },
+  {
     name: "default-branch-preview",
     path: "/default-branch",
     prepare: (page) => previewDefaultBranch(page),

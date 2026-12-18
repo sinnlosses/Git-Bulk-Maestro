@@ -1,10 +1,14 @@
 "use client"
 
 import {
+  type BulkOutcome,
   computeDefaultBranchPreviewRow,
   type DefaultBranchPreviewRow,
   isDefaultBranchTarget,
   type Namespace,
+  type RepositoryRef,
+  type RepositorySummary,
+  repositoryPath,
   writeOperationLabel,
 } from "@git-conductor/core"
 import type {
@@ -13,12 +17,13 @@ import type {
   BulkReadState,
 } from "../../../../features/bulkRead"
 import { useConnection } from "../../../../features/connection"
-import type {
-  RowRunStatuses,
-  WriteRunItem,
-  WriteRunSummary,
+import {
+  type RowRunStatuses,
+  type WriteRunItem,
+  type WriteRunSummary,
 } from "../../../../features/execution"
 import { useNamespace } from "../../../../features/namespace"
+import { useRepositorySelection } from "../../../../features/repositorySelection"
 import {
   type PreviousRunState,
   useLastInput,
@@ -42,6 +47,13 @@ export type DefaultBranchPreviewState = BulkReadState<
   BulkReadResult<DefaultBranchPreviewRow, DefaultBranchPreviewSnapshot>
 >
 
+interface CurrentList {
+  /** 選択中のリポジトリの、一覧の取得結果。一覧の並び。 */
+  rows: BulkOutcome<RepositorySummary>[]
+  /** 選択していないリポジトリ。 */
+  outside: RepositoryRef[]
+}
+
 export type DefaultBranchPageState =
   | { status: "connection-required" }
   | { status: "namespace-required" }
@@ -55,6 +67,8 @@ export type DefaultBranchPageState =
       preview: DefaultBranchPreviewState
       /** 対象リポジトリの選択。プレビューを作れるかと、作ったあとの変更。 */
       selection: BulkReadSelection
+      /** プレビュー前に出す現状の一覧。リポジトリ一覧が届くまでは `undefined`。 */
+      currentList: CurrentList | undefined
       targetCount: number
       canExecute: boolean
       execute: () => void
@@ -122,6 +136,20 @@ export function useDefaultBranchPage(): DefaultBranchPageState {
     })
   }
 
+  const { list, selectedPaths } = useRepositorySelection()
+  let currentList: CurrentList | undefined
+  if (list.status === "ready") {
+    const selectedSet = new Set(selectedPaths)
+    currentList = { rows: [], outside: [] }
+    for (const outcome of list.report.outcomes) {
+      if (selectedSet.has(repositoryPath(outcome.repository))) {
+        currentList.rows.push(outcome)
+      } else {
+        currentList.outside.push(outcome.repository)
+      }
+    }
+  }
+
   if (connection === undefined) return { status: "connection-required" }
   if (selected === undefined) return { status: "namespace-required" }
 
@@ -142,6 +170,7 @@ export function useDefaultBranchPage(): DefaultBranchPageState {
     buildPreview,
     preview,
     selection: operation.selection,
+    currentList,
     targetCount: operation.targetCount,
     canExecute,
     execute: operation.execute,

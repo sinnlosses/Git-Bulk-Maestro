@@ -8,6 +8,13 @@ import type { StoredConnection } from "../connection"
 import { selectionStorageKey } from "./selection"
 import { useRepositorySelectionStore } from "./useRepositorySelectionStore"
 
+/** ある接続のリポジトリ一覧の問い合わせすべてに当たるキーの前半。 */
+export function repositoryListKeyPrefix(
+  connection: StoredConnection | undefined,
+) {
+  return ["repositories", connection] as const
+}
+
 /**
  * リポジトリ一覧の問い合わせ。取得は接続か Namespace が変わったときと再同期・再試行の
  * ときだけで、画面の移動では取り直さない。
@@ -20,7 +27,7 @@ export function repositoryListQuery(
   namespace: Namespace | undefined,
 ) {
   return queryOptions({
-    queryKey: ["repositories", connection, namespace?.path],
+    queryKey: [...repositoryListKeyPrefix(connection), namespace?.path],
     queryFn:
       connection === undefined || namespace === undefined
         ? skipToken

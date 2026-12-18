@@ -8,7 +8,9 @@ import {
   runBulk,
 } from "@git-conductor/core"
 import { create } from "zustand"
+import { queryClient } from "../../lib/queryClient"
 import { type StoredConnection, useConnection } from "../connection"
+import { updateDefaultBranches } from "../repositorySelection"
 import { type ConfirmationRequest, confirmationOf } from "./confirmation"
 import type {
   ExecutionState,
@@ -52,8 +54,33 @@ interface ExecutionStore {
   cancelPending: () => void
 }
 
-function finishRun(run: WriteRun, outcomes: readonly WriteRunOutcome[]) {
+// デフォルトブランチの変更は、画面を離れていても一覧の値を変更後の名前にそろえる。
+function reflectDefaultBranches(
+  target: StoredConnection,
+  outcomes: readonly WriteRunOutcome[],
+) {
+  const changed = new Map<string, string>()
+  for (const outcome of outcomes) {
+    if (
+      outcome.status === "fulfilled" &&
+      outcome.value.kind === "change-default-branch"
+    ) {
+      changed.set(
+        repositoryPath(outcome.repository),
+        outcome.value.value.current,
+      )
+    }
+  }
+  updateDefaultBranches(queryClient, target, changed)
+}
+
+function finishRun(
+  run: WriteRun,
+  outcomes: readonly WriteRunOutcome[],
+  target: StoredConnection,
+) {
   const finishedRun: WriteRun = { ...run, outcomes }
+  reflectDefaultBranches(target, outcomes)
   useWriteRunHistory.getState().append(finishedRun)
   useExecution.setState((prev) =>
     prev.state.status === "running" && prev.state.run.id === run.id
@@ -163,10 +190,10 @@ function beginRun(
     },
   )
     // 結果の一覧は毎回同じ並びで見せたいので、終わった時点で入力順に差し替える。
-    .then((report) => finishRun(run, report.outcomes))
+    .then((report) => finishRun(run, report.outcomes, target))
     // `runBulk()` は1件ごとの失敗を `rejected` として記録するので、ここに来るのは
     // 一括操作そのものが続けられなくなった場合だけ。届いた分を結果にする。
-    .catch(() => finishRun(run, collectedOutcomes))
+    .catch(() => finishRun(run, collectedOutcomes, target))
 
   return { status: "started" }
 }
